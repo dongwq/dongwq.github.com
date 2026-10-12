@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>递推与递归 — 算法竞赛专题</title>
+
+<!-- Prism.js 主题（语法高亮） -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+
+<style>
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFDF9;
+    --primary: #E8743B;
+    --secondary: #F4A261;
+    --accent: #D95F2B;
+    --deep: #8B3A1A;
+    --text: #3D2B1F;
+    --text-light: #7A6455;
+    --code-bg: #2D2016;
+    --code-text: #F5E6D3;
+    --green: #5B8C5A;
+    --blue: #4A7BA7;
+    --purple: #8B6BAE;
+    --border: #E8D5C0;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ========== 每一页幻灯片 ========== */
+  .slide {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+    background: var(--bg);
+  }
+  .slide.active {
+    display: block;
+    animation: fadeIn 0.3s ease both;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .slide-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 70px 70px 110px;
+    position: relative;
+  }
+
+  .slide-inner.center {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 80px 60px;
+  }
+
+  /* ========== 通用文字 ========== */
+  h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--deep);
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 28px;
+    padding-bottom: 10px;
+    border-bottom: 4px solid var(--secondary);
+    display: inline-block;
+  }
+  h3 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--deep);
+    margin: 24px 0 14px;
+  }
+  h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 10px;
+  }
+  p, li {
+    font-size: 1.08rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+  p { margin-bottom: 12px; }
+  ul, ol { padding-left: 24px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; }
+
+  /* ========== 页眉角标 ========== */
+  .slide-tag {
+    position: absolute;
+    top: 26px;
+    right: 40px;
+    font-size: 13px;
+    color: var(--text-light);
+    background: var(--border);
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* ========== 章节大封面 ========== */
+  .section-badge {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    padding: 8px 26px;
+    border-radius: 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 26px;
+  }
+  .section-subtitle {
+    font-size: 1.25rem;
+    color: var(--text-light);
+    margin-top: 16px;
+  }
+
+  /* ========== 卡片 ========== */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-top: 18px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 26px;
+    border: 2px solid var(--border);
+    box-shadow: 0 4px 20px rgba(232,116,59,0.08);
+  }
+  .card.warm { border-left: 6px solid var(--primary); }
+  .card.cool { border-left: 6px solid var(--blue); }
+  .card.green { border-left: 6px solid var(--green); }
+  .card.purple { border-left: 6px solid var(--purple); }
+
+  /* ========== 代码块（基于 Prism.js） ========== */
+  pre[class*="language-"].code-block {
+    background: #2D2016 !important;
+    border-radius: 12px !important;
+    padding: 26px 24px 20px !important;
+    margin: 18px 0 !important;
+    overflow-x: auto !important;
+    font-family: 'JetBrains Mono','Fira Code','Consolas','Courier New',monospace !important;
+    font-size: 0.9rem !important;
+    line-height: 1.75 !important;
+    box-shadow: 0 4px 16px rgba(45,32,22,0.22) !important;
+    position: relative;
+    tab-size: 4;
+    -moz-tab-size: 4;
+    border: none !important;
+    text-shadow: none !important;
+  }
+  pre[class*="language-"].code-block::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    font-size: 0.72rem;
+    color: #9B8B7A;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: 'PingFang SC','Microsoft YaHei',sans-serif;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  pre[class*="language-"].code-block code {
+    font-family: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    background: none !important;
+    padding: 0 !important;
+    border: none !important;
+    white-space: pre !important;
+    display: block;
+    color: #F5E6D3;
+  }
+
+  /* 覆盖 Prism Tomorrow 主题配色，适配暖色调 */
+  pre[class*="language-"].code-block .token.comment,
+  pre[class*="language-"].code-block .token.prolog,
+  pre[class*="language-"].code-block .token.doctype,
+  pre[class*="language-"].code-block .token.cdata { color: #8FA88F; font-style: italic; }
+  pre[class*="language-"].code-block .token.punctuation { color: #C9B8A8; }
+  pre[class*="language-"].code-block .token.namespace { opacity: 0.8; }
+  pre[class*="language-"].code-block .token.property,
+  pre[class*="language-"].code-block .token.tag,
+  pre[class*="language-"].code-block .token.boolean,
+  pre[class*="language-"].code-block .token.number,
+  pre[class*="language-"].code-block .token.constant,
+  pre[class*="language-"].code-block .token.symbol,
+  pre[class*="language-"].code-block .token.deleted { color: #E8A0A0; }
+  pre[class*="language-"].code-block .token.selector,
+  pre[class*="language-"].code-block .token.attr-name,
+  pre[class*="language-"].code-block .token.string,
+  pre[class*="language-"].code-block .token.char,
+  pre[class*="language-"].code-block .token.builtin,
+  pre[class*="language-"].code-block .token.inserted { color: #A8D8A8; }
+  pre[class*="language-"].code-block .token.operator,
+  pre[class*="language-"].code-block .token.entity,
+  pre[class*="language-"].code-block .token.url { color: #C9B8A8; }
+  pre[class*="language-"].code-block .token.atrule,
+  pre[class*="language-"].code-block .token.attr-value,
+  pre[class*="language-"].code-block .token.keyword { color: #E8A87C; font-weight: 600; }
+  pre[class*="language-"].code-block .token.function,
+  pre[class*="language-"].code-block .token.class-name { color: #F4D03F; }
+  pre[class*="language-"].code-block .token.regex,
+  pre[class*="language-"].code-block .token.important,
+  pre[class*="language-"].code-block .token.variable { color: #E8C07C; }
+
+  /* ========== 高亮 ========== */
+  .highlight {
+    background: linear-gradient(120deg, #FFE8D6 0%, #FFD4B8 100%);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    color: var(--deep);
+  }
+
+  /* ========== 题目框 ========== */
+  .problem-box {
+    background: linear-gradient(135deg, #FFF8F0 0%, #FFEEE0 100%);
+    border: 2px solid var(--secondary);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin: 18px 0;
+  }
+  .problem-box .ptitle {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.12rem;
+    margin-bottom: 8px;
+  }
+  .problem-box p { margin-bottom: 6px; }
+
+  /* ========== 标签 ========== */
+  .tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .tag.leetcode { background: #FFF3CD; color: #856404; }
+  .tag.luogu { background: #D4EDDA; color: #155724; }
+  .tag.easy { background: #D1ECF1; color: #0C5460; }
+  .tag.medium { background: #FFF3CD; color: #856404; }
+  .tag.hard { background: #F8D7DA; color: #721C24; }
+
+  a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+
+  /* ========== 表格 ========== */
+  .compare-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 16px 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(232,116,59,0.1);
+    background: var(--card);
+  }
+  .compare-table th {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 18px;
+    font-size: 1rem;
+    text-align: left;
+  }
+  .compare-table td {
+    padding: 12px 18px;
+    font-size: 0.98rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+
+  /* ========== 流程图 ========== */
+  .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 22px 0;
+  }
+  .flow-box {
+    background: var(--card);
+    border: 2px solid var(--secondary);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-weight: 600;
+    font-size: 0.98rem;
+    text-align: center;
+    color: var(--deep);
+  }
+  .flow-arrow {
+    font-size: 1.5rem;
+    color: var(--primary);
+    font-weight: bold;
+  }
+
+  /* ========== 树状图 ========== */
+  .tree-diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 22px 0;
+    font-family: monospace;
+  }
+  .tree-level {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin: 5px 0;
+    flex-wrap: wrap;
+  }
+  .tree-node {
+    background: var(--card);
+    border: 2px solid var(--secondary);
+    border-radius: 10px;
+    padding: 7px 15px;
+    font-weight: 600;
+    color: var(--deep);
+    min-width: 64px;
+    text-align: center;
+    font-size: 0.92rem;
+  }
+  .tree-node.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .tree-node.dim {
+    opacity: 0.4;
+    border-style: dashed;
+  }
+  .arrow-down {
+    color: var(--secondary);
+    font-size: 1.3rem;
+    line-height: 1;
+    margin: 2px 0;
+  }
+
+  /* ========== 右下角页码 ========== */
+  .page-indicator {
+    position: fixed;
+    bottom: 24px;
+    right: 28px;
+    background: rgba(255,253,249,0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid var(--border);
+    border-radius: 30px;
+    padding: 9px 20px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--deep);
+    font-variant-numeric: tabular-nums;
+    z-index: 100;
+    box-shadow: 0 6px 20px rgba(139,58,26,0.16);
+    letter-spacing: 0.5px;
+    user-select: none;
+  }
+  .page-indicator .cur { color: var(--accent); font-size: 1.15rem; }
+  .page-indicator .divider { color: var(--text-light); margin: 0 4px; font-weight: 500; }
+  .page-indicator .tot { color: var(--text-light); font-size: 0.9rem; }
+
+  /* ========== 顶部进度条 ========== */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: rgba(232,213,192,0.5);
+    z-index: 101;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--secondary), var(--primary), var(--accent));
+    transition: width 0.3s ease;
+  }
+
+  /* ========== 键盘提示 ========== */
+  .hint {
+    position: fixed;
+    bottom: 28px;
+    left: 28px;
+    font-size: 0.78rem;
+    color: var(--text-light);
+    opacity: 0.7;
+    z-index: 100;
+    user-select: none;
+  }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 900px) {
+    .slide-inner { padding: 50px 22px 90px; }
+    .slide-inner.center { padding: 60px 24px; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.5rem; }
+    h3 { font-size: 1.2rem; }
+    .card-grid { grid-template-columns: 1fr; }
+    .compare-table { font-size: 0.85rem; }
+    .compare-table th, .compare-table td { padding: 10px 12px; }
+    pre[class*="language-"].code-block {
+      font-size: 0.78rem !important;
+      padding: 22px 16px 16px !important;
+    }
+    .page-indicator { bottom: 14px; right: 14px; padding: 7px 14px; font-size: 0.85rem; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部进度条 -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- ==================== 第 1 页：封面 ==================== -->
+<div class="slide active">
+  <div class="slide-inner center">
+    <span class="section-badge">算法竞赛专题</span>
+    <h1>递推与递归</h1>
+    <p class="section-subtitle">从状态空间到动态规划的思维跃迁</p>
+    <p style="margin-top:36px;color:var(--text-light);font-size:0.95rem;">
+      适合人群：算法竞赛学习者 &nbsp;|&nbsp; 预计时长：60 分钟
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 2 页：目录 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">目录</span>
+    <h2>本讲内容</h2>
+    <div class="card-grid">
+      <div class="card warm"><h4>① 核心概念</h4><p>状态空间、递归树、递推DAG</p></div>
+      <div class="card cool"><h4>② 递归 → 递推</h4><p>爬楼梯问题的三种写法对比</p></div>
+      <div class="card green"><h4>③ 记忆化搜索</h4><p>递归与动态规划的桥梁</p></div>
+      <div class="card purple"><h4>④ 进阶应用</h4><p>分治、树形DP、回溯、复杂度分析</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 3 页：Part 1 封面 ==================== -->
+<div class="slide">
+  <div class="slide-inner center">
+    <span class="section-badge">Part 1</span>
+    <h1 style="font-size:2.4rem;">核心概念</h1>
+    <p class="section-subtitle">状态空间中的两种遍历方式</p>
+  </div>
+</div>
+
+<!-- ==================== 第 4 页：1.1 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">1.1</span>
+    <h2>递推与递归：两种基本方式</h2>
+    <p style="margin-bottom:20px;">
+      一个实际问题的各种可能情况构成的集合称为 <span class="highlight">"状态空间"</span>，
+      递推和递归就是程序遍历状态空间的两种基本方式。
+    </p>
+    <div class="card-grid">
+      <div class="card warm">
+        <h3 style="font-size:1.25rem;margin-top:0;">🔁 递归（Recursion）</h3>
+        <ul>
+          <li><strong>自顶向下</strong>：从原问题出发，逐步缩小规模</li>
+          <li>每个状态节点有<strong>唯一父节点</strong></li>
+          <li>状态空间构成一棵<strong>树</strong></li>
+          <li>代码形式：函数调用自身</li>
+        </ul>
+      </div>
+      <div class="card cool">
+        <h3 style="font-size:1.25rem;margin-top:0;">📊 递推（Recurrence）</h3>
+        <ul>
+          <li><strong>自底向上</strong>：从最小子问题逐步推出大问题</li>
+          <li>每个状态节点可能有<strong>多个父节点</strong></li>
+          <li>状态空间构成一个<strong>DAG（有向无环图）</strong></li>
+          <li>代码形式：循环 + 数组/变量</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 5 页：1.2 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">1.2</span>
+    <h2>状态空间的两种形态</h2>
+
+    <h3 style="margin-top:10px;">递归 = 遍历一棵树</h3>
+    <div class="tree-diagram">
+      <div class="tree-level"><div class="tree-node active">F(5)</div></div>
+      <div class="arrow-down">↓</div>
+      <div class="tree-level">
+        <div class="tree-node">F(4)</div>
+        <div class="tree-node">F(3)</div>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="tree-level">
+        <div class="tree-node">F(3)</div>
+        <div class="tree-node">F(2)</div>
+        <div class="tree-node">F(2)</div>
+        <div class="tree-node">F(1)</div>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="tree-level">
+        <div class="tree-node dim">F(2)</div>
+        <div class="tree-node dim">F(1)</div>
+        <div class="tree-node dim">F(1)</div>
+        <div class="tree-node dim">F(0)</div>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--text-light);font-size:0.9rem;">
+      同一子问题 F(3) 被重复计算 → 指数级冗余
+    </p>
+
+    <h3 style="margin-top:28px;">递推 = 遍历一个 DAG</h3>
+    <div class="flow">
+      <div class="flow-box" style="border-color:var(--green);">F(0)</div>
+      <div class="flow-arrow" style="color:var(--green);">→</div>
+      <div class="flow-box" style="border-color:var(--green);">F(1)</div>
+      <div class="flow-arrow" style="color:var(--green);">→</div>
+      <div class="flow-box" style="border-color:var(--green);">F(2)</div>
+      <div class="flow-arrow" style="color:var(--green);">→</div>
+      <div class="flow-box" style="border-color:var(--green);">F(3)</div>
+      <div class="flow-arrow" style="color:var(--green);">→</div>
+      <div class="flow-box" style="border-color:var(--green);">F(4)</div>
+      <div class="flow-arrow" style="color:var(--green);">→</div>
+      <div class="flow-box" style="border-color:var(--green);">F(5)</div>
+    </div>
+    <p style="text-align:center;color:var(--text-light);font-size:0.9rem;">
+      每个状态只计算一次 → O(n)
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 6 页：1.3 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">1.3</span>
+    <h2>递归 vs 递推：核心差异</h2>
+    <table class="compare-table">
+      <tr><th style="width:22%;">维度</th><th style="width:39%;">递归</th><th style="width:39%;">递推</th></tr>
+      <tr><td>思考方向</td><td>自顶向下（逆向）</td><td>自底向上（正向）</td></tr>
+      <tr><td>代码形式</td><td>函数调用自身</td><td>循环 + 数组</td></tr>
+      <tr><td>状态空间</td><td>树</td><td>DAG</td></tr>
+      <tr><td>效率</td><td>可能有重复计算</td><td>无重复，效率更高</td></tr>
+      <tr><td>n的确定</td><td>计算前需知道 n</td><td>可在计算中确定 n</td></tr>
+      <tr><td>典型场景</td><td>回溯、分治、树遍历</td><td>DP、数列、计数</td></tr>
+    </table>
+    <p style="margin-top:12px;color:var(--text-light);font-size:0.9rem;">
+      一般情况下，递推效率高于递归（前提是递推可计算）。
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 7 页：Part 2 封面 ==================== -->
+<div class="slide">
+  <div class="slide-inner center">
+    <span class="section-badge">Part 2</span>
+    <h1 style="font-size:2.4rem;">从递归到递推</h1>
+    <p class="section-subtitle">以爬楼梯问题为例的三级跃迁</p>
+  </div>
+</div>
+
+<!-- ==================== 第 8 页：2.1 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">2.1</span>
+    <h2>爬楼梯问题</h2>
+    <div class="problem-box">
+      <div class="ptitle">📌 LeetCode 70. 爬楼梯</div>
+      <p>有 n 阶楼梯，每次可以上 1 阶或 2 阶，求有多少种不同的方法爬上楼梯。</p>
+      <p style="margin-top:8px;">
+        <span class="tag leetcode">LeetCode 70</span>
+        <a href="https://leetcode.cn/problems/climbing-stairs/" target="_blank">题目链接 →</a>
+      </p>
+    </div>
+    <h3>递推关系</h3>
+    <p>走到第 <em>i</em> 阶的方法数 = 走到第 <em>i-1</em> 阶的方法数 + 走到第 <em>i-2</em> 阶的方法数。</p>
+    <p>即：<span class="highlight">f(i) = f(i-1) + f(i-2)</span>，其中 f(1)=1, f(2)=2。</p>
+    <div class="flow" style="margin-top:20px;">
+      <div class="flow-box">f(1)=1</div>
+      <div class="flow-box">f(2)=2</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">f(3)=3</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">f(4)=5</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">f(5)=8</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 9 页：2.2 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">2.2</span>
+    <h2>写法一：朴素递归（超时）</h2>
+    <pre class="code-block" data-lang="python"><code class="language-python">def climbStairs(n):
+    if n == 1: return 1
+    if n == 2: return 2
+    return climbStairs(n - 1) + climbStairs(n - 2)</code></pre>
+    <p>
+      <strong style="color:var(--accent);">问题：</strong>计算 f(5) 时，f(3) 被重复计算 2 次，f(2) 被重复计算 3 次。
+      当 n=25 时递归次数呈指数增长，LeetCode 直接超时。
+    </p>
+    <div class="card warm" style="margin-top:16px;">
+      <h4>🔍 时间复杂度的直观理解</h4>
+      <p>T(n) = T(n-1) + T(n-2) + O(1) → T(n) ≈ O(φⁿ)，φ ≈ 1.618</p>
+      <p style="color:var(--text-light);">n=40 时约 1 亿次调用，n=50 时约 200 亿次。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 10 页：2.3 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">2.3</span>
+    <h2>写法二：记忆化搜索（递归 + 缓存）</h2>
+    <p><strong>核心思路：</strong>把已计算过的子问题结果保存起来，下次直接使用，避免重复计算。</p>
+    <pre class="code-block" data-lang="python"><code class="language-python">from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def climbStairs(n):
+    if n == 1: return 1
+    if n == 2: return 2
+    return climbStairs(n - 1) + climbStairs(n - 2)</code></pre>
+    <p style="margin-top:12px;">
+      <strong style="color:var(--green);">优化效果：</strong>时间复杂度从 O(φⁿ) 降为 O(n)，空间复杂度 O(n)。
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 11 页：2.4 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">2.4</span>
+    <h2>写法三：递推（自底向上）</h2>
+    <p>既然 f(i) 只依赖 f(i-1) 和 f(i-2)，就可以从小到大依次计算，彻底消除递归调用栈。</p>
+    <pre class="code-block" data-lang="python"><code class="language-python">def climbStairs(n):
+    if n &lt;= 2: return n
+    a, b = 1, 2          # a = f(i-2), b = f(i-1)
+    for i in range(3, n + 1):
+        a, b = b, a + b  # 滚动更新
+    return b</code></pre>
+    <div class="card-grid" style="margin-top:18px;">
+      <div class="card green">
+        <h4>✅ 优势</h4>
+        <ul>
+          <li>无递归栈溢出风险</li>
+          <li>常数因子更小，速度更快</li>
+          <li>空间可优化至 O(1)</li>
+        </ul>
+      </div>
+      <div class="card warm">
+        <h4>⚠️ 注意</h4>
+        <p>递推需要明确依赖顺序，有时不如递归直观。记忆化搜索在实现难度上可能更低。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 12 页：2.5 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">2.5</span>
+    <h2>三级跃迁总结</h2>
+    <table class="compare-table">
+      <tr><th>写法</th><th>时间复杂度</th><th>空间复杂度</th><th>适用场景</th></tr>
+      <tr>
+        <td>朴素递归</td>
+        <td style="color:#D9534F;font-weight:700;">O(φⁿ) 指数</td>
+        <td>O(n) 栈空间</td>
+        <td>仅用于理解问题结构</td>
+      </tr>
+      <tr>
+        <td>记忆化搜索</td>
+        <td style="color:#F0AD4E;font-weight:700;">O(n)</td>
+        <td>O(n) 缓存 + 栈</td>
+        <td>依赖顺序不明确时首选</td>
+      </tr>
+      <tr>
+        <td>递推（迭代）</td>
+        <td style="color:#5CB85C;font-weight:700;">O(n)</td>
+        <td>O(1) 可优化</td>
+        <td>依赖顺序明确，追求效率</td>
+      </tr>
+    </table>
+    <p style="margin-top:20px;font-size:1.05rem;">
+      <strong>核心转变：</strong>从"自顶向下分拆"到"自底向上构建"。
+      这一转变的本质是——<span class="highlight">识别并消除冗余子问题</span>。
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 13 页：Part 3 封面 ==================== -->
+<div class="slide">
+  <div class="slide-inner center">
+    <span class="section-badge">Part 3</span>
+    <h1 style="font-size:2.4rem;">记忆化搜索</h1>
+    <p class="section-subtitle">递归与动态规划的桥梁</p>
+  </div>
+</div>
+
+<!-- ==================== 第 14 页：3.1 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">3.1</span>
+    <h2>记忆化搜索的本质</h2>
+    <div class="card warm" style="margin-bottom:20px;">
+      <p style="font-size:1.1rem;">
+        把<strong>同类型</strong>的状态节点合并，以一个节点代表一类节点，从而省掉重复的搜索分枝
+        —— 这就是记忆化搜索。
+      </p>
+    </div>
+    <div class="flow">
+      <div class="flow-box" style="border-color:var(--purple);">递归搜索</div>
+      <div class="flow-arrow">+</div>
+      <div class="flow-box" style="border-color:var(--purple);">缓存表</div>
+      <div class="flow-arrow">=</div>
+      <div class="flow-box" style="border-color:var(--purple);background:var(--purple);color:#fff;">记忆化搜索</div>
+    </div>
+    <p style="margin-top:20px;">
+      记忆化搜索 ≈ 动态规划。它们使用相同的状态表示和状态转移，区别仅在于计算方向：
+    </p>
+    <ul style="margin-top:8px;">
+      <li><strong>记忆化搜索（递归）</strong>：自顶向下，遇到子问题先查缓存，没有才计算</li>
+      <li><strong>递推DP（迭代）</strong>：自底向上，按拓扑序依次计算所有状态</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== 第 15 页：3.2 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">3.2</span>
+    <h2>记忆化搜索通用模板</h2>
+    <pre class="code-block" data-lang="python"><code class="language-python">def solve(n):
+    memo = {}                     # 或使用数组 memo = [-1] * (n+1)
+
+    def dfs(state):
+        # 1. 基本情况（边界条件）
+        if is_base_case(state):
+            return base_value
+
+        # 2. 查缓存
+        if state in memo:
+            return memo[state]
+
+        # 3. 状态转移：递归求解子问题
+        result = combine(dfs(sub_state1), dfs(sub_state2))
+
+        # 4. 写入缓存并返回
+        memo[state] = result
+        return result
+
+    return dfs(initial_state)</code></pre>
+    <p style="margin-top:12px;">
+      <strong>关键点：</strong>记忆化搜索因为不用明确规定访问顺序，在实现难度上有时低于递推，
+      且能方便地处理边界情况。但难以使用滚动数组优化，运行效率略低于递推。
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 第 16 页：3.3 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">3.3</span>
+    <h2>例题：数字三角形</h2>
+    <div class="problem-box">
+      <div class="ptitle">📌 洛谷 P1216 [IOI1994] 数字三角形</div>
+      <p>给定一个 n 行的数字三角形，从顶部出发，每次可以向左下或右下走一格，走到最底层。
+      求路径上数字之和的最大值。</p>
+      <p style="margin-top:8px;">
+        <span class="tag luogu">洛谷 P1216</span>
+        <a href="https://www.luogu.com.cn/problem/P1216" target="_blank">题目链接 →</a>
+      </p>
+    </div>
+    <h3>记忆化搜索解法</h3>
+    <pre class="code-block" data-lang="python"><code class="language-python">def maxPath(triangle):
+    n = len(triangle)
+    memo = [[-1] * n for _ in range(n)]
+
+    def dfs(i, j):
+        if i == n - 1:
+            return triangle[i][j]
+        if memo[i][j] != -1:
+            return memo[i][j]
+        memo[i][j] = triangle[i][j] + max(
+            dfs(i + 1, j),
+            dfs(i + 1, j + 1)
+        )
+        return memo[i][j]
+
+    return dfs(0, 0)</code></pre>
+  </div>
+</div>
+
+<!-- ==================== 第 17 页：Part 4 封面 ==================== -->
+<div class="slide">
+  <div class="slide-inner center">
+    <span class="section-badge">Part 4</span>
+    <h1 style="font-size:2.4rem;">深入运用场景</h1>
+    <p class="section-subtitle">分治 · 树形DP · 回溯 · 复杂度分析</p>
+  </div>
+</div>
+
+<!-- ==================== 第 18 页：4.1 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">4.1</span>
+    <h2>分治算法：递归的"兄弟"</h2>
+    <p style="margin-bottom:16px;">
+      分治法把一个问题划分为若干个规模更小的同类子问题，对这些子问题递归求解，
+      然后在回溯时通过它们推导出原问题的解。
+    </p>
+    <div class="flow">
+      <div class="flow-box">原问题</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">子问题1</div>
+      <div class="flow-box">子问题2</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">合并</div>
+    </div>
+
+    <h3>经典例题：归并排序</h3>
+    <pre class="code-block" data-lang="python"><code class="language-python">def merge_sort(arr):
+    if len(arr) &lt;= 1:
+        return arr
+    mid = len(arr) // 2
+    left = merge_sort(arr[:mid])      # 递归求解左半
+    right = merge_sort(arr[mid:])     # 递归求解右半
+    return merge(left, right)         # 合并
+
+def merge(a, b):
+    res = []
+    i = j = 0
+    while i &lt; len(a) and j &lt; len(b):
+        if a[i] &lt;= b[j]:
+            res.append(a[i]); i += 1
+        else:
+            res.append(b[j]); j += 1
+    res.extend(a[i:])
+    res.extend(b[j:])
+    return res</code></pre>
+
+    <div style="margin-top:16px;">
+      <span class="tag luogu">洛谷 P1177</span>
+      <a href="https://www.luogu.com.cn/problem/P1177" target="_blank">【模板】快速排序 →</a>
+      &nbsp;&nbsp;
+      <span class="tag leetcode">LeetCode 912</span>
+      <a href="https://leetcode.cn/problems/sort-an-array/" target="_blank">排序数组 →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 19 页：4.2 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">4.2</span>
+    <h2>树形DP：树固有的递归性质</h2>
+    <p>树形DP即在树上进行的DP。由于树固有的递归性质，树形DP一般都是递归进行的。</p>
+
+    <div class="problem-box">
+      <div class="ptitle">📌 洛谷 P1352 没有上司的舞会</div>
+      <p>公司有 n 个员工，构成一棵树（根节点是唯一的没有上司的人）。每个员工有快乐值。
+      选择若干员工参加舞会，但<strong>直接上司和下属不能同时参加</strong>。求最大快乐值之和。</p>
+      <p style="margin-top:8px;">
+        <span class="tag luogu">洛谷 P1352</span>
+        <a href="https://www.luogu.com.cn/problem/P1352" target="_blank">题目链接 →</a>
+      </p>
+    </div>
+
+    <h3>状态定义与转移</h3>
+    <ul>
+      <li><strong>dp[u][0]</strong>：不选 u 时，子树的最大快乐值</li>
+      <li><strong>dp[u][1]</strong>：选 u 时，子树的最大快乐值</li>
+    </ul>
+    <p>
+      转移：dp[u][0] = Σ max(dp[v][0], dp[v][1])；dp[u][1] = happy[u] + Σ dp[v][0]（v 是 u 的儿子）
+    </p>
+
+    <pre class="code-block" data-lang="python"><code class="language-python">def tree_dp(u):
+    dp[u][1] = happy[u]
+    dp[u][0] = 0
+    for v in children[u]:
+        tree_dp(v)                  # 先递归处理子树
+        dp[u][1] += dp[v][0]        # 选 u → 子节点不能选
+        dp[u][0] += max(dp[v][0], dp[v][1])</code></pre>
+  </div>
+</div>
+
+<!-- ==================== 第 20 页：4.3 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">4.3</span>
+    <h2>回溯法：递归的"试错"艺术</h2>
+    <p>
+      回溯法在递归的基础上增加了"撤销选择"的操作：求解子问题失败后，
+      程序回到当前问题并去寻找其他变换路线，此时需要"回溯时还原现场"。
+    </p>
+
+    <h3>回溯框架</h3>
+    <pre class="code-block" data-lang="python"><code class="language-python">def backtrack(state, choices):
+    if is_solution(state):
+        record(state)
+        return
+    for choice in choices:
+        if is_valid(choice):
+            make_choice(choice)      # 做选择
+            backtrack(new_state, new_choices)
+            undo_choice(choice)      # 撤销选择（还原现场）</code></pre>
+
+    <h3>经典例题：全排列</h3>
+    <pre class="code-block" data-lang="python"><code class="language-python">def permute(nums):
+    res, used = [], [False] * len(nums)
+
+    def dfs(path):
+        if len(path) == len(nums):
+            res.append(path[:])
+            return
+        for i in range(len(nums)):
+            if not used[i]:
+                used[i] = True
+                path.append(nums[i])
+                dfs(path)
+                path.pop()           # 撤销
+                used[i] = False      # 还原
+
+    dfs([])
+    return res</code></pre>
+
+    <div style="margin-top:16px;">
+      <span class="tag leetcode">LeetCode 46</span>
+      <a href="https://leetcode.cn/problems/permutations/" target="_blank">全排列 →</a>
+      &nbsp;&nbsp;
+      <span class="tag luogu">洛谷 P1706</span>
+      <a href="https://www.luogu.com.cn/problem/P1706" target="_blank">全排列问题 →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 21 页：4.4 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">4.4</span>
+    <h2>递归算法的复杂度分析</h2>
+    <p>
+      分治法递归的时间复杂度递推公式通常具有形式：
+      <span class="highlight">T(n) = a·T(n/b) + f(n)</span>，其中 a 是子问题个数，n/b 是子问题规模，f(n) 是合并代价。
+    </p>
+
+    <table class="compare-table">
+      <tr><th>算法</th><th>递推式</th><th>时间复杂度</th></tr>
+      <tr><td>归并排序</td><td>T(n) = 2T(n/2) + O(n)</td><td style="font-weight:700;color:var(--green);">O(n log n)</td></tr>
+      <tr><td>二分查找</td><td>T(n) = T(n/2) + O(1)</td><td style="font-weight:700;color:var(--green);">O(log n)</td></tr>
+      <tr><td>快速幂</td><td>T(n) = T(n/2) + O(1)</td><td style="font-weight:700;color:var(--green);">O(log n)</td></tr>
+      <tr><td>朴素斐波那契</td><td>T(n) = T(n-1) + T(n-2) + O(1)</td><td style="font-weight:700;color:#D9534F;">O(φⁿ)</td></tr>
+    </table>
+
+    <div class="card warm" style="margin-top:18px;">
+      <h4>💡 主定理（Master Theorem）速查</h4>
+      <p>对于 T(n) = a·T(n/b) + Θ(nᵈ)：</p>
+      <ul>
+        <li>若 d &lt; log_b(a) → T(n) = Θ(n^(log_b a))</li>
+        <li>若 d = log_b(a) → T(n) = Θ(nᵈ · log n)</li>
+        <li>若 d &gt; log_b(a) → T(n) = Θ(nᵈ)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第 22 页：题目推荐 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">5</span>
+    <h2>精选题目推荐</h2>
+
+    <h3 style="margin-top:8px;">🟢 入门级（理解递归思想）</h3>
+    <table class="compare-table" style="margin-bottom:22px;">
+      <tr><th style="width:18%;">来源</th><th>题目</th><th style="width:12%;">难度</th><th style="width:10%;">链接</th></tr>
+      <tr><td>LeetCode</td><td>509. 斐波那契数</td><td><span class="tag easy">简单</span></td><td><a href="https://leetcode.cn/problems/fibonacci-number/" target="_blank">↗</a></td></tr>
+      <tr><td>LeetCode</td><td>70. 爬楼梯</td><td><span class="tag easy">简单</span></td><td><a href="https://leetcode.cn/problems/climbing-stairs/" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1028 数的计算</td><td><span class="tag easy">简单</span></td><td><a href="https://www.luogu.com.cn/problem/P1028" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1255 数楼梯</td><td><span class="tag easy">简单</span></td><td><a href="https://www.luogu.com.cn/problem/P1255" target="_blank">↗</a></td></tr>
+    </table>
+
+    <h3>🟡 进阶级（递推与DP转化）</h3>
+    <table class="compare-table" style="margin-bottom:22px;">
+      <tr><th style="width:18%;">来源</th><th>题目</th><th style="width:12%;">难度</th><th style="width:10%;">链接</th></tr>
+      <tr><td>LeetCode</td><td>118. 杨辉三角</td><td><span class="tag easy">简单</span></td><td><a href="https://leetcode.cn/problems/pascals-triangle/" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1216 数字三角形</td><td><span class="tag easy">简单</span></td><td><a href="https://www.luogu.com.cn/problem/P1216" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1464 Function</td><td><span class="tag medium">中等</span></td><td><a href="https://www.luogu.com.cn/problem/P1464" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1928 外星密码</td><td><span class="tag medium">中等</span></td><td><a href="https://www.luogu.com.cn/problem/P1928" target="_blank">↗</a></td></tr>
+    </table>
+
+    <h3>🔴 挑战级（综合运用）</h3>
+    <table class="compare-table">
+      <tr><th style="width:18%;">来源</th><th>题目</th><th style="width:12%;">难度</th><th style="width:10%;">链接</th></tr>
+      <tr><td>LeetCode</td><td>46. 全排列</td><td><span class="tag medium">中等</span></td><td><a href="https://leetcode.cn/problems/permutations/" target="_blank">↗</a></td></tr>
+      <tr><td>LeetCode</td><td>104. 二叉树的最大深度</td><td><span class="tag easy">简单</span></td><td><a href="https://leetcode.cn/problems/maximum-depth-of-binary-tree/" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1352 没有上司的舞会</td><td><span class="tag medium">中等</span></td><td><a href="https://www.luogu.com.cn/problem/P1352" target="_blank">↗</a></td></tr>
+      <tr><td>洛谷</td><td>P1990 覆盖墙壁</td><td><span class="tag medium">中等</span></td><td><a href="https://www.luogu.com.cn/problem/P1990" target="_blank">↗</a></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== 第 23 页：总结 ==================== -->
+<div class="slide">
+  <div class="slide-inner">
+    <span class="slide-tag">总结</span>
+    <h2>知识脉络回顾</h2>
+    <div class="card-grid">
+      <div class="card warm">
+        <h4>核心思想</h4>
+        <p><strong>递归</strong>是自顶向下的问题分解，<strong>递推</strong>是自底向上的状态构建。两者是遍历状态空间的两种视角。</p>
+      </div>
+      <div class="card cool">
+        <h4>关键转变</h4>
+        <p>识别<strong>重叠子问题</strong>是优化的起点。记忆化搜索用缓存消除冗余，递推进一步消除递归开销。</p>
+      </div>
+      <div class="card green">
+        <h4>应用场景</h4>
+        <p>分治（归并排序）、树形DP（树上最优解）、回溯（枚举+剪枝）、动态规划（状态转移）都以递归/递推为基石。</p>
+      </div>
+      <div class="card purple">
+        <h4>竞赛建议</h4>
+        <p>先写递归验证正确性 → 加记忆化通过时间 → 必要时转为递推优化空间。三步走策略适用于大多数DP问题。</p>
+      </div>
+    </div>
+    <div style="margin-top:36px;text-align:center;">
+      <p style="font-size:1.15rem;color:var(--text-light);">
+        递归是"以退为进"的智慧，递推是"步步为营"的稳健。
+      </p>
+      <p style="font-size:1.1rem;color:var(--accent);font-weight:600;margin-top:10px;">
+        掌握两种思想，算法竞赛中的状态问题将迎刃而解。
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 右下角页码 ==================== -->
+<div class="page-indicator" aria-live="polite">
+  <span class="cur" id="currentPage">1</span><span class="divider">/</span><span class="tot" id="totalPages">23</span>
+</div>
+
+<!-- 左下角键盘提示 -->
+<div class="hint">← → ↑ ↓ / 空格 / 滚轮 翻页</div>
+
+<!-- ========== Prism.js 语法高亮库 ========== -->
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===== Prism 手动高亮（确保在 DOM 就绪后执行） =====
+  if (window.Prism && typeof Prism.highlightAll === 'function') {
+    try { Prism.highlightAll(); } catch (e) { /* 忽略 */ }
+  }
+
+  // ===== 元素引用 =====
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var totalPages = slides.length;
+  var currentPage = 0;
+
+  var currentPageEl = document.getElementById('currentPage');
+  var totalPagesEl = document.getElementById('totalPages');
+  var progressFill = document.getElementById('progressFill');
+
+  totalPagesEl.textContent = totalPages;
+
+  slides.forEach(function (s, i) {
+    s.classList.toggle('active', i === 0);
+  });
+
+  // ===== 辅助判断 =====
+  function isAtBottom() {
+    var doc = document.documentElement;
+    return (window.innerHeight + window.scrollY) >= (doc.scrollHeight - 12);
+  }
+  function isAtTop() {
+    return window.scrollY <= 12;
+  }
+
+  // ===== 更新页码和进度条 =====
+  function updateUI() {
+    var pageNum = currentPage + 1;
+    currentPageEl.textContent = pageNum;
+    progressFill.style.width = (pageNum / totalPages * 100) + '%';
+    if (history.replaceState) {
+      history.replaceState(null, '', '#page=' + pageNum);
+    }
+  }
+
+  // ===== 翻页核心 =====
+  function goToPage(index) {
+    if (index < 0 || index >= totalPages) return;
+    if (index === currentPage) return;
+
+    slides[currentPage].classList.remove('active');
+    currentPage = index;
+    slides[currentPage].classList.add('active');
+
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+
+    updateUI();
+  }
+  function nextPage() { goToPage(currentPage + 1); }
+  function prevPage() { goToPage(currentPage - 1); }
+
+  // ===== 键盘翻页 =====
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'PageDown':
+      case ' ':
+      case 'Enter':
+        e.preventDefault();
+        nextPage();
+        break;
+      case 'ArrowLeft':
+      case 'PageUp':
+      case 'Backspace':
+        e.preventDefault();
+        prevPage();
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        if (isAtBottom()) nextPage();
+        else window.scrollBy(0, 120);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        if (isAtTop()) prevPage();
+        else window.scrollBy(0, -120);
+        break;
+      case 'Home':
+        e.preventDefault();
+        goToPage(0);
+        break;
+      case 'End':
+        e.preventDefault();
+        goToPage(totalPages - 1);
+        break;
+      default:
+        break;
+    }
+  });
+
+  // ===== 滚轮翻页（智能：先滚动，到边缘才翻页） =====
+  var wheelLock = false;
+  var wheelDelay = 800;
+  document.addEventListener('wheel', function (e) {
+    // 代码块横向滚动优先
+    var scrollable = e.target.closest && e.target.closest('.code-block');
+    if (scrollable && scrollable.scrollWidth > scrollable.clientWidth) return;
+
+    if (e.deltaY > 0) {
+      if (isAtBottom()) {
+        if (wheelLock) return;
+        wheelLock = true;
+        setTimeout(function () { wheelLock = false; }, wheelDelay);
+        nextPage();
+      }
+    } else if (e.deltaY < 0) {
+      if (isAtTop()) {
+        if (wheelLock) return;
+        wheelLock = true;
+        setTimeout(function () { wheelLock = false; }, wheelDelay);
+        prevPage();
+      }
+    }
+  }, { passive: true });
+
+  // ===== 触摸滑动翻页 =====
+  var touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (e) {
+    if (e.changedTouches.length !== 1) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    var dt = Date.now() - touchStartTime;
+
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 600) {
+      if (dx < 0) nextPage(); else prevPage();
+    }
+  }, { passive: true });
+
+  // ===== 从 URL hash 恢复页码 =====
+  (function restoreFromHash() {
+    var m = /#page=(\d+)/.exec(window.location.hash);
+    if (m) {
+      var p = parseInt(m[1], 10) - 1;
+      if (p >= 0 && p < totalPages) {
+        slides[0].classList.remove('active');
+        currentPage = p;
+        slides[currentPage].classList.add('active');
+      }
+    }
+  })();
+
+  updateUI();
+
+  // 控制台调试入口
+  window.goToSlide = function (n) {
+    goToPage(Math.max(0, Math.min(totalPages - 1, n - 1)));
+  };
+})();
+</script>
+
+</body>
+</html>

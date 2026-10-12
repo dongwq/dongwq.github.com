@@ -1,0 +1,3302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>递归与递推串讲：同一个递推关系的五种实现与加速</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+<style>
+:root{
+  --paper:#FFF8F0; --card:#FFFFFF;
+  --ink:#2B1D12; --ink2:#6E5842; --line:#EEDCC2;
+  --accent:#E2612F; --amber:#F2A63B; --teal:#0F7B6C; --plum:#A33A64;
+  --code-bg:#2C2117;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#EFE0C8;font-family:var(--sans);color:var(--ink);overflow:hidden}
+body{background:
+  radial-gradient(1200px 700px at 12% -10%, #FBE9CE 0%, rgba(251,233,206,0) 60%),
+  radial-gradient(900px 600px at 105% 110%, #F7DCC0 0%, rgba(247,220,192,0) 55%), #EFE0C8;}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.deck{width:1280px;height:760px;position:relative;transform-origin:center center;
+  border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(90,52,18,.28),0 4px 12px rgba(90,52,18,.14)}
+
+.slide{position:absolute;inset:0;padding:12px 18px 8px;opacity:0;visibility:hidden;
+  transform:translateX(22px) scale(.996);transition:opacity .38s ease,transform .38s ease,visibility .38s;
+  display:flex;flex-direction:column;gap:10px;
+  background:linear-gradient(160deg,#FFFBF5 0%,#FFF4E6 55%,#FDEBD3 100%)}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.slide::after{content:"";position:absolute;right:-120px;top:-120px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(242,166,59,.18),rgba(242,166,59,0) 70%);pointer-events:none}
+.slide::before{content:"";position:absolute;left:-90px;bottom:-140px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle at 60% 40%,rgba(226,97,47,.11),rgba(226,97,47,0) 70%);pointer-events:none}
+.slide>*{position:relative;z-index:2}
+
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:10.6px;font-weight:700;letter-spacing:.13em;
+  color:var(--accent);background:#FFEEDC;border:1px solid #F6D2B2;padding:3px 11px;border-radius:999px}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block}
+.kicker.teal{color:var(--teal);background:#E9F7F2;border-color:#BEE6D8}
+.kicker.teal i{background:var(--teal)}
+.kicker.plum{color:var(--plum);background:#FDF1F5;border-color:#EFCBD8}
+.kicker.plum i{background:var(--plum)}
+.kicker.amber{color:#A9700B;background:#FFF3DC;border-color:#F1D6A2}
+.kicker.amber i{background:#F2A63B}
+
+.sl-head{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;
+  border-bottom:2px solid var(--line);padding-bottom:8px}
+.sl-head h2{font-family:var(--serif);font-size:28px;font-weight:900;line-height:1.14;margin-top:5px}
+.sl-head h2 em{font-style:normal;color:var(--accent)}
+.sl-head h2 em.t{color:var(--teal)}
+.sl-head h2 em.p{color:var(--plum)}
+.sl-head h2 em.a{color:#C9830F}
+.sl-head .hint{font-size:11.6px;color:var(--ink2);text-align:right;max-width:340px;line-height:1.5}
+.sl-head .hint b{color:#8A5A2C}
+.lead{font-size:15px;line-height:1.66;color:#42301F}
+.muted{color:var(--ink2)}
+
+.cols{display:grid;gap:11px;min-height:0;flex:1 1 auto}
+.c2{grid-template-columns:1fr 1fr}
+.c2a{grid-template-columns:1.08fr .92fr}
+.c2b{grid-template-columns:.92fr 1.08fr}
+.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}
+.cols > div{min-height:0;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;
+  box-shadow:0 6px 18px rgba(120,70,20,.07);min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.card h3{font-family:var(--serif);font-size:16px;display:flex;align-items:center;gap:8px;flex:none}
+.card h3 .n{width:21px;height:21px;border-radius:7px;background:var(--accent);color:#fff;font-size:11.5px;
+  display:grid;place-items:center;font-family:var(--sans);font-weight:700;flex:none}
+.card h3 .n.t{background:var(--teal)}
+.card h3 .n.p{background:var(--plum)}
+.card h3 .n.a{background:var(--amber)}
+.card p,.card li{font-size:13px;line-height:1.6;color:#4A3722}
+.card ul,ol{padding-left:16px}
+.card li{margin:2px 0}
+.card.tint-teal{background:#F2FBF7;border-color:#BEE6D8}
+.card.tint-amber{background:#FFF7E6;border-color:#F4DCAC}
+.card.tint-plum{background:#FDF1F5;border-color:#EFCBD8}
+.card.tint-rose{background:#FFF1EA;border-color:#F7CDB4}
+
+.formula{font-family:var(--mono);font-size:13.6px;background:#2E2118;color:#FFEBD2;border-radius:11px;
+  padding:9px 13px;line-height:1.55;flex:none;overflow-x:auto}
+.formula .hl{color:#FFB169;font-weight:600}
+.formula .ok{color:#7FE0C2;font-weight:600}
+.formula .dim{color:#A8846A}
+
+.codewrap{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;
+  border:1px solid #4B3823;border-radius:12px;overflow:hidden;background:var(--code-bg)}
+.code-head{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;background:#241A12;
+  border-bottom:1px solid #46341F}
+.code-head .dot{width:9px;height:9px;border-radius:50%;background:#6B5238}
+.code-head .dot.r{background:#B9471B}
+.code-head .dot.g{background:#0F7B6C}
+.code-head .dot.p{background:#A33A64}
+.code-head .dot.a{background:#C9830F}
+.code-head em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#B29272;letter-spacing:.08em;margin-left:6px}
+.code-head .lang{margin-left:auto;font-family:var(--mono);font-size:10px;color:#7A5F45;letter-spacing:.12em}
+pre.code{margin:0;flex:1 1 auto;min-height:0;overflow:auto;background:var(--code-bg)!important;
+  padding:11px 14px;font-family:var(--mono);font-size:12.2px;line-height:1.55;white-space:pre;tab-size:4}
+pre.code::-webkit-scrollbar{height:8px;width:8px}
+pre.code::-webkit-scrollbar-track{background:#241A12}
+pre.code::-webkit-scrollbar-thumb{background:#6B5238;border-radius:8px}
+pre.code code,code[class*="language-"]{font-family:var(--mono)!important;font-size:inherit;
+  background:transparent!important;color:#F0E0CC!important;text-shadow:none!important}
+pre.code .token.comment,pre.code .token.prolog,pre.code .token.doctype,pre.code .token.cdata{color:#A8846A!important;font-style:italic}
+pre.code .token.punctuation{color:#C0A183!important}
+pre.code .token.keyword,pre.code .token.atrule,pre.code .token.rule,pre.code .token.important{color:#FFB169!important;font-weight:600}
+pre.code .token.string,pre.code .token.char,pre.code .token.attr-value{color:#9BE0BE!important}
+pre.code .token.function,pre.code .token.class-name,pre.code .token.builtin{color:#FFD9A8!important}
+pre.code .token.number,pre.code .token.boolean,pre.code .token.constant,pre.code .token.symbol{color:#F4A9C0!important}
+pre.code .token.operator{color:#FFC98B!important}
+
+.note{border-left:4px solid var(--amber);background:#FFF6E4;padding:8px 12px;border-radius:0 11px 11px 0;
+  font-size:12.6px;line-height:1.58;flex:none}
+.note.warn{border-color:var(--plum);background:#FDF0F4}
+.note.good{border-color:var(--teal);background:#EFF9F5}
+.note b{color:var(--accent)}.note.warn b{color:var(--plum)}.note.good b{color:var(--teal)}
+code:not([class*="language-"]){font-family:var(--mono);font-size:.93em;background:#F6EADA;padding:1px 5px;border-radius:5px}
+
+table{width:100%;border-collapse:collapse;font-size:12.1px;background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 6px 18px rgba(120,70,20,.07);flex:none}
+th,td{padding:5.5px 10px;text-align:left;border-bottom:1px solid var(--line);line-height:1.45}
+th{background:#F7E7CF;font-family:var(--serif);font-size:12.6px;color:#7A4A22}
+tr:last-child td{border-bottom:none}
+td.mono{font-family:var(--mono);font-size:11px}
+td.no{color:#A33A64;font-weight:700}
+td.yes{color:#0F7B6C;font-weight:700}
+td.mid{color:#C9830F;font-weight:700}
+
+.pill-row{display:flex;flex-wrap:wrap;gap:7px}
+.pill{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.2px;
+  font-weight:600;color:#5B4429}
+.pill.hot{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill.tq{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pill.pl{background:var(--plum);color:#fff;border-color:var(--plum)}
+.pill.am{background:var(--amber);color:#fff;border-color:var(--amber)}
+ul.tick{list-style:none;padding:0}
+ul.tick li{position:relative;padding-left:20px;margin:3px 0;font-size:12.8px;line-height:1.55}
+ul.tick li::before{content:"";position:absolute;left:0;top:5px;width:11px;height:11px;border-radius:4px;
+  background:#FFE2C6;border:2px solid var(--accent)}
+ul.tick.ok li::before{background:#CDEEE2;border-color:var(--teal)}
+ul.tick.no li::before{background:#F7D6E1;border-color:var(--plum);border-radius:50%}
+ul.tick.arr li::before{background:#FBD9A2;border-color:var(--amber);border-radius:2px;transform:rotate(45deg);width:9px;height:9px}
+
+.a-link{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);
+  border-radius:11px;padding:8px 11px;transition:.18s;box-shadow:0 4px 10px rgba(120,70,20,.06);overflow:hidden}
+.a-link:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 9px 20px rgba(226,97,47,.16)}
+.a-link .t{font-size:12.4px;font-weight:700;color:#7A3A12;display:block;margin-bottom:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-link .d{font-size:11px;color:var(--ink2);line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.a-link .src{font-size:9.6px;font-weight:700;letter-spacing:.05em;color:#fff;background:var(--teal);
+  padding:1px 7px;border-radius:999px;display:inline-block;margin-bottom:4px}
+.a-link .src.crs{background:var(--accent)}
+.a-link .src.hpf{background:var(--plum)}
+.a-link .src.cal{background:var(--amber)}
+.a-link .src.loc{background:#7A4A22}
+
+.step{display:flex;gap:9px;align-items:flex-start}
+.step .idx{flex:none;width:23px;height:23px;border-radius:7px;background:#2E2118;color:#FFD9A8;
+  display:grid;place-items:center;font-size:11px;font-weight:700;font-family:var(--mono)}
+.split-line{height:2px;background:linear-gradient(90deg,#E2612F,#F2A63B,rgba(242,166,59,0));border-radius:2px;margin:6px 0;flex:none}
+.split-line.t{background:linear-gradient(90deg,#0F7B6C,#7FE0C2,rgba(127,224,194,0))}
+.split-line.p{background:linear-gradient(90deg,#A33A64,#F4A9C0,rgba(244,169,192,0))}
+.num-huge{font-family:var(--serif);font-size:110px;font-weight:900;line-height:.9;
+  background:linear-gradient(160deg,#E2612F,#F2A63B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num-huge.t{background:linear-gradient(160deg,#0F7B6C,#7FE0C2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num-huge.p{background:linear-gradient(160deg,#A33A64,#F4A9C0);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+svg{display:block;flex:1 1 auto;min-height:0;width:100%;height:100%;overflow:visible}
+.dfnlab{font-family:var(--mono);font-size:11.5px;font-weight:700;fill:#0F7B6C}
+.dfnlab.r{fill:#B9471B}
+.dfnlab.p{fill:#A33A64}
+.dfnlab.g{fill:#8A6A45}
+.dfnlab.a{fill:#C9830F}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.28;transform:scale(1)}50%{opacity:.62;transform:scale(1.07)}}
+.dash{stroke-dasharray:8 8;animation:dash 1.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.float{animation:float 5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.flow{stroke-dasharray:5 5;animation:dash 1.1s linear infinite}
+
+.cover{background:linear-gradient(150deg,#FFF6E8 0%,#FFE9CD 48%,#FFDCB4 100%)}
+.cover .badge{display:inline-flex;gap:8px;align-items:center;background:#2E2118;color:#FFD9A8;
+  padding:6px 14px;border-radius:999px;font-size:11px;letter-spacing:.14em;font-weight:700}
+.cover h1{font-family:var(--serif);font-size:50px;line-height:1.1;font-weight:900}
+.cover h1 em{font-style:normal;background:linear-gradient(92deg,#E2612F,#F2A63B);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.cover h1 em.t{background:linear-gradient(92deg,#0F7B6C,#7FE0C2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover .sub{font-size:15.5px;color:#6B4A2C;line-height:1.66;max-width:600px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta span{background:rgba(255,255,255,.72);border:1px solid #F0D2AC;padding:5px 12px;border-radius:999px;
+  font-size:12px;font-weight:600;color:#7A4A22}
+.section-slide{background:linear-gradient(150deg,#FFF3E0,#FFE0BC)}
+.section-slide.teal{background:linear-gradient(150deg,#EFF9F4,#CFE9DE)}
+.section-slide.plum{background:linear-gradient(150deg,#FDF0F4,#F5CBD8)}
+.section-slide.amber{background:linear-gradient(150deg,#FFF6E2,#F5DFAE)}
+.section-slide .big{font-family:var(--serif);font-size:40px;font-weight:900;line-height:1.18}
+
+.hud{position:fixed;right:18px;bottom:14px;display:flex;gap:7px;align-items:center;z-index:50}
+.hud button{border:1px solid rgba(120,70,20,.2);background:rgba(255,250,242,.92);color:#7A4A22;
+  width:34px;height:34px;border-radius:10px;font-size:14px;cursor:pointer;font-weight:700;backdrop-filter:blur(6px);transition:.16s}
+.hud button:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(-2px)}
+.pgn{background:rgba(255,250,242,.92);border:1px solid rgba(120,70,20,.2);border-radius:10px;height:34px;
+  display:flex;align-items:center;padding:0 13px;font-family:var(--mono);font-size:12.5px;color:#7A4A22;font-weight:600}
+.prog{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,#E2612F,#F2A63B);z-index:60;
+  transition:width .35s ease;box-shadow:0 1px 6px rgba(226,97,47,.5)}
+.brand{position:fixed;left:18px;bottom:14px;z-index:50;background:rgba(255,250,242,.9);border:1px solid rgba(120,70,20,.2);
+  border-radius:10px;padding:8px 13px;font-size:10.5px;color:#7A4A22;letter-spacing:.1em;font-weight:700}
+.toc{position:fixed;inset:0;background:rgba(46,33,24,.82);backdrop-filter:blur(8px);z-index:80;display:none;
+  padding:42px 56px;overflow:auto}
+.toc.on{display:block}
+.toc h4{color:#FFE2BF;font-family:var(--serif);font-size:24px;margin-bottom:16px}
+.toc .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.toc a{background:rgba(255,246,232,.94);border-radius:10px;padding:9px 12px;text-decoration:none;color:#4A3722;
+  font-size:12.2px;line-height:1.4;border:1px solid rgba(255,255,255,.18);transition:.16s}
+.toc a:hover{background:#FFB169;transform:translateY(-2px)}
+.toc a b{display:block;font-family:var(--mono);font-size:10px;color:#B9471B;margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<div class="prog" id="prog"></div>
+
+<div class="stage">
+<div class="deck" id="deck">
+
+<!-- ═══ 01 封面 ═══ -->
+<section class="slide cover on" data-title="封面">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:15px">
+      <div class="badge">RECURSION · RECURRENCE · 105 MIN</div>
+      <h1>递归与递推串讲<br><em>同一个递推关系的<em class="t">五种实现与加速</em></em></h1>
+      <p class="sub">递归不是"调自己"那么简单，递推也不是"打表"那么浅。<br>
+        这一册把<b>自顶向下 → 记忆化 → 自底向上 → 矩阵 log 加速 → 解析通项</b>
+        串成一条<b>复杂度下降的阶梯</b>，配上主定理 / 特征方程 / 生成函数 / BM 的深度。</p>
+      <div class="meta">
+        <span>54 页 · 约 105 分钟</span><span>七类形状</span>
+        <span>同题五解 · 跨实现对拍</span><span>含 BM / 矩阵快速幂 / 生成函数</span>
+      </div>
+    </div>
+    <div>
+      <svg viewBox="0 0 500 310" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="cgrid" width="25" height="25" patternUnits="userSpaceOnUse">
+            <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#E9D5B7" stroke-width="0.7"/>
+          </pattern>
+          <marker id="ca" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9 z" fill="#E2612F"/></marker>
+        </defs>
+        <rect x="0" y="0" width="500" height="310" fill="url(#cgrid)" opacity="0.55"/>
+
+        <text x="250" y="24" text-anchor="middle" class="dfnlab r" font-size="11.5">同一个递推关系的五种实现：复杂度阶梯</text>
+
+        <!-- 阶梯：递归 → 记忆化 → 递推 → 矩阵 → 通项 -->
+        <g>
+          <rect x="14" y="46" width="92" height="82" rx="11" fill="#E2612F"/>
+          <text x="60" y="70" text-anchor="middle" fill="#fff" font-family="serif" font-size="13" font-weight="700">递归</text>
+          <text x="60" y="88" text-anchor="middle" fill="#FFE0CC" font-family="monospace" font-size="8">自顶向下</text>
+          <text x="60" y="106" text-anchor="middle" fill="#fff" font-family="monospace" font-size="11" font-weight="700">O(2ⁿ)</text>
+          <text x="60" y="122" text-anchor="middle" fill="#FFD0B0" font-family="monospace" font-size="7.5">定义直接</text>
+
+          <rect x="116" y="72" width="92" height="82" rx="11" fill="#F2A63B"/>
+          <text x="162" y="96" text-anchor="middle" fill="#fff" font-family="serif" font-size="13" font-weight="700">记忆化</text>
+          <text x="162" y="114" text-anchor="middle" fill="#FFF0D5" font-family="monospace" font-size="8">自顶 + 缓存</text>
+          <text x="162" y="132" text-anchor="middle" fill="#fff" font-family="monospace" font-size="11" font-weight="700">O(n)</text>
+
+          <rect x="218" y="98" width="92" height="82" rx="11" fill="#0F7B6C"/>
+          <text x="264" y="122" text-anchor="middle" fill="#fff" font-family="serif" font-size="13" font-weight="700">递推</text>
+          <text x="264" y="140" text-anchor="middle" fill="#D6F3EA" font-family="monospace" font-size="8">自底向上</text>
+          <text x="264" y="158" text-anchor="middle" fill="#fff" font-family="monospace" font-size="11" font-weight="700">O(n)</text>
+          <text x="264" y="174" text-anchor="middle" fill="#BDE8DC" font-family="monospace" font-size="7.5">滚动数组 O(1)</text>
+
+          <rect x="320" y="124" width="92" height="82" rx="11" fill="#A33A64"/>
+          <text x="366" y="148" text-anchor="middle" fill="#fff" font-family="serif" font-size="13" font-weight="700">矩阵</text>
+          <text x="366" y="166" text-anchor="middle" fill="#F9D9E4" font-family="monospace" font-size="8">快速幂</text>
+          <text x="366" y="184" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10.5" font-weight="700">O(k³log n)</text>
+
+          <rect x="422" y="150" width="70" height="82" rx="11" fill="#8A6A45"/>
+          <text x="457" y="174" text-anchor="middle" fill="#fff" font-family="serif" font-size="12" font-weight="700">通项</text>
+          <text x="457" y="192" text-anchor="middle" fill="#E8D3B3" font-family="monospace" font-size="7.5">特征方程</text>
+          <text x="457" y="210" text-anchor="middle" fill="#fff" font-family="monospace" font-size="11" font-weight="700">O(1)</text>
+
+          <!-- 阶梯箭头 -->
+          <g stroke="#E2612F" stroke-width="2" fill="none" marker-end="url(#ca)" class="flow">
+            <path d="M108 100 L114 110"/>
+            <path d="M210 126 L216 136"/>
+            <path d="M312 152 L318 162"/>
+            <path d="M414 178 L420 188"/>
+          </g>
+        </g>
+
+        <!-- 主定理 / 特征方程 / 生成函数 -->
+        <g>
+          <text x="250" y="256" text-anchor="middle" class="dfnlab a" font-size="11">深层工具</text>
+          <rect x="36" y="268" width="132" height="26" rx="10" fill="#FFF7E6" stroke="#F4DCAC"/>
+          <text x="102" y="285" text-anchor="middle" class="dfnlab a" font-size="9.5">主定理 / Akra-Bazzi</text>
+          <rect x="180" y="268" width="132" height="26" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="246" y="285" text-anchor="middle" class="dfnlab r" font-size="9.5">特征方程 / 生成函数</text>
+          <rect x="324" y="268" width="142" height="26" rx="10" fill="#FDF0F4" stroke="#EFCBD8"/>
+          <text x="395" y="285" text-anchor="middle" class="dfnlab p" font-size="9.5">BM / 卡特兰 / 斯特林</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 02 路线图 ═══ -->
+<section class="slide" data-title="路线图">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>ROADMAP</div><h2>七站，一条主线</h2></div>
+    <div class="hint"><b>本页回答：</b>这份讲义怎么走？<br>每站横向对比，深度逐层递进。</div>
+  </div>
+  <div class="cols c4">
+    <div class="card"><h3><span class="n">1</span>总纲</h3><p>三要素 · 速查表 · 识别信号 · 七类形状 · 递归树与主定理</p></div>
+    <div class="card tint-amber"><h3><span class="n a">2</span>三条主线</h3><p>递归（自顶）· 递推（自底）· 加速与解析（矩阵 / BM / 通项）</p></div>
+    <div class="card tint-rose"><h3><span class="n">3</span>递归的形状</h3><p>分治 / 线性递推 / 区间 / 树形 / 状态空间 / 矩阵 / 嵌套</p></div>
+    <div class="card tint-teal"><h3><span class="n t">4</span>递推的形状</h3><p>特征方程 · 矩阵递推 · CDQ 分治 · 经典数列 · 生成函数</p></div>
+    <div class="card tint-plum"><h3><span class="n p">5</span>同题多解</h3><p>斐波那契五解 · 路径计数 · 卡特兰 · 矩阵 vs BM vs 通项</p></div>
+    <div class="card tint-amber"><h3><span class="n a">6</span>归约 · 雷达</h3><p>归约关系 · 六轴雷达 · 不可替代性 · 决策树</p></div>
+    <div class="card"><h3><span class="n">7</span>工程</h3><p>递归转迭代 · 记忆化 · 矩阵快速幂 · BM · 经典数列 · 对拍</p></div>
+    <div class="card tint-teal"><h3>验收标准</h3><p class="muted">看到递推式能<b>说出复杂度形态</b>；<b>5 种实现</b>写得出并对得上；能用<b>BM 找规律</b>。</p></div>
+  </div>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>时间分配</h3><p class="muted">总纲 15' · 三主线 12' · 递归形状 15' · 递推形状 20' · 同题多解 18' · 归约雷达 10' · 工程 15'</p></div>
+    <div class="card"><h3>本册的硬约束</h3><p class="muted"><b>每个递推关系都给出 ≥ 3 种实现</b>，并用<b>跨实现对拍</b>证明等价。深度不是"讲得多"，是<b>"讲得深、能验证"</b>。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 03 钩子 ═══ -->
+<section class="slide" data-title="钩子">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · HOOK</div><h2>一个斐波那契，<em>五种实现</em></h2></div>
+    <div class="hint"><b>本页回答：</b>复杂度怎么从 2ⁿ 降到 O(1)？<br>每一步都是<b>同一个递推关系</b>。</div>
+  </div>
+  <div class="cols c4">
+    <div class="card tint-rose"><h3><span class="n">A1</span>朴素递归</h3>
+      <div class="formula" style="font-size:11px">F(n) = F(n-1) + F(n-2)<br>F(0)=0, F(1)=1</div>
+      <p><b>O(2ⁿ)</b>，栈深 <code>O(n)</code></p>
+      <p class="muted">递归树<b>指数爆炸</b>——重复计算 F(n-2) 多次。</p>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">A2</span>记忆化</h3>
+      <p>加 <code>@lru_cache</code>。</p>
+      <p><b>O(n)</b> 时间、<b>O(n)</b> 空间</p>
+      <p class="muted"><b>只加一行</b>，复杂度指数 → 线性。<b>记忆化 = 递归 + 缓存。</b></p>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">A3</span>递推 / 滚动数组</h3>
+      <p><code>a, b = b, a+b</code> 循环。</p>
+      <p><b>O(n)</b> 时间、<b>O(1)</b> 空间</p>
+      <p class="muted"><b>自底向上</b>，无栈、无递归。</p>
+    </div>
+    <div class="card tint-plum"><h3><span class="n p">A4</span>矩阵快速幂</h3>
+      <div class="formula" style="font-size:10px">[F(n+1), F(n)]ᵀ =<br>[[1,1],[1,0]]ⁿ · [1,0]ᵀ</div>
+      <p><b>O(log n)</b>，<code>n ≤ 10¹⁸</code> 也秒</p>
+      <p class="muted"><b>核心技巧</b>：递推 → 矩阵幂。</p>
+    </div>
+    <div class="card"><h3><span class="n">A5</span>Binet 通项</h3>
+      <div class="formula" style="font-size:10px">F(n) = (φⁿ - ψⁿ) / √5<br>φ=(1+√5)/2, ψ=(1-√5)/2</div>
+      <p><b>O(1)</b>，但<b>浮点精度炸</b></p>
+      <p class="muted">模意义下<b>要 √5 的模逆元</b>（存在条件）。</p>
+    </div>
+    <div class="card tint-amber"><h3>递推关系是同一个</h3>
+      <p class="lead">五种实现都解 <code>F(n) = F(n-1) + F(n-2)</code>。<b>差别只在"怎么算"</b>——这是<b>实现加速</b>，不是<b>问题变化</b>。</p>
+      <div class="note"><b>验证：</b><code>cross_fib()</code> 会把五者对拍，<code>n = 0..30</code> 必须完全一致。</div>
+    </div>
+    <div class="card tint-teal"><h3>为什么这是"递归与递推"</h3>
+      <ul class="tick ok">
+        <li><b>递归</b>：A1（自顶向下）</li>
+        <li><b>递推</b>：A3（自底向上）</li>
+        <li><b>桥</b>：A2 记忆化</li>
+        <li><b>加速</b>：A4 / A5</li>
+      </ul>
+    </div>
+    <div class="card"><h3>三个判断题</h3>
+      <div class="pill-row">
+        <span class="pill hot">规模 n 多大</span>
+        <span class="pill tq">状态数多少</span>
+        <span class="pill pl">能推通项吗</span>
+      </div>
+      <div class="split-line"></div>
+      <p class="muted">答对这三题，实现就定了。<b>剩下的只是写代码。</b></p>
+    </div>
+    <div class="note good"><b>心法：</b>递归与递推不是两件事，是<b>同一个递推关系的两种视角</b>——自顶向下 vs 自底向上。<b>理解这一点，后面全部水到渠成。</b></div>
+  </div>
+</section>
+
+<!-- ═══ 04 三要素 ═══ -->
+<section class="slide" data-title="递归与递推是什么">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · DEFINITION</div><h2>递归与递推是什么：<em>三要素</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么"定义"一个递归 / 递推？<br>缺一不可。</div>
+  </div>
+  <div class="cols c2">
+    <div class="card tint-rose"><h3><span class="n">递归三要素</span></h3>
+      <ul class="tick">
+        <li><b>① 边界条件</b>（base case）：什么时候停</li>
+        <li><b>② 递推关系</b>（recurrence）：<code>f(n)</code> 与 <code>f(更小)</code> 的关系</li>
+        <li><b>③ 收敛性</b>（convergence）：参数必须<b>严格减小</b>并趋向边界</li>
+      </ul>
+      <div class="split-line"></div>
+      <div class="formula" style="font-size:11.4px">
+        <span class="dim"># 阶乘</span><br>
+        def f(n):<br>
+        &nbsp;&nbsp;<span class="ok">if n &lt;= 1: return 1</span>&nbsp;&nbsp;<span class="dim"># ① 边界</span><br>
+        &nbsp;&nbsp;return n * f(n-1)&nbsp;&nbsp;<span class="dim"># ② 关系 · ③ n-1 &lt; n</span>
+      </div>
+      <p class="muted"><b>缺任何一条：</b>① 缺 → 死循环；② 缺 → 无意义；③ 缺 → 不收敛。</p>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">递推三要素</span></h3>
+      <ul class="tick ok">
+        <li><b>① 初值</b>（initial）：<code>f(0..k-1)</code> 的具体值</li>
+        <li><b>② 转移方程</b>（transition）：<code>f(i)</code> 与 <code>f(i-1..i-k)</code> 的关系</li>
+        <li><b>③ 计算顺序</b>（order）：<b>依赖方向</b>决定了从哪边推</li>
+      </ul>
+      <div class="split-line t"></div>
+      <div class="formula" style="font-size:11.4px">
+        <span class="dim"># 斐波那契递推</span><br>
+        a, b = 0, 1&nbsp;&nbsp;<span class="dim"># ① 初值</span><br>
+        for _ in range(n):<br>
+        &nbsp;&nbsp;a, b = b, a + b&nbsp;&nbsp;<span class="dim"># ② 转移 · ③ 顺序</span><br>
+        return a
+      </div>
+      <p class="muted"><b>递推是递归的"展开"</b>——把调用栈变成数组下标。</p>
+    </div>
+    <div class="card"><h3>递归 ↔ 递推：等价吗？</h3>
+      <table style="margin-top:2px">
+        <tr><th>维度</th><th>递归</th><th>递推</th></tr>
+        <tr><td>视角</td><td>自顶向下</td><td>自底向上</td></tr>
+        <tr><td>表达</td><td class="yes">直接对应定义</td><td>需推导</td></tr>
+        <tr><td>空间</td><td class="no">栈深 O(深度)</td><td class="yes">O(1)~O(状态)</td></tr>
+        <tr><td>爆栈</td><td class="no">可能</td><td class="yes">不会</td></tr>
+        <tr><td>常数</td><td class="no">函数调用开销</td><td class="yes">小</td></tr>
+        <tr><td>可优化</td><td class="yes">记忆化</td><td class="yes">滚动数组 / 矩阵</td></tr>
+      </table>
+    </div>
+    <div class="card tint-amber"><h3>记忆化是桥</h3>
+      <p><b>递归 + 缓存 = 记忆化 = 自顶向下 DP</b>。它是递归到递推的<b>中间态</b>——既保留递归的表达力，又拿到递推的效率。</p>
+      <div class="note good"><b>心法：</b>能写递归就先写递归，<b>确认正确</b>后再记忆化 / 转递推。<b>不要一上来就推转移方程。</b></div>
+    </div>
+    <div class="note"><b>本页带走：</b>递归问"三要素齐了吗"，递推问"初值 / 转移 / 顺序对了吗"。<b>两者是同一个递推关系的两种讲法。</b></div>
+  </div>
+</section>
+
+<!-- ═══ 05 取舍链 ═══ -->
+<section class="slide" data-title="取舍链">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · LADDER</div><h2>取舍链：<em>2ⁿ → n → log n → O(1)</em></h2></div>
+    <div class="hint"><b>本页回答：</b>为什么要分这么多层？<br>每层的甜点与边界。</div>
+  </div>
+  <table>
+    <tr><th style="width:175px">层级</th><th>时间</th><th>空间</th><th>核心能力</th><th style="width:145px">边界</th></tr>
+    <tr><td><b>朴素递归</b></td><td class="mono">O(2ⁿ)</td><td class="mono">O(n) 栈</td><td>直接对应定义</td><td class="no">n ≥ 40 就废</td></tr>
+    <tr><td><b>记忆化</b></td><td class="mono">O(状态×转移)</td><td class="mono">O(状态)</td><td>递归 + 缓存</td><td>状态多则爆空间</td></tr>
+    <tr><td><b>递推</b></td><td class="mono">O(状态×转移)</td><td class="mono">O(状态)</td><td>自底向上</td><td>同上</td></tr>
+    <tr><td>递推 + 滚动数组</td><td class="mono">O(n)</td><td class="mono">O(1)</td><td>空间压缩</td><td>只适用<b>有限依赖</b></td></tr>
+    <tr><td><b>矩阵快速幂</b></td><td class="mono">O(k³ log n)</td><td class="mono">O(k²)</td><td>线性递推 log 加速</td><td>只适用<b>线性</b></td></tr>
+    <tr><td>Berlekamp-Massey</td><td class="mono">O(k² + k³ log n)</td><td class="mono">O(k)</td><td>从数列<b>反推递推</b></td><td>需 2k 项样本</td></tr>
+    <tr><td>特征方程 / 通项</td><td class="mono">O(log n)</td><td class="mono">O(1)</td><td>解析解</td><td class="no">浮点精度 / 无理数</td></tr>
+    <tr><td>生成函数</td><td class="mono">推导用</td><td>—</td><td>系统化推递推</td><td>需要数学功底</td></tr>
+    <tr><td>分治递推（CDQ / FFT）</td><td class="mono">O(n log² n)</td><td class="mono">O(n)</td><td>非线性 / 卷积转移</td><td>实现复杂</td></tr>
+    <tr><td>暴力枚举</td><td class="mono">O(2ⁿ) / O(n!)</td><td class="mono">O(n)</td><td>正确性基准</td><td>只用于对拍</td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>复杂度阶梯的规律</h3>
+      <ul class="tick arr">
+        <li><b>复杂度越低，前提越强</b>（线性 → 通项 → 无理数）</li>
+        <li><b>每一层只在"上一层不够快"时才升</b></li>
+        <li>暴力永远是<b>正确性基准</b></li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>怎么选层</h3>
+      <p>看<b>规模 n</b>：<br>
+        <code>n ≤ 30</code> → 朴素递归 / 暴力<br>
+        <code>n ≤ 10⁵</code> → 记忆化 / 递推<br>
+        <code>n ≤ 10⁷</code> → 滚动数组<br>
+        <code>n ≤ 10¹⁸</code> → 矩阵快速幂 / 通项<br>
+        <b>"找规律"</b> → BM</p>
+      <div class="note good"><b>心法：</b>选型 = <b>在复杂度阶梯上找到"够用的最低档"</b>。</div>
+    </div>
+    <div class="note"><b>本页带走：</b>递归 / 递推 / 矩阵 / 通项不是"四种算法"，是<b>同一个递推关系的四种复杂度档位</b>。</div>
+  </div>
+</section>
+
+<!-- ═══ 06 章节 ═══ -->
+<section class="slide section-slide" data-title="章节：总纲">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker"><i></i>CHAPTER 01</div>
+      <div class="big">总纲：<em style="color:var(--accent)">三要素 · 形状 · 主定理</em></div>
+      <p class="lead">递归三要素 · 递推三要素 · 速查表 · 识别信号 · 七类形状 · 递归树与主定理。<br>先把"看题 → 定形状 → 定结构"变成机械流程。</p>
+    </div>
+    <div><div class="num-huge">01</div>
+      <div class="note good"><b>目标：</b>看到递推式 30 秒内说出<b>形状与复杂度形态</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 07 系列导航 ═══ -->
+<section class="slide" data-title="系列导航">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · SERIES MAP</div><h2>本册与<em>系列前面几部</em>的关系</h2></div>
+    <div class="hint"><b>本页回答：</b>看完本册该去哪？<br>本册是<b>递推关系层</b>，方法论沿用建模串讲。</div>
+  </div>
+  <table>
+    <tr><th style="width:185px">串讲</th><th style="width:155px">角色</th><th>核心内容</th><th style="width:175px">与本册关系</th></tr>
+    <tr><td><b>并查集 / 树状数组 / 线段树 / 分块</b></td><td>数据结构</td><td>区间 / 连通 / 前缀的实现</td><td class="mid">用递推实现它们的<b>复杂度</b></td></tr>
+    <tr><td><b>数据结构选型串讲</b></td><td>判断层</td><td>操作语义 → 复杂度形态</td><td class="yes">同一套判断方法论</td></tr>
+    <tr><td><b>图论建模串讲</b></td><td>建模层</td><td>最短路 / 生成树 / 匹配 / 流</td><td class="mid">DP 与递推在图上的应用</td></tr>
+    <tr><td><b>几何建模串讲</b></td><td>建模层</td><td>凸包 / 扫描线 / 数值几何</td><td class="mid">分治递推（扫描线）</td></tr>
+    <tr><td><b>DP 建模串讲</b></td><td>建模层</td><td>线性 / 背包 / 区间 / 树形 / 状压</td><td class="yes"><b>DP = 递推 + 状态压缩</b>，本册是其<b>递推侧</b></td></tr>
+    <tr><td><b>本册 · 递归与递推</b></td><td><b>递推关系层</b></td><td>递归 / 递推 / 矩阵 / 通项 / 生成函数</td><td class="yes"><b>—</b></td></tr>
+    <tr><td><b>字符串哈希 / 二分图 / 网络流</b></td><td>算法层</td><td>各自专题</td><td class="mid">内部用到递推（如 HK 层次）</td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>与 DP 建模串讲的分工</h3>
+      <ul class="tick arr">
+        <li><b>DP 建模</b>：状态怎么定义、转移怎么写</li>
+        <li><b>本册</b>：递推关系怎么<b>加速</b>、怎么<b>推通项</b></li>
+        <li>两者互补，<b>建议先读 DP 建模再读本册</b></li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>三册建模串讲共用的方法论</h3>
+      <p><b>速查表 → 识别信号 → 形状 → 主线 → 同题多解 → 归约 → 雷达 → 不可替代性 → 工程闭环。</b>本册沿用同一套。</p>
+    </div>
+    <div class="note good"><b>怎么读：</b>先读本册定<b>形状</b>，再翻对应串讲抄<b>模板</b>，最后跑本册的<b>对拍脚本</b>验证。</div>
+  </div>
+</section>
+
+<!-- ═══ 08 速查表 ═══ -->
+<section class="slide" data-title="速查表">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · CHEAT SHEET</div><h2>速查表<em>（核心页）</em></h2></div>
+    <div class="hint"><b>本页回答：</b>一页看懂递归 / 递推 / 加速。<br>建议打印贴墙上。</div>
+  </div>
+  <table>
+    <tr><th style="width:125px">维度</th><th>递归</th><th>记忆化</th><th>递推</th><th>矩阵快速幂</th><th>通项</th></tr>
+    <tr><td><b>视角</b></td><td>自顶向下</td><td>自顶 + 缓存</td><td>自底向上</td><td>代数加速</td><td>解析</td></tr>
+    <tr><td><b>核心</b></td><td>调用自身</td><td>缓存结果</td><td>数组下标</td><td>矩阵幂</td><td>特征根</td></tr>
+    <tr><td><b>时间</b></td><td class="mono">O(2ⁿ)</td><td class="mono">O(状态)</td><td class="mono">O(状态)</td><td class="mono">O(k³ log n)</td><td class="mono">O(log n)</td></tr>
+    <tr><td><b>空间</b></td><td class="mono">O(n) 栈</td><td class="mono">O(状态)</td><td class="mono">O(1)~O(状态)</td><td class="mono">O(k²)</td><td class="mono">O(1)</td></tr>
+    <tr><td><b>代码量</b></td><td>5 行</td><td>10 行</td><td>15 行</td><td>40 行</td><td>5 行</td></tr>
+    <tr><td><b>易错</b></td><td>爆栈 / 不收敛</td><td>遗漏状态</td><td>边界 / 顺序</td><td>矩阵构造</td><td>浮点精度</td></tr>
+    <tr><td><b>甜点</b></td><td>n ≤ 30、定义直接</td><td>状态少</td><td>状态多</td><td>n 大、k 小</td><td>能推通项</td></tr>
+    <tr><td><b>失效</b></td><td class="no">n ≥ 40</td><td class="no">状态爆炸</td><td class="no">n = 10¹⁸</td><td class="no">非线性递推</td><td class="no">无理数取模</td></tr>
+    <tr><td><b>可推导</b></td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">特征方程 / 生成函数</td></tr>
+    <tr><td><b>反推</b></td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">BM 从数列反推</td></tr>
+    <tr><td><b>验证</b></td><td class="yes">暴力基准</td><td class="yes">对拍递归</td><td class="yes">对拍递归</td><td class="yes">对拍递推</td><td class="yes">对拍全部</td></tr>
+    <tr><td><b>颜色</b></td><td><span class="pill hot">陶土</span></td><td><span class="pill am">琥珀</span></td><td><span class="pill tq">青绿</span></td><td><span class="pill pl">李子</span></td><td><span class="pill">灰</span></td></tr>
+  </table>
+  <div class="note good"><b>记忆：</b>递归问"<b>怎么定义</b>"、记忆化问"<b>重复了吗</b>"、递推问"<b>顺序是什么</b>"、矩阵问"<b>线性吗</b>"、通项问"<b>能解吗</b>"。五问就是五层。</div>
+</section>
+
+<!-- ═══ 09 识别信号 ═══ -->
+<section class="slide" data-title="识别信号">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · SIGNALS</div><h2>识别信号 <em>→ 工具</em></h2></div>
+    <div class="hint"><b>本页回答：</b>看到这些词就想到那个工具。<br>速查 + 决策口诀。</div>
+  </div>
+  <table>
+    <tr><th style="width:285px">题面关键词 / 递推式</th><th style="width:175px">工具</th><th>关键操作</th></tr>
+    <tr><td><code>f(n) = f(n-1) + g(n)</code> 一阶</td><td class="yes">直接递推</td><td class="mono">O(n)</td></tr>
+    <tr><td><code>f(n) = Σ cᵢ·f(n-i)</code> k 阶线性</td><td class="yes">矩阵快速幂 / BM</td><td class="mono">O(k³ log n)</td></tr>
+    <tr><td><code>T(n) = a·T(n/b) + f(n)</code> 分治</td><td class="yes">主定理 / Akra-Bazzi</td><td class="mono">O(n^log_b a · ...)</td></tr>
+    <tr><td>递归树"指数爆炸"</td><td class="yes">记忆化</td><td class="mono">@lru_cache</td></tr>
+    <tr><td><b>n ≤ 10¹⁸</b> 求第 n 项</td><td class="yes">矩阵快速幂</td><td class="mono">O(log n)</td></tr>
+    <tr><td><b>"找规律"</b>、给前几项求第 n 项</td><td class="yes">Berlekamp-Massey</td><td class="mono">O(k² + k³ log n)</td></tr>
+    <tr><td><b>方案数</b>、<b>计数</b></td><td class="yes">递推 / 组合数</td><td class="mono">DP 雏形</td></tr>
+    <tr><td>括号序列 / 出栈序列 / 二叉树计数</td><td class="yes">卡特兰数</td><td class="mono">C(n) = C(2n,n)/(n+1)</td></tr>
+    <td>n 个元素分成 k 个子集</td><td class="yes">第二类斯特林数</td><td class="mono">S(n,k) = k·S(n-1,k) + S(n-1,k-1)</td></tr>
+    <tr><td>整数分拆 p(n)</td><td class="yes">五边形数定理</td><td class="mono">O(n√n)</td></tr>
+    <tr><td>树上递归（子树聚合）</td><td class="yes">树形递归 / 树 DP</td><td class="mono">后序遍历</td></tr>
+    <tr><td>区间 <code>f(l, r)</code> 依赖子区间</td><td class="yes">区间 DP</td><td class="mono">区间长度递增</td></tr>
+    <tr><td>排列 / 组合 / 搜索全部</td><td class="yes">回溯</td><td class="mono">DFS + 剪枝</td></tr>
+    <tr><td>多变量线性递推</td><td class="yes">矩阵递推</td><td class="mono">状态向量 + 转移矩阵</td></tr>
+    <tr><td><b>Python RecursionError</b></td><td class="yes">转迭代</td><td class="mono">显式栈 / 滚动数组</td></tr>
+    <tr><td>递推式含 <b>floor(n/2)</b> 等</td><td class="yes">Akra-Bazzi</td><td class="mono">主定理推广</td></tr>
+    <tr><td>需要<b>推通项</b></td><td class="yes">特征方程 / 生成函数</td><td class="mono">代数方法</td></tr>
+    <tr><td>非线性递推（如 <code>f(n) = f(f(n-1))</code>）</td><td class="no">特殊分析</td><td class="mono">Hofstadter 型</td></tr>
+    <tr><td>模意义下 <b>√5 等无理数</b></td><td class="yes">二次剩余 / 扩域</td><td class="mono">需存在性判断</td></tr>
+    <tr><td>递推式含 <b>min / max</b></td><td class="no">非线性</td><td class="mono">矩阵不适用</td></tr>
+    <tr><td><b>n 小</b>（≤ 25）</td><td class="no">暴力枚举</td><td class="mono">对拍基准</td></tr>
+    <tr><td><b>能滚动数组</b>就别开大数组</td><td class="yes">滚动数组</td><td class="mono">O(1) 空间</td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>决策口诀</h3>
+      <p><b>先看规模</b>（n 多大）→ <b>再看形状</b>（线性 / 分治 / 树形）→ <b>最后看精度</b>（能不能推通项）。</p>
+    </div>
+    <div class="card tint-plum"><h3>反向检查</h3>
+      <p><code>n = 10¹⁸</code> 用了<b>递推</b> → TLE；<code>n = 20</code> 上了<b>矩阵</b> → 杀鸡用牛刀。<b>越档与降档都是错。</b></p>
+    </div>
+    <div class="note"><b>关键：</b>识别不出关键词时，回到<b>P11 的七类形状</b>逐个试。</div>
+  </div>
+</section>
+
+<!-- ═══ 10 七类形状 ═══ -->
+<section class="slide" data-title="七类形状">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · SHAPES</div><h2>递推关系的<em>七类形状</em></h2></div>
+    <div class="hint"><b>本页回答：</b>递推式长什么样？<br>形状定了，工具就定了。</div>
+  </div>
+  <div class="card" style="flex:none">
+    <svg viewBox="0 0 1140 118" preserveAspectRatio="xMidYMid meet">
+      <!-- ① 分治型 -->
+      <g>
+        <rect x="4" y="4" width="156" height="108" rx="13" fill="#FFF7E6" stroke="#F4DCAC" stroke-width="2"/>
+        <text x="82" y="26" text-anchor="middle" class="dfnlab a" font-size="11.5">① 分治型</text>
+        <g stroke="#C9830F" stroke-width="1.8" fill="none">
+          <path d="M82 44 L54 62"/><path d="M82 44 L110 62"/><path d="M54 62 L36 80"/><path d="M54 62 L72 80"/><path d="M110 62 L92 80"/><path d="M110 62 L128 80"/>
+        </g>
+        <g fill="#FFF7E6" stroke="#C9830F" stroke-width="2">
+          <circle cx="82" cy="44" r="5"/><circle cx="54" cy="62" r="5"/><circle cx="110" cy="62" r="5"/>
+          <circle cx="36" cy="80" r="5"/><circle cx="72" cy="80" r="5"/><circle cx="92" cy="80" r="5"/><circle cx="128" cy="80" r="5"/>
+        </g>
+        <text x="82" y="100" text-anchor="middle" class="dfnlab g" font-size="9">T(n) = aT(n/b) + f(n)</text>
+        <text x="82" y="112" text-anchor="middle" class="dfnlab a" font-size="9">→ 主定理</text>
+      </g>
+      <!-- ② 线性递推型 -->
+      <g>
+        <rect x="168" y="4" width="156" height="108" rx="13" fill="#FFF3E2" stroke="#F4DCAC" stroke-width="2"/>
+        <text x="246" y="26" text-anchor="middle" class="dfnlab r" font-size="11.5">② 线性递推型</text>
+        <g stroke="#E2612F" stroke-width="2" fill="none">
+          <path d="M192 62 L308 62"/>
+          <path d="M192 56 L192 68"/><path d="M216 56 L216 68"/><path d="M240 56 L240 68"/><path d="M264 56 L264 68"/><path d="M288 56 L288 68"/><path d="M308 56 L308 68"/>
+        </g>
+        <circle cx="308" cy="62" r="7" fill="#E2612F"/>
+        <path d="M308 62 Q 270 40 240 62" stroke="#E2612F" stroke-width="1.6" fill="none" class="dash"/>
+        <path d="M308 62 Q 260 84 216 62" stroke="#E2612F" stroke-width="1.6" fill="none" class="dash"/>
+        <text x="246" y="100" text-anchor="middle" class="dfnlab g" font-size="9">f(n) = Σ cᵢ·f(n-i)</text>
+        <text x="246" y="112" text-anchor="middle" class="dfnlab r" font-size="9">→ 特征方程 / 矩阵</text>
+      </g>
+      <!-- ③ 区间型 -->
+      <g>
+        <rect x="332" y="4" width="156" height="108" rx="13" fill="#E9F7F2" stroke="#BEE6D8" stroke-width="2"/>
+        <text x="410" y="26" text-anchor="middle" class="dfnlab" font-size="11.5">③ 区间型</text>
+        <g stroke="#0F7B6C" stroke-width="2" fill="none">
+          <path d="M356 62 L464 62"/>
+          <path d="M356 56 L356 68"/><path d="M392 56 L392 68"/><path d="M428 56 L428 68"/><path d="M464 56 L464 68"/>
+        </g>
+        <rect x="380" y="52" width="28" height="20" rx="5" fill="#0F7B6C" opacity=".75"/>
+        <rect x="412" y="52" width="28" height="20" rx="5" fill="#0F7B6C" opacity=".75"/>
+        <rect x="356" y="76" width="108" height="8" rx="3" fill="#0F7B6C" opacity=".4"/>
+        <text x="410" y="100" text-anchor="middle" class="dfnlab g" font-size="9">f(l, r) 依赖子区间</text>
+        <text x="410" y="112" text-anchor="middle" class="dfnlab" font-size="9">→ 区间 DP</text>
+      </g>
+      <!-- ④ 树形型 -->
+      <g>
+        <rect x="496" y="4" width="156" height="108" rx="13" fill="#FDF0F4" stroke="#EFCBD8" stroke-width="2"/>
+        <text x="574" y="26" text-anchor="middle" class="dfnlab p" font-size="11.5">④ 树形型</text>
+        <g fill="#A33A64">
+          <circle cx="574" cy="44" r="5"/><circle cx="552" cy="60" r="4.5"/><circle cx="596" cy="60" r="4.5"/>
+          <circle cx="540" cy="76" r="3.5"/><circle cx="564" cy="76" r="3.5"/><circle cx="588" cy="76" r="3.5"/><circle cx="612" cy="76" r="3.5"/>
+        </g>
+        <g stroke="#A33A64" stroke-width="1.5" fill="none">
+          <path d="M574 49 L556 56"/><path d="M574 49 L592 56"/>
+          <path d="M552 64 L544 72"/><path d="M552 64 L560 72"/><path d="M596 64 L584 72"/><path d="M596 64 L608 72"/>
+        </g>
+        <text x="574" y="100" text-anchor="middle" class="dfnlab g" font-size="9">树上递归 / 后序聚合</text>
+        <text x="574" y="112" text-anchor="middle" class="dfnlab p" font-size="9">→ 树形 DP</text>
+      </g>
+      <!-- ⑤ 状态空间型 -->
+      <g>
+        <rect x="660" y="4" width="156" height="108" rx="13" fill="#FFF7E6" stroke="#F4DCAC" stroke-width="2"/>
+        <text x="738" y="26" text-anchor="middle" class="dfnlab a" font-size="11.5">⑤ 状态空间型</text>
+        <g stroke="#C9830F" stroke-width="1.6" fill="none">
+          <path d="M738 44 L708 62"/><path d="M738 44 L768 62"/><path d="M708 62 L690 80"/><path d="M708 62 L726 80"/><path d="M768 62 L750 80"/><path d="M768 62 L786 80"/>
+        </g>
+        <g fill="#FFF7E6" stroke="#C9830F" stroke-width="2">
+          <circle cx="738" cy="44" r="5"/><circle cx="708" cy="62" r="5"/><circle cx="768" cy="62" r="5"/>
+          <circle cx="690" cy="80" r="5"/><circle cx="726" cy="80" r="5"/><circle cx="750" cy="80" r="5"/><circle cx="786" cy="80" r="5"/>
+        </g>
+        <rect x="736" y="62" width="8" height="8" rx="2" fill="#B9471B"/>
+        <text x="738" y="100" text-anchor="middle" class="dfnlab g" font-size="9">枚举 + 剪枝</text>
+        <text x="738" y="112" text-anchor="middle" class="dfnlab a" font-size="9">→ 回溯 / 记忆化</text>
+      </g>
+      <!-- ⑥ 矩阵型 -->
+      <g>
+        <rect x="824" y="4" width="156" height="108" rx="13" fill="#EFF9F4" stroke="#BEE6D8" stroke-width="2"/>
+        <text x="902" y="26" text-anchor="middle" class="dfnlab" font-size="11.5">⑥ 矩阵型</text>
+        <g fill="#0F7B6C" opacity=".85">
+          <rect x="846" y="44" width="24" height="24" rx="3"/><rect x="876" y="44" width="24" height="24" rx="3"/>
+          <rect x="846" y="72" width="24" height="24" rx="3"/><rect x="876" y="72" width="24" height="24" rx="3"/>
+        </g>
+        <text x="918" y="62" text-anchor="middle" class="dfnlab r" font-size="13">×</text>
+        <g fill="#0F7B6C" opacity=".6">
+          <rect x="932" y="44" width="24" height="24" rx="3"/><rect x="962" y="44" width="24" height="24" rx="3"/>
+          <rect x="932" y="72" width="24" height="24" rx="3"/><rect x="962" y="72" width="24" height="24" rx="3"/>
+        </g>
+        <text x="902" y="112" text-anchor="middle" class="dfnlab" font-size="9">→ 矩阵快速幂 O(k³ log n)</text>
+      </g>
+      <!-- ⑦ 嵌套型 -->
+      <g>
+        <rect x="988" y="4" width="148" height="108" rx="13" fill="#F6EEE2" stroke="#E4D2B8" stroke-width="2"/>
+        <text x="1062" y="26" text-anchor="middle" class="dfnlab g" font-size="11.5">⑦ 嵌套 / 互递归</text>
+        <g stroke="#8A6A45" stroke-width="1.8" fill="none">
+          <path d="M1020 48 L1104 48"/><path d="M1104 48 L1020 48"/>
+          <path d="M1020 72 L1104 72"/><path d="M1104 72 L1020 72"/>
+        </g>
+        <rect x="1012" y="40" width="52" height="18" rx="5" fill="#8A6A45"/>
+        <text x="1038" y="53" text-anchor="middle" fill="#fff" font-family="monospace" font-size="9">f(x)</text>
+        <rect x="1080" y="40" width="52" height="18" rx="5" fill="#B8A184"/>
+        <text x="1106" y="53" text-anchor="middle" fill="#fff" font-family="monospace" font-size="9">g(y)</text>
+        <rect x="1012" y="64" width="120" height="18" rx="5" fill="#E4D2B8"/>
+        <text x="1072" y="77" text-anchor="middle" class="dfnlab g" font-size="9">f(g(n))</text>
+        <text x="1062" y="100" text-anchor="middle" class="dfnlab g" font-size="9">Ackermann / Hofstadter</text>
+        <text x="1062" y="112" text-anchor="middle" class="dfnlab g" font-size="9">→ 特殊分析</text>
+      </g>
+    </svg>
+  </div>
+  <table>
+    <tr><th style="width:125px">形状</th><th style="width:215px">递推式特征</th><th style="width:175px">工具</th><th>关键注意</th></tr>
+    <tr><td><b>① 分治</b></td><td class="mono">T(n) = aT(n/b) + f(n)</td><td class="mono">主定理</td><td>三种情况 + 正则条件</td></tr>
+    <tr><td><b>② 线性递推</b></td><td class="mono">f(n) = Σ cᵢ·f(n-i)</td><td class="mono">特征方程 / 矩阵</td><td>常系数才能用</td></tr>
+    <tr><td><b>③ 区间</b></td><td class="mono">f(l, r) 依赖子区间</td><td class="mono">区间 DP</td><td>按<b>区间长度</b>递增</td></tr>
+    <tr><td><b>④ 树形</b></td><td>树上递归</td><td class="mono">树 DP</td><td>后序遍历聚合</td></tr>
+    <tr><td><b>⑤ 状态空间</b></td><td>枚举 + 剪枝</td><td class="mono">回溯 / 记忆化</td><td>状态数决定复杂度</td></tr>
+    <tr><td><b>⑥ 矩阵</b></td><td>多变量线性</td><td class="mono">矩阵快速幂</td><td>状态向量 + 转移矩阵</td></tr>
+    <tr><td><b>⑦ 嵌套</b></td><td class="mono">f(g(n)) / 互递归</td><td class="mono">特殊分析</td><td class="no">无通用解法</td></tr>
+  </table>
+  <div class="note good"><b>心法：</b>七类形状覆盖 95% 的递推题。剩下 5% 是<b>多形状叠加</b>（如"分治 + 线性递推" → CDQ 分治）。</div>
+</section>
+
+<!-- ═══ 11 递归树与主定理 ═══ -->
+<section class="slide" data-title="递归树与主定理">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>01 · MASTER THEOREM</div><h2>递归树与<em class="a">主定理</em></h2></div>
+    <div class="hint"><b>本页回答：</b>分治递推怎么算复杂度？<br>三种情况 + Akra-Bazzi 推广。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>递归树的三层</h3>
+        <table style="margin-top:2px">
+          <tr><th>层</th><th>子问题数</th><th>每层工作</th></tr>
+          <tr><td>根</td><td>1</td><td class="mono">f(n)</td></tr>
+          <tr><td>1</td><td class="mono">a</td><td class="mono">a·f(n/b)</td></tr>
+          <tr><td>2</td><td class="mono">a²</td><td class="mono">a²·f(n/b²)</td></tr>
+          <tr><td>i</td><td class="mono">aⁱ</td><td class="mono">aⁱ·f(n/bⁱ)</td></tr>
+          <tr><td>叶</td><td class="mono">a^(log_b n) = n^(log_b a)</td><td class="mono">n^(log_b a)·f(1)</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <p class="muted"><b>总工作 = Σ 每层工作</b>。哪一层主导，决定复杂度。</p>
+      </div>
+      <div class="card tint-amber"><h3>主定理（Master Theorem）</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim">T(n) = a·T(n/b) + f(n)，a ≥ 1, b > 1</span><br>
+          令 <span class="hl">c = log_b a</span><br><br>
+          <span class="ok">①</span> f(n) = O(n^(c-ε))，ε&gt;0<br>
+          &nbsp;&nbsp;&nbsp;→ <span class="hl">T(n) = Θ(n^c)</span> <span class="dim">（叶主导）</span><br><br>
+          <span class="ok">②</span> f(n) = Θ(n^c)<br>
+          &nbsp;&nbsp;&nbsp;→ <span class="hl">T(n) = Θ(n^c · log n)</span> <span class="dim">（每层相同）</span><br><br>
+          <span class="ok">③</span> f(n) = Ω(n^(c+ε)) 且 a·f(n/b) ≤ k·f(n)，k&lt;1<br>
+          &nbsp;&nbsp;&nbsp;→ <span class="hl">T(n) = Θ(f(n))</span> <span class="dim">（根主导）</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>经典例子</h3>
+        <table style="margin-top:2px">
+          <tr><th>递推式</th><th>情况</th><th>复杂度</th></tr>
+          <tr><td class="mono">T(n) = 2T(n/2) + n</td><td class="yes">②</td><td class="mono">Θ(n log n)</td></tr>
+          <tr><td class="mono">T(n) = 2T(n/2) + 1</td><td class="yes">①</td><td class="mono">Θ(n)</td></tr>
+          <tr><td class="mono">T(n) = 2T(n/2) + n²</td><td class="yes">③</td><td class="mono">Θ(n²)</td></tr>
+          <tr><td class="mono">T(n) = T(n/2) + 1</td><td class="yes">①</td><td class="mono">Θ(log n)</td></tr>
+          <tr><td class="mono">T(n) = T(n/2) + n</td><td class="yes">③</td><td class="mono">Θ(n)</td></tr>
+          <tr><td class="mono">T(n) = 4T(n/2) + n</td><td class="yes">①</td><td class="mono">Θ(n²)</td></tr>
+          <tr><td class="mono">T(n) = 3T(n/4) + n log n</td><td class="yes">③</td><td class="mono">Θ(n log n)</td></tr>
+          <tr><td class="mono">T(n) = 2T(n/2) + n/log n</td><td class="mid">② 之外</td><td class="mono">Θ(n log log n)</td></tr>
+        </table>
+      </div>
+      <div class="card tint-plum"><h3>Akra-Bazzi 推广</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim">T(n) = Σ aᵢ·T(bᵢ·n) + f(n)</span><br><br>
+          解 <span class="hl">Σ aᵢ·bᵢ^p = 1</span> 得 p<br>
+          <span class="hl">T(n) = Θ(n^p · (1 + ∫₁ⁿ f(u)/u^(p+1) du))</span>
+        </div>
+        <p class="muted"><b>适用：</b>规模不等分（<code>bᵢ</code> 不同）、<code>+</code> 项含 <code>floor</code> / <code>n^δ</code> 扰动。</p>
+      </div>
+      <div class="card"><h3>主定理失效时</h3>
+        <ul class="tick no">
+          <li><b>f(n) = n / log n</b>：③ 不满足正则条件</li>
+          <li><b>a·T(n/b) 中 b 不固定</b>：用 Akra-Bazzi</li>
+          <li><b>非线性</b>（含 min / max）：展开递归树硬算</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>心法：</b>主定理的本质是<b>比较 f(n) 与 n^(log_b a) 的增长速度</b>。<b>谁长得快谁主导。</b></div>
+</section>
+
+<!-- ═══ 12 章节 ═══ -->
+<section class="slide section-slide amber" data-title="章节：三条主线">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker amber"><i></i>CHAPTER 02</div>
+      <div class="big">三条主线：<em style="color:#C9830F">递归 · 递推 · 加速解析</em></div>
+      <p class="lead">自顶向下 · 自底向上 · 代数加速与解析解。<br>每条主线一页：<b>语义 → 甜点 → 失效 → 与其它两条的关系</b>。</p>
+    </div>
+    <div><div class="num-huge p">02</div>
+      <div class="note warn"><b>核心洞察：</b>三条主线是<b>同一个递推关系的三种讲法</b>，不是三种问题。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 13 主线一：递归 ═══ -->
+<section class="slide" data-title="主线一：递归">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>02 · MAINLINE 1</div><h2>递归：<em>自顶向下</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候必须用递归？<br>与递推 / 加速的关系。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-rose"><h3><span class="n">语义</span>调用自身，直接表达定义</h3>
+        <ul class="tick arr">
+          <li><b>三要素</b>：边界 / 关系 / 收敛</li>
+          <li><b>优势</b>：与数学定义<b>一一对应</b>，最易写</li>
+          <li><b>劣势</b>：<b>函数调用开销</b>、<b>爆栈</b>、<b>重复计算</b></li>
+        </ul>
+        <div class="split-line"></div>
+        <p class="muted">四类递归：<b>分治 / 回溯 / 树形 / 互递归</b>。</p>
+      </div>
+      <div class="card"><h3>甜点区</h3>
+        <ul class="tick ok">
+          <li>n 小（≤ 30）的<b>直接实现</b></li>
+          <li><b>分治</b>（归并、快排、最近点对）</li>
+          <li><b>回溯</b>（排列 / 组合 / N 皇后）</li>
+          <li><b>树形</b>（后序遍历、树 DP）</li>
+          <li><b>对拍基准</b>（暴力递归）</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>失效区</h3>
+        <ul class="tick no">
+          <li><b>n ≥ 40</b> → 指数爆炸</li>
+          <li><b>深度 ≥ 10⁴</b> → Python 爆栈</li>
+          <li><b>状态重复</b> → 必须记忆化</li>
+          <li><b>n = 10¹⁸</b> → 必须矩阵</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>与其它两条的关系</h3>
+        <table style="margin-top:2px">
+          <tr><th>对比</th><th>结论</th></tr>
+          <tr><td>递归 vs 递推</td><td class="yes">同一递推关系，两种讲法</td></tr>
+          <tr><td>递归 vs 记忆化</td><td class="yes">后者是<b>前者 + 缓存</b></td></tr>
+          <tr><td>递归 vs 矩阵</td><td class="mid">后者只适用<b>线性</b></td></tr>
+          <tr><td>递归 vs 通项</td><td class="mid">后者是<b>解析</b>，更快但更难</td></tr>
+          <tr><td>递归 vs 暴力</td><td class="yes">递归<b>就是</b>暴力的常见形式</td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>建模案例</h3>
+        <ul class="tick ok">
+          <li><b>归并排序</b>：分治型 <code>T(n) = 2T(n/2) + n</code></li>
+          <li><b>全排列</b>：回溯型，<code>O(n!)</code></li>
+          <li><b>树的直径</b>：树形递归，后序聚合</li>
+          <li><b>Hofstadter G</b>：互递归</li>
+        </ul>
+      </div>
+      <div class="note good"><b>一句话：</b>看到"<b>定义直接、n 小、分治 / 回溯 / 树形</b>"，第一反应是递归；<b>重复计算 / 深度大 / n 大</b>，立刻换。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 14 主线二：递推 ═══ -->
+<section class="slide" data-title="主线二：递推">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>02 · MAINLINE 2</div><h2>递推：<em class="t">自底向上</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候必须用递推？<br>与记忆化 / 矩阵怎么取舍。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">语义</span>从初值推到目标</h3>
+        <ul class="tick arr">
+          <li><b>三要素</b>：初值 / 转移 / 顺序</li>
+          <li><b>优势</b>：<b>无栈、无重复、常数小</b></li>
+          <li><b>劣势</b>：需要<b>推导转移方程</b></li>
+        </ul>
+        <div class="split-line t"></div>
+        <p class="muted">空间优化：<b>滚动数组</b>（依赖前 k 项时 <code>O(k)</code>）。</p>
+      </div>
+      <div class="card"><h3>甜点区</h3>
+        <ul class="tick ok">
+          <li>状态多、转移清晰</li>
+          <li>n 大（<code>10⁵ ~ 10⁷</code>）</li>
+          <li>DP 雏形（线性 / 背包 / 区间）</li>
+          <li>需要<b>空间压缩</b></li>
+          <li>对拍基准（递推 vs 递归）</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>失效区</h3>
+        <ul class="tick no">
+          <li><b>n = 10¹⁸</b> → 矩阵快速幂</li>
+          <li><b>状态数指数</b> → 状压 / 分治</li>
+          <li><b>非线性递推</b> → 特殊分析</li>
+          <li><b>转移含 min/max</b> → 矩阵不适用</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>与其它两条的关系</h3>
+        <table style="margin-top:2px">
+          <tr><th>对比</th><th>结论</th></tr>
+          <tr><td>递推 vs 记忆化</td><td class="yes">复杂度相同，递推<b>常数更小</b></td></tr>
+          <tr><td>递推 vs 递归</td><td class="yes">递推<b>无栈、无重复</b></td></tr>
+          <tr><td>递推 vs 矩阵</td><td class="mid">矩阵是递推的<b>log 加速</b></td></tr>
+          <tr><td>递推 vs 通项</td><td class="mid">通项 <code>O(1)</code>，但有精度问题</td></tr>
+          <tr><td>递推 vs 滚动数组</td><td class="yes">后者是<b>空间优化</b></td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>建模案例</h3>
+        <ul class="tick ok">
+          <li><b>爬楼梯</b>：<code>f(n) = f(n-1) + f(n-2)</code></li>
+          <li><b>LCS</b>：二维递推 + 滚动数组</li>
+          <li><b>背包</b>：一维递推（逆序）</li>
+          <li><b>区间 DP</b>：按长度递增</li>
+        </ul>
+      </div>
+      <div class="note good"><b>一句话：</b>看到"<b>状态清晰、n 大、转移简单</b>"，第一反应是递推；<b>n = 10¹⁸ / 状态爆炸</b>，立刻换。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 15 主线三：加速与解析 ═══ -->
+<section class="slide" data-title="主线三：加速与解析">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>02 · MAINLINE 3</div><h2>加速与解析：<em class="p">矩阵 / BM / 通项</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候必须上代数加速？<br>甜点与边界。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-plum"><h3><span class="n p">语义</span>代数加速与解析解</h3>
+        <ul class="tick arr">
+          <li><b>矩阵快速幂</b>：线性递推 <code>log n</code> 加速</li>
+          <li><b>BM</b>：从数列<b>反推</b>递推式</li>
+          <li><b>特征方程 / 生成函数</b>：推<b>通项</b></li>
+        </ul>
+        <div class="split-line p"></div>
+        <p class="muted">三者常<b>组合使用</b>：BM 找递推 → 矩阵求第 n 项 → 通项验证。</p>
+      </div>
+      <div class="card"><h3>甜点区</h3>
+        <ul class="tick ok">
+          <li><b>n ≤ 10¹⁸</b>，线性递推</li>
+          <li><b>找规律</b>（给前几项求第 n 项）</li>
+          <li>需要<b>通项</b>（数学推导）</li>
+          <li>多变量线性递推</li>
+          <li>常系数齐次递推</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>失效区</h3>
+        <ul class="tick no">
+          <li><b>非线性</b>递推（含 min/max）</li>
+          <li><b>k 很大</b>（矩阵 <code>k³</code> 爆）</li>
+          <li><b>无理数取模</b>（√5 等）</li>
+          <li><b>n 小</b> → 杀鸡用牛刀</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>与其它两条的关系</h3>
+        <table style="margin-top:2px">
+          <tr><th>对比</th><th>结论</th></tr>
+          <tr><td>矩阵 vs 递推</td><td class="yes">矩阵是递推的 <code>log</code> 加速</td></tr>
+          <tr><td>BM vs 矩阵</td><td class="yes">BM <b>先</b>找递推，矩阵<b>后</b>求项</td></tr>
+          <tr><td>通项 vs 矩阵</td><td class="mid">通项更快但<b>精度 / 取模</b>难</td></tr>
+          <tr><td>生成函数 vs 特征方程</td><td class="yes">前者更通用，后者更直接</td></tr>
+          <tr><td>加速 vs 递归</td><td class="yes">加速只适用<b>线性</b></td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>建模案例</h3>
+        <ul class="tick ok">
+          <li><b>斐波那契</b>：2×2 矩阵 <code>O(log n)</code></li>
+          <li><b>楼梯 k 步</b>：k×k 矩阵</li>
+          <li><b>递推找规律</b>：BM + 矩阵</li>
+          <li><b>Lucas 序列</b>：特征方程</li>
+        </ul>
+      </div>
+      <div class="note good"><b>一句话：</b>看到"<b>n ≤ 10¹⁸、线性、找规律、推通项</b>"，第一反应是加速与解析；<b>非线性 / k 大</b>，立刻换。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 16 三条主线横向对比 ═══ -->
+<section class="slide" data-title="三条主线横向对比">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>02 · HORIZONTAL</div><h2>三条主线<em>横向对比</em></h2></div>
+    <div class="hint"><b>本页回答：</b>三条主线放一起看，<br>各自的边界在哪。</div>
+  </div>
+  <table>
+    <tr><th style="width:135px">对比维度</th><th style="width:185px">递归</th><th style="width:185px">递推</th><th>加速与解析</th></tr>
+    <tr><td><b>视角</b></td><td>自顶向下</td><td>自底向上</td><td>代数 / 解析</td></tr>
+    <tr><td><b>核心动作</b></td><td>调用自身</td><td>数组下标</td><td>矩阵幂 / 解方程</td></tr>
+    <tr><td><b>时间</b></td><td class="mono">O(2ⁿ) ~ O(n)</td><td class="mono">O(状态×转移)</td><td class="mono">O(k³ log n) / O(1)</td></tr>
+    <tr><td><b>空间</b></td><td class="mono">O(深度)</td><td class="mono">O(1)~O(状态)</td><td class="mono">O(k²) / O(1)</td></tr>
+    <tr><td><b>代码量</b></td><td>5 行</td><td>15 行</td><td>40 行 / 5 行</td></tr>
+    <tr><td><b>易错</b></td><td>爆栈、不收敛</td><td>边界、顺序</td><td>矩阵构造、精度</td></tr>
+    <tr><td><b>典型应用</b></td><td>分治 / 回溯 / 树 DP</td><td>线性 / 背包 / 区间 DP</td><td>斐波那契、找规律</td></tr>
+    <tr><td><b>最怕什么</b></td><td class="no">n 大、重复计算</td><td class="no">n = 10¹⁸、状态爆炸</td><td class="no">非线性、无理数</td></tr>
+    <tr><td><b>什么时候不用</b></td><td>n 大 / 有重复</td><td>n 极大 / 非线性</td><td>n 小 / 非线性</td></tr>
+    <tr><td><b>可优化</b></td><td class="yes">记忆化</td><td class="yes">滚动数组 / 矩阵</td><td class="yes">通项 / 生成函数</td></tr>
+    <tr><td><b>对拍基准</b></td><td class="yes">暴力递归</td><td class="yes">递归</td><td class="yes">递推</td></tr>
+    <tr><td><b>代表性工具</b></td><td class="mono">DFS / 递归树</td><td class="mono">dp[] / 滚动数组</td><td class="mono">mat_pow / BM</td></tr>
+    <tr><td><b>可推导性</b></td><td>—</td><td>—</td><td class="yes">特征方程 / 生成函数</td></tr>
+    <tr><td><b>反推能力</b></td><td>—</td><td>—</td><td class="yes">BM</td></tr>
+    <tr><td><b>颜色</b></td><td><span class="pill hot">陶土</span></td><td><span class="pill tq">青绿</span></td><td><span class="pill pl">李子</span></td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>横向看出来的三件事</h3>
+      <ul class="tick arr">
+        <li>三条主线是<b>同一个递推关系的三种讲法</b></li>
+        <li>复杂度下降的<b>前提越来越强</b></li>
+        <li><b>暴力递归永远是正确性基准</b></li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>取舍速记</h3>
+      <p>同为线性递推：<b>n ≤ 30 → 递归</b>；<b>n ≤ 10⁷ → 递推</b>；<b>n ≤ 10¹⁸ → 矩阵</b>；<b>能解 → 通项</b>。</p>
+      <div class="note good"><b>升级路径：</b>暴力 → 记忆化 → 递推 → 滚动数组 → 矩阵 → 通项。<b>每一层只在上一层不够快时才升。</b></div>
+    </div>
+    <div class="note"><b>一句话：</b>三条主线不是"谁更好"，而是<b>"复杂度档位对不对"</b>。</div>
+  </div>
+</section>
+
+<!-- ═══ 17 甜点区边界 ═══ -->
+<section class="slide" data-title="甜点区边界">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>02 · SWEET SPOTS</div><h2>甜点区<em>边界</em>：什么时候切换</h2></div>
+    <div class="hint"><b>本页回答：</b>同一线性递推，<br>规模怎么决定实现。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>线性递推的五选一</h3>
+        <table style="margin-top:2px">
+          <tr><th>规模</th><th>首选</th><th>复杂度</th></tr>
+          <tr><td class="mono">n ≤ 30</td><td class="yes">朴素递归</td><td class="mono">O(2ⁿ)</td></tr>
+          <tr><td class="mono">n ≤ 10⁵</td><td class="yes">记忆化 / 递推</td><td class="mono">O(n)</td></tr>
+          <tr><td class="mono">n ≤ 10⁷</td><td class="yes">递推 + 滚动数组</td><td class="mono">O(n) / O(1) 空间</td></tr>
+          <tr><td class="mono">n ≤ 10¹⁸, k ≤ 50</td><td class="yes">矩阵快速幂</td><td class="mono">O(k³ log n)</td></tr>
+          <tr><td class="mono">能推通项</td><td class="yes">特征方程</td><td class="mono">O(log n) / O(1)</td></tr>
+        </table>
+      </div>
+      <div class="card tint-amber"><h3>分治递推的三选一</h3>
+        <table style="margin-top:2px">
+          <tr><th>特征</th><th>首选</th><th>复杂度</th></tr>
+          <tr><td class="mono">T(n) = aT(n/b) + f(n)</td><td class="yes">主定理</td><td>三种情况</td></tr>
+          <tr><td>规模不等分 / 含 floor</td><td class="yes">Akra-Bazzi</td><td>积分形式</td></tr>
+          <tr><td>含 min / max</td><td class="yes">递归树硬算</td><td>—</td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="card tint-teal"><h3>状态空间的三选一</h3>
+        <table style="margin-top:2px">
+          <tr><th>状态数</th><th>首选</th><th>复杂度</th></tr>
+          <tr><td class="mono">≤ 10⁶</td><td class="yes">记忆化 / 递推</td><td class="mono">O(状态)</td></tr>
+          <tr><td class="mono">≤ 2²⁰</td><td class="yes">状压 DP</td><td class="mono">O(2ⁿ·n)</td></tr>
+          <tr><td class="mono">指数</td><td class="yes">回溯 + 剪枝</td><td>剪枝决定</td></tr>
+        </table>
+      </div>
+      <div class="card tint-plum"><h3>找规律的三选一</h3>
+        <ul class="tick no">
+          <li><b>有递推式</b> → 矩阵快速幂</li>
+          <li><b>只给前几项</b> → BM 反推</li>
+          <li><b>能观察出通项</b> → 特征方程</li>
+        </ul>
+      </div>
+      <div class="card"><h3>三条边界原则</h3>
+        <ul class="tick arr">
+          <li>能<b>更简单</b>就不上复杂工具</li>
+          <li>能<b>滚动数组</b>就不开大数组</li>
+          <li>能<b>对拍验证</b>就一定对拍</li>
+        </ul>
+      </div>
+      <div class="note good"><b>心法：</b>同一递推关系内的切换是<b>"复杂度够不够"</b>；跨形状的切换是<b>"表达得了表达不了"</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 18 章节 ═══ -->
+<section class="slide section-slide" data-title="章节：递归的形状">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker"><i></i>CHAPTER 03</div>
+      <div class="big">递归的形状：<em style="color:var(--accent)">分治 · 回溯 · 树形 · 嵌套</em></div>
+      <p class="lead">四类递归逐一对比：识别信号、复杂度、爆栈边界。<br>看清"<b>递归式 → 工具</b>"的翻译规则。</p>
+    </div>
+    <div><div class="num-huge">03</div>
+      <div class="note good"><b>本章目标：</b>看到递归式 30 秒内说出<b>形状与复杂度</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 19 形状①② ═══ -->
+<section class="slide" data-title="形状①②：分治 / 线性递推">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>03 · SHAPES 1-2</div><h2>形状① 分治 · 形状② 线性递推</h2></div>
+    <div class="hint"><b>本页回答：</b>两类最常见递推式怎么处理？<br>甜点与失效。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">①</span>分治型：<code>T(n) = aT(n/b) + f(n)</code></h3>
+        <table style="margin-top:2px">
+          <tr><th>算法</th><th>递推式</th><th>复杂度</th></tr>
+          <tr><td>归并排序</td><td class="mono">2T(n/2) + n</td><td class="mono">Θ(n log n)</td></tr>
+          <tr><td>二分查找</td><td class="mono">T(n/2) + 1</td><td class="mono">Θ(log n)</td></tr>
+          <tr><td>快速选择</td><td class="mono">T(n/2) + n</td><td class="mono">Θ(n)</td></tr>
+          <tr><td>最近点对</td><td class="mono">2T(n/2) + n log n</td><td class="mono">Θ(n log² n)</td></tr>
+          <tr><td>Strassen</td><td class="mono">7T(n/2) + n²</td><td class="mono">Θ(n^2.81)</td></tr>
+          <tr><td>Karatsuba</td><td class="mono">3T(n/2) + n</td><td class="mono">Θ(n^1.58)</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <p class="muted"><b>识别信号：</b>规模减半、独立子问题。<br><b>失效：</b>子问题<b>不独立</b>（用 DP）。</p>
+      </div>
+      <div class="card"><h3>形状① 一句话</h3>
+        <p class="lead">"<b>规模减半</b>" → 主定理；<b>子问题不独立</b> → DP。</p>
+      </div>
+    </div>
+    <div>
+      <div class="card tint-rose"><h3><span class="n">②</span>线性递推型：<code>f(n) = Σ cᵢ·f(n-i)</code></h3>
+        <table style="margin-top:2px">
+          <tr><th>数列</th><th>递推式</th><th>通项 / 性质</th></tr>
+          <tr><td>斐波那契</td><td class="mono">f(n) = f(n-1) + f(n-2)</td><td class="mono">Binet（无理数）</td></tr>
+          <tr><td>卢卡斯</td><td class="mono">L(n) = L(n-1) + L(n-2)</td><td class="mono">L(0)=2, L(1)=1</td></tr>
+          <tr><td>台阶 k 步</td><td class="mono">f(n) = Σ f(n-i), i≤k</td><td class="mono">k×k 矩阵</td></tr>
+          <tr><td>错排</td><td class="mono">D(n) = (n-1)(D(n-1)+D(n-2))</td><td class="mono">非线性系数</td></tr>
+          <tr><td>三阶</td><td class="mono">f(n) = f(n-1)+f(n-2)+f(n-3)</td><td class="mono">三次方程</td></tr>
+          <tr><td>Lucas 序列</td><td class="mono">U(n) = P·U(n-1) - Q·U(n-2)</td><td class="mono">特征方程</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <p class="muted"><b>识别信号：</b>常系数、依赖前 k 项。<br><b>失效：</b>系数含 n（非线性）、含 min/max。</p>
+      </div>
+      <div class="card"><h3>形状② 一句话</h3>
+        <p class="lead">"<b>常系数线性</b>"是<b>矩阵 / 通项的入场券</b>。</p>
+      </div>
+    </div>
+  </div>
+  <div class="note warn"><b>关键区别：</b>① 的子问题<b>独立</b>，② 的<b>状态有依赖</b>。<b>独立 → 分治</b>；<b>依赖 → DP / 递推</b>。</div>
+</section>
+
+<!-- ═══ 20 形状③④ ═══ -->
+<section class="slide" data-title="形状③④：区间 / 树形">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · SHAPES 3-4</div><h2>形状③ 区间 · 形状④ 树形</h2></div>
+    <div class="hint"><b>本页回答：</b>两类 DP 递归怎么处理？<br>复杂度与顺序。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">③</span>区间型：<code>f(l, r)</code> 依赖子区间</h3>
+        <table style="margin-top:2px">
+          <tr><th>问题</th><th>转移</th><th>复杂度</th></tr>
+          <tr><td>矩阵链乘</td><td class="mono">f(l,r) = min f(l,k)+f(k,r)+...</td><td class="mono">O(n³)</td></tr>
+          <tr><td>石子合并</td><td class="mono">f(l,r) = min f(l,k)+f(k,r)+sum</td><td class="mono">O(n³)</td></tr>
+          <tr><td>最长回文子序列</td><td class="mono">f(l,r) = f(l+1,r-1)+2 / max</td><td class="mono">O(n²)</td></tr>
+          <tr><td>最优 BST</td><td class="mono">f(l,r) = min f(l,k)+f(k,r)</td><td class="mono">O(n³)</td></tr>
+        </table>
+        <div class="split-line t"></div>
+        <ul class="tick ok">
+          <li>枚举<b>区间长度</b>递增</li>
+          <li>枚举<b>分割点</b> k</li>
+          <li>边界 <code>l == r</code> 必须处理</li>
+        </ul>
+      </div>
+      <div class="card"><h3>形状③ 一句话</h3>
+        <p class="lead">"<b>区间长度递增 + 枚举分割点</b>"是区间 DP 的<b>万能模板</b>。</p>
+      </div>
+    </div>
+    <div>
+      <div class="card tint-plum"><h3><span class="n p">④</span>树形型：树上递归</h3>
+        <table style="margin-top:2px">
+          <tr><th>问题</th><th>递归</th><th>复杂度</th></tr>
+          <tr><td>树的直径</td><td class="mono">dfs + 取最长两条</td><td class="mono">O(n)</td></tr>
+          <tr><td>子树大小</td><td class="mono">sz[u] = 1 + Σ sz[v]</td><td class="mono">O(n)</td></tr>
+          <tr><td>树形 DP（选/不选）</td><td class="mono">f(u, 0/1) 聚合子节点</td><td class="mono">O(n)</td></tr>
+          <tr><td>重心 / 点分治</td><td class="mono">分治</td><td class="mono">O(n log n)</td></tr>
+        </table>
+        <div class="split-line p"></div>
+        <ul class="tick no">
+          <li><b>后序遍历</b>（先算子树，再算自己）</li>
+          <li><b>状态含父节点</b>时用换根 DP</li>
+          <li><b>深度大</b>时 Python 爆栈</li>
+        </ul>
+      </div>
+      <div class="card"><h3>形状④ 一句话</h3>
+        <p class="lead">"<b>树上递归 = 后序聚合</b>"；<b>换根</b>时用二次扫描。</p>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>共同点：</b>③ 与 ④ 都是<b>结构化递归</b>——<b>枚举顺序由结构决定</b>（区间长度 / 后序）。</div>
+</section>
+
+<!-- ═══ 21 形状⑤⑥⑦ ═══ -->
+<section class="slide" data-title="形状⑤⑥⑦">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>03 · SHAPES 5-7</div><h2>形状⑤ 状态空间 · ⑥ 矩阵 · ⑦ 嵌套</h2></div>
+    <div class="hint"><b>本页回答：</b>剩下三类形状怎么选？<br>各自的边界在哪。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-amber"><h3><span class="n a">⑤</span>状态空间型</h3>
+      <p><b>特征：</b>枚举 + 剪枝，状态数可能指数。</p>
+      <div class="split-line"></div>
+      <table style="margin-top:2px">
+        <tr><th>状态数</th><th>工具</th></tr>
+        <tr><td class="mono">≤ 10⁶</td><td class="yes">记忆化 / 递推</td></tr>
+        <tr><td class="mono">≤ 2²⁰</td><td class="yes">状压 DP</td></tr>
+        <tr><td class="mono">指数</td><td class="yes">回溯 + 剪枝</td></tr>
+      </table>
+      <div class="split-line"></div>
+      <ul class="tick no">
+        <li><b>回溯</b>：N 皇后、数独</li>
+        <li><b>记忆化</b>：哈密顿路径</li>
+        <li><b>剪枝</b>：IDA*、估价函数</li>
+      </ul>
+      <p class="muted" style="margin-top:auto"><b>一句话：</b>状态数决定工具。</p>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">⑥</span>矩阵型</h3>
+      <p><b>特征：</b>多变量线性递推。</p>
+      <div class="split-line t"></div>
+      <div class="formula" style="font-size:10.5px">
+        [f(n), g(n)]ᵀ =<br>
+        M · [f(n-1), g(n-1)]ᵀ<br><br>
+        <span class="hl">[f(n), g(n)]ᵀ = Mⁿ · [f(0), g(0)]ᵀ</span>
+      </div>
+      <div class="split-line t"></div>
+      <ul class="tick ok">
+        <li><b>状态向量</b>：把所有变量打包</li>
+        <li><b>转移矩阵</b>：一行一个变量的转移</li>
+        <li><b>快速幂</b>：<code>O(k³ log n)</code></li>
+      </ul>
+      <p class="muted" style="margin-top:auto"><b>一句话：</b>多变量 → 向量 + 矩阵。</p>
+    </div>
+    <div class="card tint-plum"><h3><span class="n p">⑦</span>嵌套 / 互递归型</h3>
+      <p><b>特征：</b><code>f(g(n))</code> 或互递归。</p>
+      <div class="split-line p"></div>
+      <table style="margin-top:2px">
+        <tr><th>例子</th><th>分析</th></tr>
+        <tr><td class="mono">Ackermann</td><td>极快增长</td></tr>
+        <tr><td class="mono">Hofstadter G</td><td>无闭式</td></tr>
+        <tr><td class="mono">f(n) = f(f(n-1))</td><td>特殊</td></tr>
+      </table>
+      <div class="split-line p"></div>
+      <ul class="tick no">
+        <li><b>无通用解法</b></li>
+        <li>只能<b>展开分析</b>或<b>找规律</b></li>
+        <li>常见于<b>脑洞题</b></li>
+      </ul>
+      <p class="muted" style="margin-top:auto"><b>一句话：</b>特殊分析，别硬套。</p>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="card"><h3>三类形状的共同点</h3>
+      <p>都是<b>特定语义的专用解</b>——语义对上就快一个数量级，语义不对就别用。</p>
+    </div>
+    <div class="card tint-amber"><h3>三类形状的边界</h3>
+      <p>⑤ 状态数决定；⑥ 只适用线性；⑦ 无通用。<b>越界就换形状。</b></p>
+    </div>
+    <div class="note good"><b>心法：</b>七类形状是<b>互斥的语义分类</b>——一道题归到哪类，工具就定了。</div>
+  </div>
+</section>
+
+<!-- ═══ 22 递归深度与爆栈 ═══ -->
+<section class="slide" data-title="递归深度与爆栈">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>03 · STACK</div><h2>递归深度与<em class="a">爆栈</em>：工程视角</h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候会爆栈？<br>怎么避免？</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>Python 的递归限制</h3>
+        <table style="margin-top:2px">
+          <tr><th>项</th><th>默认</th><th>调整</th></tr>
+          <tr><td>递归深度</td><td class="mono">1000</td><td class="mono">sys.setrecursionlimit</td></tr>
+          <tr><td>每层栈帧</td><td class="mono">~1KB</td><td>—</td></tr>
+          <tr><td>10⁶ 层</td><td class="no">~1GB 栈</td><td class="no">必炸</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># C++ / Java：8MB 栈 → ~10⁶ 层</span><br>
+          <span class="dim"># Python：默认 1MB 栈 → ~10³ 层</span><br>
+          <span class="dim"># 所以 Python 必须转迭代或 setrecursionlimit</span>
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>三种转迭代手法</h3>
+        <ul class="tick arr">
+          <li><b>尾递归 → 循环</b>（阶乘 / 累加）</li>
+          <li><b>非尾递归 → 显式栈</b>（树遍历）</li>
+          <li><b>递归 → 递推</b>（斐波那契 / DP）</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>爆栈的三个信号</h3>
+        <ul class="tick no">
+          <li>递归深度与 <b>n 同阶</b></li>
+          <li>树<b>退化成链</b>（深度 = n）</li>
+          <li>递归内<b>多个调用</b>（非尾递归）</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>常见题型的递归深度</h3>
+        <table style="margin-top:2px">
+          <tr><th>题型</th><th>深度</th><th>是否安全</th></tr>
+          <tr><td>分治（<code>log n</code> 层）</td><td class="mono">O(log n)</td><td class="yes">安全</td></tr>
+          <tr><td>树 DFS（链）</td><td class="mono">O(n)</td><td class="no">爆</td></tr>
+          <tr><td>回溯（排列）</td><td class="mono">O(n)</td><td class="mid">n ≤ 1000 安全</td></tr>
+          <tr><td>记忆化（<code>lru_cache</code>）</td><td class="mono">O(深度)</td><td class="mid">同上</td></tr>
+          <tr><td>朴素递归（指数）</td><td class="mono">O(n)</td><td class="no">爆 + 慢</td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>实用建议</h3>
+        <ul class="tick ok">
+          <li>树 DFS 用<b>显式栈</b>或 <code>setrecursionlimit(10**6)</code></li>
+          <li>竞赛中<b>尽量用递推</b>而非递归</li>
+          <li>递归必须写<b>三要素</b>，确认收敛</li>
+          <li>对拍时<b>递归 vs 递推</b>互验</li>
+        </ul>
+      </div>
+      <div class="note good"><b>心法：</b>递归是<b>思维工具</b>，递推是<b>实现工具</b>。<b>用递归思考，用递推实现。</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 23 章节 ═══ -->
+<section class="slide section-slide teal" data-title="章节：递推的形状">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker teal"><i></i>CHAPTER 04</div>
+      <div class="big">递推的形状：<em style="color:var(--teal)">特征方程 · 矩阵 · 生成函数</em></div>
+      <p class="lead">线性递推的通项推导 · 矩阵加速 · CDQ 分治 · 经典数列 · 生成函数。<br>把"递推"推到<b>代数与解析</b>的深度。</p>
+    </div>
+    <div><div class="num-huge t">04</div>
+      <div class="note good"><b>本章是深度所在</b>——从递推式到<b>通项公式</b>的完整路径。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 24 特征方程与通项 ═══ -->
+<section class="slide" data-title="特征方程与通项">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>04 · CHARACTERISTIC</div><h2>特征方程与<em class="t">通项</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么从递推式推通项？<br>常系数齐次线性递推的完整解法。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>解法三步</h3>
+        <div class="step"><div class="idx">1</div><div><b>写特征方程</b>：<br><code>f(n) = c₁·f(n-1) + ... + cₖ·f(n-k)</code><br>→ <code>xᵏ = c₁·xᵏ⁻¹ + ... + cₖ</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div><b>解特征根</b>：<code>x₁, x₂, ..., xₖ</code><br>重根 <code>r</code> 重 → 贡献 <code>(A₀ + A₁·n + ... + Aᵣ₋₁·nʳ⁻¹)·xʳⁿ</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div><b>代入初值</b>求系数：<code>Aᵢ</code> 由 <code>f(0..k-1)</code> 决定</div></div>
+      </div>
+      <div class="card tint-amber"><h3>例子：斐波那契</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim">f(n) = f(n-1) + f(n-2)</span><br>
+          <span class="hl">x² = x + 1</span><br>
+          <span class="dim">根：φ = (1+√5)/2，ψ = (1-√5)/2</span><br><br>
+          <span class="ok">f(n) = (φⁿ - ψⁿ) / √5</span><br>
+          <span class="dim">（Binet 公式）</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>重根与复根的情形</h3>
+        <table style="margin-top:2px">
+          <tr><th>情形</th><th>通项形式</th></tr>
+          <tr><td>k 个<b>不同</b>实根</td><td class="mono">Σ Aᵢ·xᵢⁿ</td></tr>
+          <tr><td>根 <code>r</code> 重</td><td class="mono">(A₀ + A₁n + ... + Aᵣ₋₁nʳ⁻¹)·rⁿ</td></tr>
+          <tr><td>复根 <code>a ± bi</code></td><td class="mono">ρⁿ·(A cos nθ + B sin nθ)</td></tr>
+        </table>
+      </div>
+      <div class="card tint-plum"><h3>精度与取模的坑</h3>
+        <ul class="tick no">
+          <li><b>浮点</b>：<code>φⁿ</code> 指数增长，<code>n ≥ 70</code> 双精度炸</li>
+          <li><b>取模</b>：<code>√5</code> 模意义下<b>可能不存在</b></li>
+          <li><b>解法</b>：二次剩余 / <b>扩域</b> <code>Z_p[√5]</code></li>
+          <li><b>实用</b>：竞赛中<b>用矩阵快速幂</b>，别硬算通项</li>
+        </ul>
+      </div>
+      <div class="card tint-teal"><h3>非齐次递推</h3>
+        <div class="formula" style="font-size:10.5px">
+          <span class="dim">f(n) = c₁·f(n-1) + ... + g(n)</span><br>
+          通项 = <span class="ok">齐次解</span> + <span class="hl">特解</span><br>
+          <span class="dim">特解形式由 g(n) 决定</span>
+        </div>
+        <p class="muted"><b>例子：</b><code>f(n) = 2·f(n-1) + 3</code>，特解 <code>-3</code>，通项 <code>f(n) = A·2ⁿ - 3</code>。</p>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>心法：</b>特征方程是<b>把递推翻译成代数</b>——<b>递推关系 → 多项式方程 → 通项</b>。理论漂亮，工程上<b>慎用</b>（精度 / 取模）。</div>
+</section>
+
+<!-- ═══ 25 矩阵递推与快速幂 ═══ -->
+<section class="slide" data-title="矩阵递推与快速幂">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>04 · MATRIX</div><h2>矩阵递推与<em class="p">快速幂</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么把递推变成矩阵幂？<br>构造技巧 + 复杂度。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>构造三步</h3>
+        <div class="step"><div class="idx">1</div><div><b>定义状态向量</b>：<code>[f(n), f(n-1), ..., f(n-k+1)]ᵀ</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div><b>构造转移矩阵</b>：<code>M · [f(n), ..., f(n-k+1)]ᵀ = [f(n+1), ..., f(n-k+2)]ᵀ</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div><b>快速幂</b>：<code>[f(n), ...]ᵀ = Mⁿ · [f(0), ...]ᵀ</code></div></div>
+      </div>
+      <div class="card tint-amber"><h3>例子：k 阶线性递推</h3>
+        <div class="formula" style="font-size:10.5px">
+          <span class="dim">f(n) = c₁·f(n-1) + c₂·f(n-2) + ... + cₖ·f(n-k)</span><br><br>
+          <span class="hl">M = [[c₁, c₂, ..., cₖ],</span><br>
+          <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[1, &nbsp;0, ..., &nbsp;0],</span><br>
+          <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[0, &nbsp;1, ..., &nbsp;0],</span><br>
+          <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...]</span><br><br>
+          <span class="ok">[f(n), ..., f(n-k+1)]ᵀ = Mⁿ⁻ᵏ⁺¹ · [f(k-1), ..., f(0)]ᵀ</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>复杂度</h3>
+        <table style="margin-top:2px">
+          <tr><th>操作</th><th>复杂度</th></tr>
+          <tr><td>矩阵乘法</td><td class="mono">O(k³)</td></tr>
+          <tr><td>矩阵快速幂</td><td class="mono">O(k³ log n)</td></tr>
+          <tr><td>空间</td><td class="mono">O(k²)</td></tr>
+          <tr><td>Strassen 优化</td><td class="mono">O(k^2.81 log n)</td></tr>
+          <tr><td>Cayley-Hamilton 优化</td><td class="mono">O(k² log n)</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <p class="muted"><b>实用：</b><code>k ≤ 50</code> 用裸矩阵；<code>k ≤ 500</code> 用 CH 优化。</p>
+      </div>
+      <div class="card tint-teal"><h3>构造技巧</h3>
+        <ul class="tick ok">
+          <li><b>多变量</b> → 状态向量打包</li>
+          <li><b>含常数项</b> → 加一维 <code>1</code></li>
+          <li><b>含 n</b> → 加一维 <code>n</code></li>
+          <li><b>含 sum</b> → 加一维累加</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>常见错误</h3>
+        <ul class="tick no">
+          <li>矩阵<b>行列写反</b></li>
+          <li><b>幂次</b>用错（<code>n</code> vs <code>n-k+1</code>）</li>
+          <li><b>初值向量</b>顺序反</li>
+          <li>矩阵乘法<b>取模漏</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>心法：</b>矩阵快速幂是<b>线性递推的 log 加速</b>。<b>把递推打包成向量，转移打包成矩阵</b>，剩下的就是幂运算。</div>
+</section>
+
+<!-- ═══ 26 分治递推 ═══ -->
+<section class="slide" data-title="分治递推">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>04 · CDQ / FFT</div><h2>分治递推：<em class="a">CDQ 分治与 FFT 优化</em></h2></div>
+    <div class="hint"><b>本页回答：</b>非线性 / 卷积转移怎么加速？<br>两种深度技巧。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">CDQ 分治</span>三维偏序 / 转移优化</h3>
+        <p><b>问题：</b><code>dp[i] = min/max { dp[j] + cost(j, i) }</code>，j &lt; i。</p>
+        <div class="split-line"></div>
+        <ul class="tick arr">
+          <li><b>分治</b>：区间 <code>[l, r]</code>，先算 <code>[l, mid]</code></li>
+          <li><b>贡献</b>：用 <code>[l, mid]</code> 更新 <code>[mid+1, r]</code></li>
+          <li><b>合并</b>：排序 + 数据结构（BIT / 栈）</li>
+          <li><b>复杂度</b>：<code>O(n log² n)</code></li>
+        </ul>
+        <div class="split-line"></div>
+        <p class="muted"><b>典型：</b>三维偏序、带修改的 DP、离线 CDQ。</p>
+      </div>
+      <div class="card"><h3>CDQ 的核心洞察</h3>
+        <p class="lead"><b>离线</b>把"带修改的在线 DP"变成"分治的离线计算"。<b>牺牲在线性，换 log 加速。</b></p>
+      </div>
+    </div>
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">FFT / NTT 优化</span>卷积转移</h3>
+        <p><b>问题：</b><code>dp[i] = Σ dp[j]·w[i-j]</code>（卷积）。</p>
+        <div class="split-line t"></div>
+        <ul class="tick ok">
+          <li><b>分治 FFT</b>：<code>O(n log² n)</code></li>
+          <li><b>多项式求逆</b>：<code>O(n log n)</code></li>
+          <li><b>半在线卷积</b>：<code>O(n log² n)</code></li>
+        </ul>
+        <div class="split-line t"></div>
+        <p class="muted"><b>典型：</b>多项式 DP、集合幂级数、<code>exp / ln</code>。</p>
+      </div>
+      <div class="card"><h3>什么时候用分治递推</h3>
+        <ul class="tick no">
+          <li>转移<b>非线性</b>（矩阵不适用）</li>
+          <li>转移<b>含卷积</b></li>
+          <li><b>离线</b>可接受</li>
+          <li><b>普通递推 TLE</b>时</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>边界</h3>
+        <p class="muted"><b>CDQ / FFT 是最后手段</b>——能用矩阵就别上。<b>实现复杂、易写错、常数大。</b></p>
+      </div>
+    </div>
+  </div>
+  <div class="note"><b>心法：</b>分治递推是<b>把递推关系拆成左右半</b>，牺牲<b>在线性</b>换 <code>log</code> 加速。<b>只在非线性 / 卷积时才用。</b></div>
+</section>
+
+<!-- ═══ 27 经典递推数列 ═══ -->
+<section class="slide" data-title="经典递推数列">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>04 · CLASSIC</div><h2>经典递推数列<em>速查</em></h2></div>
+    <div class="hint"><b>本页回答：</b>卡特兰 / 斯特林 / 贝尔 / 分拆的递推式。<br>竞赛高频。</div>
+  </div>
+  <table>
+    <tr><th style="width:135px">数列</th><th style="width:285px">递推式</th><th>组合意义 / 用途</th></tr>
+    <tr><td><b>斐波那契</b></td><td class="mono">F(n) = F(n-1) + F(n-2)</td><td>爬楼梯、兔子、黄金分割</td></tr>
+    <tr><td><b>卢卡斯数</b></td><td class="mono">L(n) = L(n-1) + L(n-2)</td><td>初值 <code>L(0)=2, L(1)=1</code></td></tr>
+    <tr><td><b>卡特兰</b></td><td class="mono">C(n) = Σ C(i)·C(n-1-i)<br>= C(2n,n) / (n+1)</td><td>括号序列、出栈序列、二叉树计数</td></tr>
+    <tr><td><b>第二类斯特林</b></td><td class="mono">S(n,k) = k·S(n-1,k) + S(n-1,k-1)</td><td>n 元素分 k 个非空子集</td></tr>
+    <tr><td><b>第一类斯特林</b></td><td class="mono">s(n,k) = s(n-1,k-1) + (n-1)·s(n-1,k)</td><td>n 元素分 k 个轮换</td></tr>
+    <tr><td><b>贝尔</b></td><td class="mono">B(n+1) = Σ C(n,k)·B(k)</td><td>n 元素的所有划分</td></tr>
+    <tr><td><b>整数分拆</b></td><td class="mono">五边形数定理：<br>p(n) = Σ(-1)^(k-1)·[p(n-g₁) + p(n-g₂)]</td><td>n 的整数分拆数，<code>O(n√n)</code></td></tr>
+    <tr><td><b>错排</b></td><td class="mono">D(n) = (n-1)·(D(n-1) + D(n-2))</td><td>全错位排列</td></tr>
+    <tr><td><b>调和数</b></td><td class="mono">H(n) = H(n-1) + 1/n</td><td>调和级数、期望</td></tr>
+    <tr><td><b>二项式系数</b></td><td class="mono">C(n,k) = C(n-1,k-1) + C(n-1,k)</td><td>组合数、杨辉三角</td></tr>
+    <tr><td><b>Catalan 三角</b></td><td class="mono">C(n,k) = C(n,k-1) + C(n-1,k)</td><td>次序统计、Dyck 路径</td></tr>
+    <tr><td><b>欧拉数</b></td><td class="mono">A(n,k) = (k+1)A(n-1,k) + (n-k)A(n-1,k-1)</td><td>排列中升序段数</td></tr>
+    <tr><td><b>五边形数</b></td><td class="mono">g(k) = k(3k±1)/2</td><td>分拆定理的"拐点"</td></tr>
+    <tr><td><b>Lucas 序列</b></td><td class="mono">U(n) = P·U(n-1) - Q·U(n-2)</td><td>广义斐波那契</td></tr>
+    <tr><td><b>五边形数倒数</b></td><td class="mono">Σ p(n)xⁿ = Π 1/(1-xⁱ)</td><td>生成函数视角</td></tr>
+    <tr><td><b>多项式系数</b></td><td class="mono">多项式定理</td><td>多维组合</td></tr>
+    <tr><td><b>Motzkin</b></td><td class="mono">M(n) = M(n-1) + Σ M(i)M(n-2-i)</td><td>不交弦、路径</td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>高频三强</h3>
+      <ul class="tick arr">
+        <li><b>卡特兰</b>：括号 / 出栈 / 二叉树</li>
+        <li><b>斯特林</b>：集合划分、轮换</li>
+        <li><b>贝尔</b>：所有划分</li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>速记</h3>
+      <p>卡特兰 = <b>二叉树结构</b>；斯特林 = <b>子集划分</b>；贝尔 = <b>所有划分</b>；分拆 = <b>整数加法</b>。</p>
+    </div>
+    <div class="note good"><b>心法：</b>经典数列是<b>组合意义的递推化</b>。<b>看懂组合意义，递推式就自然出现。</b></div>
+  </div>
+</section>
+
+<!-- ═══ 28 生成函数 ═══ -->
+<section class="slide" data-title="生成函数">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>04 · GENERATING FUNCTION</div><h2><em class="p">生成函数</em>：递推的代数化</h2></div>
+    <div class="hint"><b>本页回答：</b>怎么用生成函数推递推？<br>OGF / EGF + 经典例子。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>两种生成函数</h3>
+        <table style="margin-top:2px">
+          <tr><th>类型</th><th>定义</th><th>用途</th></tr>
+          <tr><td><b>OGF</b></td><td class="mono">A(x) = Σ aₙxⁿ</td><td>组合计数</td></tr>
+          <tr><td><b>EGF</b></td><td class="mono">A(x) = Σ aₙxⁿ/n!</td><td>排列、标记结构</td></tr>
+        </table>
+        <div class="split-line"></div>
+        <ul class="tick">
+          <li><b>加法</b> → 对应"或"</li>
+          <li><b>乘法</b> → 对应"笛卡尔积"</li>
+          <li><b>复合</b> → 对应"结构嵌套"</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>例子：斐波那契的 OGF</h3>
+        <div class="formula" style="font-size:10.5px">
+          <span class="dim">F(x) = Σ F(n)xⁿ</span><br>
+          <span class="dim">递推 → F(x) = x + x·F(x) + x²·F(x)</span><br>
+          <span class="hl">F(x) = x / (1 - x - x²)</span><br>
+          <span class="dim">分母多项式的根 → 特征根</span>
+        </div>
+        <p class="muted"><b>洞察：</b>生成函数的<b>分母 = 特征方程</b>，与特征根法一致。</p>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>经典 OGF 公式</h3>
+        <table style="margin-top:2px">
+          <tr><th>数列</th><th>OGF</th></tr>
+          <tr><td>常数 1</td><td class="mono">1/(1-x)</td></tr>
+          <tr><td>2ⁿ</td><td class="mono">1/(1-2x)</td></tr>
+          <tr><td>斐波那契</td><td class="mono">x/(1-x-x²)</td></tr>
+          <tr><td>卡特兰</td><td class="mono">(1-√(1-4x))/(2x)</td></tr>
+          <tr><td>整数分拆</td><td class="mono">Π 1/(1-xⁱ)</td></tr>
+          <tr><td>二项式系数</td><td class="mono">(1+x)ⁿ</td></tr>
+          <tr><td>指数</td><td class="mono">eˣ</td></tr>
+        </table>
+      </div>
+      <div class="card tint-plum"><h3>生成函数的威力</h3>
+        <ul class="tick ok">
+          <li><b>系统化</b>推递推式</li>
+          <li>求<b>闭式</b>（部分分式分解）</li>
+          <li>证明<b>组合恒等式</b></li>
+          <li><b>多项式优化</b>（FFT / NTT）</li>
+        </ul>
+      </div>
+      <div class="card"><h3>什么时候用</h3>
+        <ul class="tick no">
+          <li>需要<b>推通项</b></li>
+          <li>递推式<b>复杂</b>（多变量 / 嵌套）</li>
+          <li>证明<b>组合恒等式</b></li>
+          <li><b>竞赛实用</b>：直接用递推 / 矩阵</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>心法：</b>生成函数是<b>把递推翻译成代数恒等式</b>。<b>递推关系 → 生成函数方程 → 部分分式 → 通项</b>。<b>理论最深，工程最少用。</b></div>
+</section>
+
+<!-- ═══ 29 章节 ═══ -->
+<section class="slide section-slide plum" data-title="章节：同题多解">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker plum"><i></i>CHAPTER 05</div>
+      <div class="big">同题多解：<em style="color:var(--plum)">一致性检查的金矿</em></div>
+      <p class="lead">四道题的 N 种建模横向对比。<br>五者一致 = 实现与加速都对；不一致 = 找出哪个错。</p>
+    </div>
+    <div><div class="num-huge p">05</div>
+      <div class="note warn"><b>本章是精华。</b>同题多解既是<b>加速训练</b>，也是<b>对拍方法</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 30 同题五解 A ═══ -->
+<section class="slide" data-title="同题五解 A：斐波那契">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>05 · CROSS A</div><h2>同题五解 A：<em>斐波那契</em></h2></div>
+    <div class="hint"><b>本页回答：</b>一个递推式五种实现。<br>复杂度阶梯 + 一致性验证。</div>
+  </div>
+  <div class="cols c4">
+    <div class="card tint-rose"><h3><span class="n">A1</span>朴素递归</h3>
+      <div class="formula" style="font-size:10.5px">def f(n):<br>&nbsp;&nbsp;if n&lt;=1: return n<br>&nbsp;&nbsp;return f(n-1)+f(n-2)</div>
+      <p><b>O(2ⁿ)</b>，栈 <code>O(n)</code></p>
+      <p class="muted"><b>甜点：</b>n ≤ 30。<b>失效：</b>指数爆炸。</p></div>
+    <div class="card tint-amber"><h3><span class="n a">A2</span>记忆化</h3>
+      <div class="formula" style="font-size:10.5px">@lru_cache<br>def f(n):<br>&nbsp;&nbsp;if n&lt;=1: return n<br>&nbsp;&nbsp;return f(n-1)+f(n-2)</div>
+      <p><b>O(n)</b> 时间、<b>O(n)</b> 空间</p>
+      <p class="muted"><b>甜点：</b>状态少。<b>失效：</b>爆栈。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">A3</span>递推 + 滚动</h3>
+      <div class="formula" style="font-size:10.5px">a,b = 0,1<br>for _ in range(n):<br>&nbsp;&nbsp;a,b = b,a+b<br>return a</div>
+      <p><b>O(n)</b> 时间、<b>O(1)</b> 空间</p>
+      <p class="muted"><b>甜点：</b>n ≤ 10⁷。<b>失效：</b>n = 10¹⁸。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">A4</span>矩阵快速幂</h3>
+      <div class="formula" style="font-size:10px">M = [[1,1],[1,0]]<br>R = mat_pow(M, n-1)<br>return R[0][0]</div>
+      <p><b>O(log n)</b></p>
+      <p class="muted"><b>甜点：</b>n ≤ 10¹⁸。</p></div>
+    <div class="card"><h3><span class="n">A5</span>Binet 通项</h3>
+      <div class="formula" style="font-size:10px">φ=(1+√5)/2<br>ψ=(1-√5)/2<br>f(n)=(φⁿ-ψⁿ)/√5</div>
+      <p><b>O(1)</b> 浮点 / <b>O(log n)</b> 取模</p>
+      <p class="muted"><b>甜点：</b>理论。<b>失效：</b>精度 / 取模。</p></div>
+    <div class="card tint-amber"><h3>复杂度阶梯</h3>
+      <p class="lead">从 <b>O(2ⁿ)</b> 到 <b>O(1)</b>，五种实现解<b>同一个递推式</b>。<b>每升一档，前提变强。</b></p>
+      <div class="split-line"></div>
+      <p class="muted">n = 10⁵ → A3；n = 10¹⁸ → A4；要推公式 → A5。</p></div>
+    <div class="card tint-teal"><h3>一致性验证</h3>
+      <p><code>cross_fib()</code> 把 A1~A5 对拍，<code>n = 0..30</code> 必须一致。</p>
+      <div class="note good"><b>价值：</b>五者一致 = 五种实现都对；不一致 = 找出哪个错。</div></div>
+    <div class="card"><h3>为什么这是"递归与递推"</h3>
+      <ul class="tick">
+        <li>A1 = <b>递归</b>（自顶）</li>
+        <li>A2 = <b>记忆化</b>（桥）</li>
+        <li>A3 = <b>递推</b>（自底）</li>
+        <li>A4 = <b>加速</b>（矩阵）</li>
+        <li>A5 = <b>解析</b>（通项）</li>
+      </ul></div>
+    <div class="note good"><b>心法：</b>一个递推式五种实现 = <b>递归与递推的全部主题</b>。</div>
+  </div>
+</section>
+
+<!-- ═══ 31 同题三解 B ═══ -->
+<section class="slide" data-title="同题三解 B：路径计数">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>05 · CROSS B</div><h2>同题三解 B：<em>网格路径计数</em></h2></div>
+    <div class="hint"><b>本页回答：</b>同一道题三种建模。<br>递归 / 递推 / 组合数。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3><span class="n">B1</span>DFS 递归</h3>
+      <p><b>题意：</b>n×m 网格，只能向右 / 向下，从左上到右下有几条路径？</p>
+      <div class="split-line"></div>
+      <div class="formula" style="font-size:10.5px">def dfs(i,j):<br>&nbsp;&nbsp;if i==n-1 and j==m-1: return 1<br>&nbsp;&nbsp;ans = 0<br>&nbsp;&nbsp;if i+1&lt;n: ans += dfs(i+1,j)<br>&nbsp;&nbsp;if j+1&lt;m: ans += dfs(i,j+1)<br>&nbsp;&nbsp;return ans</div>
+      <p><b>O(2ⁿ⁺ᵐ)</b>，指数</p>
+      <p class="muted"><b>甜点：</b>n,m 小。<b>失效：</b>指数爆炸。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">B2</span>二维递推</h3>
+      <p><b>题意：</b>同上。</p>
+      <div class="split-line t"></div>
+      <div class="formula" style="font-size:10.5px">dp[i][j] = dp[i-1][j] + dp[i][j-1]<br>dp[0][0] = 1</div>
+      <p><b>O(n·m)</b> 时间、<b>O(m)</b> 空间（滚动）</p>
+      <p class="muted"><b>甜点：</b>n,m ≤ 10³。<b>失效：</b>n,m 大。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">B3</span>组合数</h3>
+      <p><b>题意：</b>同上。</p>
+      <div class="split-line p"></div>
+      <div class="formula" style="font-size:10.5px">路径数 = C(n+m-2, n-1)<br><br><span class="dim"># 走 n-1 次向下 + m-1 次向右</span><br><span class="dim"># 顺序任意</span></div>
+      <p><b>O(n)</b> 或 <b>O(log n)</b>（Lucas）</p>
+      <p class="muted"><b>甜点：</b>任何规模。<b>失效：</b>有障碍物。</p></div>
+    <div class="card"><h3>一句话对照</h3>
+      <p class="lead">"<b>怎么数路径</b>"取决于<b>有无障碍、规模多大</b>。无障碍 → <b>组合数</b>；有障碍 → <b>递推</b>；规模小 → <b>DFS</b>。</p></div>
+    <div class="card tint-amber"><h3>一致性检查</h3>
+      <p><code>cross_path()</code> 把三种建模对拍，<code>n,m ≤ 6</code> 必须一致。</p>
+      <div class="note warn"><b>提醒：</b>组合数版<b>不能有障碍物</b>；递推版<b>要处理边界</b>。</div></div>
+    <div class="card tint-teal"><h3>加障碍物</h3>
+      <p>有障碍物 → <b>只能递推</b>（组合数失效）。递推时障碍位置 <code>dp[i][j] = 0</code>。</p>
+      <div class="note good"><b>心法：</b>看到"路径计数"，先问<b>"有无障碍"</b>，再选工具。</div></div>
+  </div>
+</section>
+
+<!-- ═══ 32 同题三解 C ═══ -->
+<section class="slide" data-title="同题三解 C：卡特兰">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>05 · CROSS C</div><h2>同题三解 C：<em>卡特兰数</em></h2></div>
+    <div class="hint"><b>本页回答：</b>卡特兰数的三种推导。<br>递推 / 组合数 / 生成函数。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-amber"><h3><span class="n a">C1</span>递推定义</h3>
+      <div class="formula" style="font-size:10.5px">C(0) = 1<br>C(n) = Σ C(i)·C(n-1-i)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i = 0..n-1</div>
+      <p><b>O(n²)</b></p>
+      <p class="muted"><b>推导：</b>枚举根的左右子树大小。<br><b>甜点：</b>小 n、组合解释。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">C2</span>组合公式</h3>
+      <div class="formula" style="font-size:10.5px">C(n) = C(2n, n) / (n+1)<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= C(2n, n) - C(2n, n-1)</div>
+      <p><b>O(n)</b> 预处理阶乘</p>
+      <p class="muted"><b>推导：</b>反射原理（Dyck 路径）。<br><b>甜点：</b>任何 n。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">C3</span>生成函数</h3>
+      <div class="formula" style="font-size:10.5px">C(x) = Σ C(n)xⁿ<br><span class="hl">C(x) = 1 + x·C(x)²</span><br><span class="ok">C(x) = (1-√(1-4x))/(2x)</span></div>
+      <p><b>解析</b>，不用于实现</p>
+      <p class="muted"><b>推导：</b>二叉树结构的<b>递归定义</b>。<br><b>甜点：</b>证明 / 推广。</p></div>
+    <div class="card"><h3>一句话对照</h3>
+      <p class="lead">"<b>怎么算卡特兰</b>"取决于<b>用途</b>。实现 → <b>C2</b>；理解 → <b>C1 / C3</b>；证明恒等式 → <b>C3</b>。</p></div>
+    <div class="card tint-amber"><h3>一致性检查</h3>
+      <p><code>cross_catalan()</code> 把三种建模对拍，<code>n = 0..12</code> 必须一致。</p>
+      <div class="note warn"><b>提醒：</b>C1 用<b>取模递推</b>；C2 用<b>逆元</b>。<b>两者在模意义下必须一致。</b></div></div>
+    <div class="card tint-teal"><h3>卡特兰的组合意义</h3>
+      <ul class="tick ok">
+        <li><b>括号序列</b>：n 对括号的合法序列</li>
+        <li><b>出栈序列</b>：1..n 的出栈顺序</li>
+        <li><b>二叉树</b>：n 个节点的不同形态</li>
+        <li><b>三角剖分</b>：n+2 边形的剖分数</li>
+      </ul></div>
+    <div class="note good"><b>心法：</b>同一个数列<b>多种推导</b> = <b>组合意义的多视角</b>。</div>
+  </div>
+</section>
+
+<!-- ═══ 33 同题三解 D ═══ -->
+<section class="slide" data-title="同题三解 D：矩阵 vs BM vs 通项">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>05 · CROSS D</div><h2>同题三解 D：<em>矩阵 vs BM vs 通项</em></h2></div>
+    <div class="hint"><b>本页回答：</b>同一个线性递推，三种求第 n 项的方法。<br>甜点与失效。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-plum"><h3><span class="n p">D1</span>矩阵快速幂</h3>
+      <p><b>已知：</b>递推式 + 初值，求第 n 项。</p>
+      <div class="split-line p"></div>
+      <div class="formula" style="font-size:10.5px">M = [[c₁,c₂,...,cₖ],<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[1,0,...,0],<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...]<br>return (M^(n-k+1))[0] · init</div>
+      <p><b>O(k³ log n)</b></p>
+      <p class="muted"><b>甜点：</b>已知递推式。<b>失效：</b>非线性。</p></div>
+    <div class="card tint-amber"><h3><span class="n a">D2</span>Berlekamp-Massey</h3>
+      <p><b>已知：</b>数列前 2k 项，求第 n 项。</p>
+      <div class="split-line"></div>
+      <div class="formula" style="font-size:10.5px">1) BM 找递推 [c₁,...,cₖ]<br>2) 矩阵快速幂求第 n 项<br><br><span class="dim"># 复杂度 O(k² + k³ log n)</span></div>
+      <p><b>O(k² + k³ log n)</b></p>
+      <p class="muted"><b>甜点：</b>"找规律"题。<b>失效：</b>需 2k 项样本。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">D3</span>通项公式</h3>
+      <p><b>已知：</b>递推式，求解析解。</p>
+      <div class="split-line t"></div>
+      <div class="formula" style="font-size:10.5px">1) 特征方程<br>2) 解特征根 xᵢ<br>3) 通项 Σ Aᵢ·xᵢⁿ</div>
+      <p><b>O(log n)</b> 或 <b>O(1)</b></p>
+      <p class="muted"><b>甜点：</b>理论。<b>失效：</b>浮点 / 取模。</p></div>
+    <div class="card"><h3>一句话对照</h3>
+      <p class="lead">"<b>怎么求第 n 项</b>"取决于<b>已知什么</b>。已知递推式 → <b>D1</b>；只给数列 → <b>D2</b>；要公式 → <b>D3</b>。</p></div>
+    <div class="card tint-amber"><h3>一致性检查</h3>
+      <p>三种方法<b>答案必须一致</b>。<code>nth_term()</code> 把 BM + 矩阵组合使用，<code>cross_fib()</code> 验证全部一致。</p>
+      <div class="note warn"><b>提醒：</b>BM 找到的递推<b>可能不是"真"递推</b>（样本不足时）。<b>用足够多的样本验证。</b></div></div>
+    <div class="card tint-plum"><h3>组合使用</h3>
+      <p><b>实战流程：</b>给前几项 → <b>BM 找递推</b> → <b>矩阵求第 n 项</b> → <b>通项验证</b>。</p>
+      <div class="note good"><b>心法：</b>三种方法是<b>同一个递推关系的三种切入</b>。</div></div>
+  </div>
+</section>
+
+<!-- ═══ 34 一致性检查 ═══ -->
+<section class="slide" data-title="一致性检查">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>05 · CONSISTENCY</div><h2><em>一致性检查</em>：最强的正确性验证</h2></div>
+    <div class="hint"><b>本页回答：</b>怎么证明实现与加速都对？<br>三关卡。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-teal"><h3><span class="n t">1</span>跨实现对拍</h3>
+      <p>同一递推用 <b>N 种实现</b>，答案必须一致。</p>
+      <div class="split-line t"></div>
+      <ul class="tick ok">
+        <li>递归 vs 记忆化 vs 递推</li>
+        <li>递推 vs 矩阵 vs 通项</li>
+        <li>BM 反推 vs 已知递推</li>
+      </ul>
+      <p class="muted"><b>一致 →</b> 实现与加速都对；<b>不一致 →</b> 找出哪个错。</p>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">2</span>结构 vs 暴力</h3>
+      <p>随机小数据，优化版答案 = 暴力版。</p>
+      <div class="split-line"></div>
+      <ul class="tick arr">
+        <li>随机系数 <code>cᵢ ∈ [-3, 3]</code></li>
+        <li>随机 <code>n ≤ 20</code></li>
+        <li>每组跑 <code>100~300</code> 次</li>
+      </ul>
+      <p class="muted"><b>暴力是标尺</b>——任何优化上线前必须过这一关。</p>
+    </div>
+    <div class="card tint-plum"><h3><span class="n p">3</span>边界用例</h3>
+      <p>特殊输入，确认边界处理。</p>
+      <div class="split-line p"></div>
+      <ul class="tick no">
+        <li><code>n = 0</code>、<code>k = 1</code></li>
+        <li><b>负系数</b>、<b>零系数</b></li>
+        <li>初值全 0 / 全 1</li>
+        <li><code>n = 10¹⁸</code>（模意义）</li>
+      </ul>
+      <p class="muted"><b>递推的 bug 八成在初值与边界</b>。</p>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="card"><h3>三关卡的顺序</h3>
+      <p><b>边界 → 暴力 → 跨实现。</b>先确认边界没漏，再确认与暴力一致，最后确认多实现一致。<b>三关全过，实现才算可信。</b></p>
+    </div>
+    <div class="card tint-amber"><h3>一致性检查的额外价值</h3>
+      <p>跨实现对拍不仅验<b>正确性</b>，还验<b>加速正确性</b>——如果递推与矩阵答案不一致，说明<b>矩阵构造错了</b>。</p>
+      <div class="note good"><b>习惯：</b>写完递推先写<b>对拍脚本</b>，再写加速。<b>对拍过了再优化。</b></div>
+    </div>
+    <div class="note"><b>本页带走：</b>一致性检查是<b>递归与递推</b>的最强验证——<b>同题多解就是对拍方法</b>。</div>
+  </div>
+</section>
+
+<!-- ═══ 35 章节 ═══ -->
+<section class="slide section-slide" data-title="章节：归约 · 雷达">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker"><i></i>CHAPTER 06</div>
+      <div class="big">归约 · 雷达：<em style="color:var(--accent)">谁是谁的特例</em></div>
+      <p class="lead">归约关系 · 六轴雷达 · 不可替代性 · 决策树<br>看清三层实现的<b>包含关系与能力边界</b>。</p>
+    </div>
+    <div><div class="num-huge">06</div>
+      <div class="note warn"><b>本章重点：</b>知道"<b>什么时候用了就错</b>"，比"都能做"更重要。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 36 归约关系 ═══ -->
+<section class="slide" data-title="归约关系">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>06 · REDUCTION</div><h2><em>归约关系</em>：谁是谁的特例</h2></div>
+    <div class="hint"><b>本页回答：</b>三层实现能互相转化吗？<br>哪些不能。</div>
+  </div>
+  <table>
+    <tr><th style="width:285px">归约</th><th style="width:115px">方向</th><th>说明</th></tr>
+    <tr><td>递归 → 记忆化</td><td class="yes">✅ 成立</td><td>加缓存即可，<b>复杂度骤降</b></td></tr>
+    <tr><td>记忆化 → 递推</td><td class="yes">✅ 成立</td><td>把调用栈变成数组下标</td></tr>
+    <tr><td>递推 → 矩阵快速幂</td><td class="yes">✅ 成立</td><td>仅限<b>线性</b>递推</td></tr>
+    <tr><td>递推 → 通项</td><td class="yes">⚠️ 部分</td><td>常系数齐次<b>可推</b>，非线性<b>不可</b></td></tr>
+    <tr><td>递推 → BM</td><td class="yes">⚠️ 部分</td><td>需<b>线性</b> + 足够样本</td></tr>
+    <tr><td>记忆化 → 滚动数组</td><td class="yes">⚠️ 部分</td><td>仅限<b>有限依赖</b></td></tr>
+    <tr><td>分治 → 主定理</td><td class="yes">✅ 成立</td><td>需 <code>T(n) = aT(n/b) + f(n)</code></td></tr>
+    <tr><td>递推 → 分治递推</td><td class="yes">⚠️ 部分</td><td>需<b>离线</b> + 卷积结构</td></tr>
+    <tr><td>生成函数 → 通项</td><td class="yes">✅ 成立</td><td>部分分式分解</td></tr>
+    <tr><td>递归 → 暴力枚举</td><td class="yes">✅ 成立</td><td>朴素递归<b>就是</b>暴力</td></tr>
+    <tr><td>递推 → 递归</td><td class="yes">✅ 成立</td><td>反向，但<b>会爆栈</b></td></tr>
+    <tr><td>矩阵 → 递推</td><td class="yes">✅ 成立</td><td>矩阵幂展开就是递推</td></tr>
+    <tr><td>BM → 递推</td><td class="yes">✅ 成立</td><td>BM 找出的递推可直接用</td></tr>
+    <tr><td>非线性 → 矩阵</td><td class="no">❌ 不成立</td><td>矩阵<b>只适用线性</b></td></tr>
+    <tr><td>无理数 → 浮点通项</td><td class="no">❌ 不成立</td><td>精度炸</td></tr>
+    <tr><td>互递归 → 通项</td><td class="no">❌ 不成立</td><td>无通用解法</td></tr>
+    <tr><td>指数递推 → 矩阵</td><td class="no">❌ 不成立</td><td>非线性</td></tr>
+  </table>
+  <div class="cols c2">
+    <div class="card tint-amber"><h3>重要结论</h3>
+      <ul class="tick arr">
+        <li>递归 ⊃ 记忆化 ⊃ 递推 ⊃ 矩阵（<b>适用面递减</b>）</li>
+        <li>BM 是<b>递推的反推</b></li>
+        <li>通项是<b>递推的解析</b></li>
+        <li>暴力递归是<b>正确性基准</b></li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>为什么归约有用</h3>
+      <p>把<b>新问题</b>归约到<b>已知工具</b>，就能直接复用复杂度结论。<br>但要先确认<b>归约条件成立</b>（线性 / 有限依赖 / 常系数）。</p>
+      <div class="note good"><b>心法：</b>归约前先问"<b>这个转化保不保语义</b>"。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 37 六轴雷达 ═══ -->
+<section class="slide" data-title="六轴能力雷达">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>06 · RADAR</div><h2>六轴<em>能力雷达</em></h2></div>
+    <div class="hint"><b>本页回答：</b>三条主线各擅长什么？<br>一图看懂。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>读图方式</h3>
+        <ul class="tick">
+          <li>轴越外 = 越擅长</li>
+          <li><b>陶土</b> 递归 · <b>青绿</b> 递推 · <b>李子</b> 矩阵快速幂</li>
+          <li>重叠区 = 都能做，选快的</li>
+          <li>单边突出区 = 该主线的<b>主场</b></li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>三个结论</h3>
+        <ul class="tick arr">
+          <li><b>代码简洁 / 易理解 / 通用</b> → 递归</li>
+          <li><b>效率 / 空间省 / 不易写错</b> → 递推</li>
+          <li><b>效率</b>几乎只有矩阵能做（log 加速）</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <svg viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet">
+          <g stroke="#E4CBA3" stroke-width="1.2" fill="none">
+            <polygon points="210,40 309.5,97.5 309.5,212.5 210,270 110.5,212.5 110.5,97.5"/>
+            <polygon points="210,63 289.6,109 289.6,201 210,247 130.4,201 130.4,109"/>
+            <polygon points="210,86 269.7,120.5 269.7,189.5 210,224 150.3,189.5 150.3,120.5"/>
+            <polygon points="210,109 249.8,132 249.8,178 210,201 170.2,178 170.2,132"/>
+            <polygon points="210,132 229.9,143.5 229.9,166.5 210,178 190.1,166.5 190.1,143.5"/>
+          </g>
+          <g stroke="#E4CBA3" stroke-width="1">
+            <path d="M210 155 L210 40"/><path d="M210 155 L309.5 97.5"/><path d="M210 155 L309.5 212.5"/>
+            <path d="M210 155 L210 270"/><path d="M210 155 L110.5 212.5"/><path d="M210 155 L110.5 97.5"/>
+          </g>
+          <g text-anchor="middle" class="dfnlab g" font-size="10">
+            <text x="210" y="26">代码简洁</text>
+            <text x="332" y="92">效率</text>
+            <text x="332" y="222">通用性</text>
+            <text x="210" y="292">空间省</text>
+            <text x="88" y="222">易理解</text>
+            <text x="88" y="92">不易写错</text>
+          </g>
+          <!-- 递归 5,2,5,3,5,4 -->
+          <polygon points="210,40 249.8,132 309.5,212.5 210,224 110.5,212.5 130.3,109"
+                   fill="#E2612F" fill-opacity=".18" stroke="#E2612F" stroke-width="2.4"/>
+          <!-- 递推 4,4,4,5,4,4 -->
+          <polygon points="210,63 289.7,109 289.7,201 210,270 130.3,201 130.3,109"
+                   fill="#0F7B6C" fill-opacity=".20" stroke="#0F7B6C" stroke-width="2.6"/>
+          <!-- 矩阵 2,5,2,3,2,2 -->
+          <polygon points="210,109 309.5,97.5 249.8,178 210,224 170.2,178 170.2,132"
+                   fill="#A33A64" fill-opacity=".18" stroke="#A33A64" stroke-width="2.4"/>
+          <g font-family="monospace" font-size="9">
+            <rect x="30" y="300" width="112" height="20" rx="7" fill="#E2612F"/>
+            <text x="86" y="314" text-anchor="middle" fill="#fff">Rec 5/2/5/3/5/4</text>
+            <rect x="152" y="300" width="112" height="20" rx="7" fill="#0F7B6C"/>
+            <text x="208" y="314" text-anchor="middle" fill="#fff">DP 4/4/4/5/4/4</text>
+            <rect x="274" y="300" width="118" height="20" rx="7" fill="#A33A64"/>
+            <text x="333" y="314" text-anchor="middle" fill="#fff">Mat 2/5/2/3/2/2</text>
+          </g>
+        </svg>
+      </div>
+      <div class="note good"><b>记忆：</b>递归问"<b>怎么定义</b>"、递推问"<b>顺序是什么</b>"、矩阵问"<b>线性吗</b>"。三问定主线。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 38 不可替代性 ═══ -->
+<section class="slide" data-title="不可替代性">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>06 · IRREPLACEABLE</div><h2>什么时候<em>必须用哪个</em></h2></div>
+    <div class="hint"><b>本页回答：</b>三个"不换不行"的场景。<br>以及换掉会怎样。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3><span class="n">递归</span></h3>
+      <ul class="tick">
+        <li><b>分治</b>（子问题独立）的<b>唯一自然解</b></li>
+        <li><b>回溯</b>（状态空间搜索）</li>
+        <li><b>树形递归</b>（后序聚合）</li>
+        <li><b>对拍基准</b>（暴力）</li>
+      </ul>
+      <div class="split-line"></div>
+      <p class="muted"><b>换掉会：</b>递推无法表达"分治"；回溯写成迭代<b>极痛苦</b>。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">递推</span></h3>
+      <ul class="tick ok">
+        <li><b>状态多</b>的 DP 雏形</li>
+        <li><b>空间压缩</b>（滚动数组）</li>
+        <li><b>区间 / 背包 / 线性</b> DP</li>
+        <li>递归<b>会爆栈</b>时的替代</li>
+      </ul>
+      <div class="split-line t"></div>
+      <p class="muted"><b>换掉会：</b>递归爆栈 / 慢；矩阵不适用非线性。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">加速与解析</span></h3>
+      <ul class="tick no">
+        <li><b>n = 10¹⁸</b> 的线性递推</li>
+        <li><b>找规律</b>（BM）</li>
+        <li><b>推通项</b>（特征方程 / 生成函数）</li>
+        <li><b>多变量</b>线性递推</li>
+      </ul>
+      <div class="split-line p"></div>
+      <p class="muted"><b>换掉会：</b>递推 <code>O(n)</code> 在 <code>n = 10¹⁸</code> 直接 TLE。</p></div>
+    <div class="card"><h3>三种"选错"的后果</h3>
+      <ul class="tick no">
+        <li><code>n = 10¹⁸</code> 用<b>递推</b> → TLE（规模错）</li>
+        <li><b>非线性</b>递推上<b>矩阵</b> → 根本构造不出（语义错）</li>
+        <li><code>n = 20</code> 上<b>矩阵</b> → 杀鸡用牛刀（越档）</li>
+      </ul>
+    </div>
+    <div class="card tint-amber"><h3>决策口诀</h3>
+      <p class="lead"><b>先看规模</b>，再看<b>形状</b>，最后看<b>精度</b>。三问定实现。</p>
+    </div>
+    <div class="card tint-teal"><h3>升华</h3>
+      <p class="lead">递归与递推的能力 = <b>"把递推关系翻译成复杂度形态"</b>，而不是背模板。</p>
+    </div>
+    <div class="note good"><b>升华：</b>递归与递推最值得学的不是模板，而是"<b>把递推关系翻译成复杂度形态</b>"的判断力——<strong>规模、形状、精度</strong>，三个词定一切。</div>
+  </div>
+</section>
+
+<!-- ═══ 39 决策树 ═══ -->
+<section class="slide" data-title="决策树">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>06 · DECISION TREE</div><h2>决策树：<em>30 秒定实现</em></h2></div>
+    <div class="hint"><b>本页回答：</b>从递推式到实现的机械流程。<br>照着走就行。</div>
+  </div>
+  <div class="card" style="flex:none">
+    <svg viewBox="0 0 1140 195" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="da" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+          <path d="M0 0 L9 4.5 L0 9 z" fill="#8A6A45"/></marker>
+      </defs>
+      <rect x="440" y="12" width="260" height="32" rx="11" fill="#2E2118"/>
+      <text x="570" y="33" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="12.5" font-weight="700">递推式 / 题目长什么样？</text>
+
+      <g stroke="#8A6A45" stroke-width="1.8" fill="none" marker-end="url(#da)">
+        <path d="M480 44 L180 76"/>
+        <path d="M540 44 L440 76"/>
+        <path d="M600 44 L720 76"/>
+        <path d="M660 44 L980 76"/>
+      </g>
+
+      <g>
+        <rect x="40" y="76" width="240" height="30" rx="10" fill="#FFF7E6" stroke="#F4DCAC" stroke-width="2"/>
+        <text x="160" y="96" text-anchor="middle" class="dfnlab a" font-size="11">T(n) = aT(n/b) + f(n)？</text>
+        <rect x="320" y="76" width="240" height="30" rx="10" fill="#FFF3E2" stroke="#F4DCAC" stroke-width="2"/>
+        <text x="440" y="96" text-anchor="middle" class="dfnlab r" font-size="11">f(n) = Σ cᵢ·f(n-i)？</text>
+        <rect x="620" y="76" width="200" height="30" rx="10" fill="#E9F7F2" stroke="#BEE6D8" stroke-width="2"/>
+        <text x="720" y="96" text-anchor="middle" class="dfnlab" font-size="11">树上递归？</text>
+        <rect x="860" y="76" width="240" height="30" rx="10" fill="#FDF0F4" stroke="#EFCBD8" stroke-width="2"/>
+        <text x="980" y="96" text-anchor="middle" class="dfnlab p" font-size="11">枚举状态空间 / 回溯？</text>
+      </g>
+
+      <g stroke="#8A6A45" stroke-width="1.8" fill="none" marker-end="url(#da)">
+        <path d="M160 106 L160 132"/>
+        <path d="M440 106 L440 132"/>
+        <path d="M720 106 L720 132"/>
+        <path d="M980 106 L980 132"/>
+      </g>
+      <g>
+        <rect x="40" y="134" width="240" height="30" rx="10" fill="#F2A63B"/>
+        <text x="160" y="154" text-anchor="middle" fill="#fff" font-family="serif" font-size="12" font-weight="700">→ 主定理 / Akra-Bazzi</text>
+        <rect x="340" y="134" width="200" height="30" rx="10" fill="#E2612F"/>
+        <text x="440" y="154" text-anchor="middle" fill="#fff" font-family="serif" font-size="12" font-weight="700">→ 矩阵 / 特征方程</text>
+        <rect x="620" y="134" width="200" height="30" rx="10" fill="#0F7B6C"/>
+        <text x="720" y="154" text-anchor="middle" fill="#fff" font-family="serif" font-size="12" font-weight="700">→ 树 DP / 后序</text>
+        <rect x="880" y="134" width="200" height="30" rx="10" fill="#A33A64"/>
+        <text x="980" y="154" text-anchor="middle" fill="#fff" font-family="serif" font-size="12" font-weight="700">→ 回溯 / 记忆化</text>
+      </g>
+
+      <rect x="320" y="172" width="500" height="20" rx="8" fill="#B8A184"/>
+      <text x="570" y="187" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10">都对不上 / n 小 / 找规律 → 朴素递归 + BM 兜底</text>
+    </svg>
+  </div>
+  <table>
+    <tr><th style="width:105px">步骤</th><th style="width:285px">问什么</th><th style="width:175px">答案指向</th><th>常见错</th></tr>
+    <tr><td><b>① 形状</b></td><td>分治 / 线性 / 区间 / 树形 / 状态？</td><td class="yes">七类形状</td><td>把"分治"当"递推"</td></tr>
+    <tr><td><b>② 规模</b></td><td>n、状态数多大？</td><td>递归 / 递推 / 矩阵</td><td><code>n = 10¹⁸</code> 上递推</td></tr>
+    <tr><td><b>③ 线性</b></td><td>常系数吗？</td><td>矩阵 / 通项</td><td>非线性硬套矩阵</td></tr>
+    <tr><td><b>④ 精度</b></td><td>能推通项吗？取模吗？</td><td>通项 / 矩阵</td><td>无理数浮点</td></tr>
+    <tr><td><b>⑤ 空间</b></td><td>能滚动数组吗？</td><td>滚动数组</td><td>开大数组爆空间</td></tr>
+    <tr><td><b>⑥ 验证</b></td><td>对拍过了吗？</td><td>cross_all()</td><td>跳过对拍直接交</td></tr>
+  </table>
+  <div class="note good"><b>心法：</b>六步走完，实现就定了。<b>剩下的只是写代码与对拍。</b></div>
+</section>
+
+<!-- ═══ 40 章节 ═══ -->
+<section class="slide section-slide amber" data-title="章节：工程">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker amber"><i></i>CHAPTER 07</div>
+      <div class="big">工程：<em style="color:#C9830F">模板 · 避坑 · 对拍</em></div>
+      <p class="lead">递归转迭代 · 记忆化 · 矩阵快速幂 · BM · 经典数列 · 暴力基准 · 跨实现对拍。<br>把递归与递推写成"永不写错"。</p>
+    </div>
+    <div><div class="num-huge p">07</div>
+      <div class="note warn"><b>要领：</b>递推的 bug <b>八成在初值与边界</b>，不在核心转移。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 41 正确性与复杂度 ═══ -->
+<section class="slide" data-title="正确性与复杂度">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · CORRECTNESS</div><h2>正确性与<em>复杂度</em></h2></div>
+    <div class="hint"><b>本页回答：</b>递归 / 递推为什么对？<br>怎么算复杂度。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card"><h3>复杂度怎么算</h3>
+        <ul class="tick arr">
+          <li><b>递归</b>：画<b>递归树</b>，数节点</li>
+          <li><b>分治</b>：<b>主定理</b> / Akra-Bazzi</li>
+          <li><b>递推</b>：状态数 × 转移代价</li>
+          <li><b>矩阵</b>：<code>k³ log n</code></li>
+          <li><b>记忆化</b>：状态数 × 转移（同递推）</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>正确性三问</h3>
+        <ul class="tick">
+          <li><b>三要素</b>齐了吗？（边界 / 关系 / 收敛）</li>
+          <li><b>初值</b>对吗？（<code>f(0..k-1)</code>）</li>
+          <li><b>顺序</b>对吗？（依赖方向）</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>常见漏点</h3>
+        <ul class="tick no">
+          <li>递归<b>忘边界</b> → 死循环</li>
+          <li>递归<b>不收敛</b> → 无限递归</li>
+          <li>递推<b>初值错</b> → 全错</li>
+          <li>矩阵<b>幂次错</b> → 差一项</li>
+          <li>取模<b>负数</b> → WA</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>证明手法</h3>
+        <ul class="tick ok">
+          <li><b>数学归纳</b>：递归 / 递推的天然证明</li>
+          <li><b>对拍</b>：小数据与暴力一致（最实用）</li>
+          <li><b>边界用例</b>：<code>n = 0</code>、<code>k = 1</code>、负系数</li>
+          <li><b>跨实现</b>：递归 / 递推 / 矩阵三方一致</li>
+        </ul>
+      </div>
+      <div class="card tint-teal"><h3>验证三层</h3>
+        <ul class="tick">
+          <li><b>边界</b>：空输入、单元素、极值</li>
+          <li><b>不变量</b>：答案与暴力一致</li>
+          <li><b>跨实现</b>：N 种实现答案一致</li>
+        </ul>
+      </div>
+      <div class="card"><h3>优化前后的对拍</h3>
+        <p>朴素递归与优化递推<b>必须对拍</b>——优化只改实现，不改语义。任何加速上线前都应通过 <code>stress()</code> 与 <code>cross_all()</code>。</p>
+      </div>
+      <div class="note good"><b>心法：</b>递推的正确性是<strong>设计出来的</strong>——三要素写清，边界覆盖，对拍通过。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 42 易错清单 ═══ -->
+<section class="slide" data-title="易错清单">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · PITFALLS</div><h2>易错清单 <em>Checklist</em></h2></div>
+    <div class="hint"><b>本页回答：</b>提交前自检什么？<br>（每条都对应本讲义的坑）</div>
+  </div>
+  <div class="cols c4">
+    <div class="card tint-rose"><h3>递归</h3>
+      <ul class="tick no">
+        <li><b>忘边界</b> → 死循环</li>
+        <li><b>不收敛</b> → 无限递归</li>
+        <li>深度 ≥ 10⁴ → <b>爆栈</b></li>
+        <li>重复计算 → <b>指数</b></li>
+        <li>递归树<b>退化成链</b></li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3>递推</h3>
+      <ul class="tick ok">
+        <li><b>初值错</b> → 全错</li>
+        <li><b>顺序反</b> → 用了未算的</li>
+        <li>滚动数组<b>覆盖错</b></li>
+        <li>取模<b>负数</b>未调整</li>
+        <li>下标<b>差一</b>（0 vs 1）</li>
+      </ul>
+    </div>
+    <div class="card tint-plum"><h3>矩阵快速幂</h3>
+      <ul class="tick no">
+        <li>矩阵<b>行列写反</b></li>
+        <li><b>幂次</b>用错（n vs n-k+1）</li>
+        <li><b>初值向量</b>顺序反</li>
+        <li>乘法<b>取模漏</b></li>
+        <li>矩阵<b>维度</b>不匹配</li>
+      </ul>
+    </div>
+    <div class="card tint-amber"><h3>BM / 通项 / 经典数列</h3>
+      <ul class="tick no">
+        <li>BM <b>样本不足</b> → 找错递推</li>
+        <li>通项<b>浮点精度</b>炸</li>
+        <li>无理数<b>取模不存在</b></li>
+        <li>卡特兰<b>逆元</b>没算</li>
+        <li>斯特林<b>边界 S(0,0)</b> 忘设</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>提交前 30 秒四连问：</b>① <b>三要素齐了吗</b> ② <b>初值 / 边界对吗</b> ③ <b>规模匹配吗</b>（递推 vs 矩阵） ④ <b>对拍通过了吗</b>。</div>
+</section>
+
+<!-- ═══ 43 递归转迭代 ═══ -->
+<section class="slide" data-title="递归转迭代">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · RECODE</div><h2>递归 <em>→ 迭代</em>：栈溢出的解法</h2></div>
+    <div class="hint"><b>本页回答：</b>爆栈怎么办？<br>三种手法 + 可跑模板。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>三种手法</h3>
+        <ul class="tick arr">
+          <li><b>尾递归 → 循环</b>（阶乘 / 累加）</li>
+          <li><b>非尾递归 → 显式栈</b>（树遍历）</li>
+          <li><b>递归 → 递推</b>（斐波那契 / DP）</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>关键洞察</h3>
+        <p class="lead"><b>递归 = 隐式栈</b>，迭代 = 显式栈。<b>把栈帧搬到数组</b>，就得到迭代版。</p>
+        <div class="note"><b>通用套路：</b>栈里存 <code>(阶段, 参数)</code>，阶段 0 = 进入、1 = 返回。</div>
+      </div>
+      <div class="card tint-teal"><h3>什么时候必须转</h3>
+        <ul class="tick ok">
+          <li>Python <code>RecursionError</code></li>
+          <li>递归深度与 <b>n 同阶</b></li>
+          <li>树<b>退化成链</b></li>
+          <li><b>常数</b>要求紧</li>
+        </ul>
+      </div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot r"></span><span class="dot"></span><span class="dot"></span><em>rec_to_iter.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="rec_to_iter"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 44 记忆化模板 ═══ -->
+<section class="slide" data-title="记忆化模板">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>07 · MEMOIZATION</div><h2><em class="a">记忆化模板</em>：递归 → 递推的桥</h2></div>
+    <div class="hint"><b>本页回答：</b>记忆化怎么写？<br>三种写法 + 机械转化。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>三种写法</h3>
+        <ul class="tick arr">
+          <li><b>dict</b>：最通用</li>
+          <li><b>lru_cache</b>：Pythonic</li>
+          <li><b>二维数组</b>：区间 / 网格 DP</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>机械转化三步</h3>
+        <div class="step"><div class="idx">1</div><div><b>识别状态</b>：递归参数是什么</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div><b>改写递归</b>：加缓存，避免重复</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div><b>翻转方向</b>：递推化（自底向上）</div></div>
+      </div>
+      <div class="card tint-teal"><h3>注意事项</h3>
+        <ul class="tick ok">
+          <li><code>lru_cache</code> 参数<b>必须可哈希</b></li>
+          <li>返回值<b>不能改</b>（不可变）</li>
+          <li>状态多时<b>爆空间</b></li>
+          <li>递归深度仍受<b>栈限制</b></li>
+        </ul>
+      </div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot a"></span><span class="dot"></span><span class="dot"></span><em>memo.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="memo"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 45 矩阵快速幂 ═══ -->
+<section class="slide" data-title="矩阵快速幂模板">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>07 · MATRIX POWER</div><h2><em class="p">矩阵快速幂</em> + 线性递推模板</h2></div>
+    <div class="hint"><b>本页回答：</b>递推怎么打包成矩阵？<br>可跑模板 + 三个应用。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>核心思路</h3>
+        <ul class="tick arr">
+          <li>状态向量 <code>[f(n), f(n-1), ..., f(n-k+1)]ᵀ</code></li>
+          <li>转移矩阵 <code>M</code>：一行一个变量的转移</li>
+          <li>快速幂 <code>Mⁿ</code>：<code>O(k³ log n)</code></li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>三个应用</h3>
+        <ul class="tick arr">
+          <li><b>斐波那契</b>：2×2 矩阵</li>
+          <li><b>k 阶线性递推</b>：k×k 矩阵</li>
+          <li><b>多变量</b>：状态向量打包</li>
+        </ul>
+      </div>
+      <div class="card tint-plum"><h3>常见错误</h3>
+        <ul class="tick no">
+          <li>矩阵<b>行列写反</b></li>
+          <li><b>幂次</b>用错</li>
+          <li><b>初值向量</b>顺序反</li>
+          <li>乘法<b>取模漏</b></li>
+        </ul>
+      </div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot p"></span><span class="dot"></span><span class="dot"></span><em>recurrence.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="recurrence"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 46 BM 算法 ═══ -->
+<section class="slide" data-title="BM 算法模板">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>07 · BERLEKAMP-MASSEY</div><h2><em class="a">Berlekamp-Massey</em>：从数列反推递推</h2></div>
+    <div class="hint"><b>本页回答：</b>"找规律"题怎么解？<br>BM + 矩阵的组合使用。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>BM 解决什么</h3>
+        <p><b>已知：</b>数列前 <code>2k</code> 项。<b>求：</b>最短线性递推 <code>[c₁, ..., cₖ]</code>。</p>
+        <div class="split-line"></div>
+        <p class="muted"><b>复杂度：</b><code>O(n²)</code> 找递推 + <code>O(k³ log n)</code> 求第 n 项。</p>
+      </div>
+      <div class="card tint-amber"><h3>实战流程</h3>
+        <div class="step"><div class="idx">1</div><div><b>打表</b>：暴力算前 20~50 项</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div><b>BM</b>：找出递推系数</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div><b>矩阵</b>：求第 n 项</div></div>
+      </div>
+      <div class="card tint-plum"><h3>注意事项</h3>
+        <ul class="tick no">
+          <li>样本<b>不足</b>会找错递推</li>
+          <li>数列<b>非线性</b>时 BM 无意义</li>
+          <li>模意义下<b>样本唯一性</b>不保证</li>
+          <li>建议<b>多取样本</b>验证</li>
+        </ul>
+      </div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot a"></span><span class="dot"></span><span class="dot"></span><em>bm.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="bm"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 47 经典递推数列 ═══ -->
+<section class="slide" data-title="经典递推数列模板">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · CLASSIC</div><h2>经典递推数列<em>模板</em></h2></div>
+    <div class="hint"><b>本页回答：</b>卡特兰 / 斯特林 / 贝尔 / 分拆怎么算？<br>可跑模板。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>四个核心数列</h3>
+        <ul class="tick arr">
+          <li><b>卡特兰</b>：括号 / 出栈 / 二叉树</li>
+          <li><b>第二类斯特林</b>：集合划分</li>
+          <li><b>贝尔</b>：所有划分</li>
+          <li><b>整数分拆</b>：五边形数定理</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>复杂度对照</h3>
+        <table style="margin-top:2px">
+          <tr><th>数列</th><th>复杂度</th></tr>
+          <tr><td>卡特兰（递推）</td><td class="mono">O(n²)</td></tr>
+          <tr><td>卡特兰（组合数）</td><td class="mono">O(n)</td></tr>
+          <tr><td>斯特林 S(n,k)</td><td class="mono">O(n²)</td></tr>
+          <tr><td>贝尔 B(n)</td><td class="mono">O(n²)</td></tr>
+          <tr><td>分拆 p(n)</td><td class="mono">O(n√n)</td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>使用建议</h3>
+        <ul class="tick ok">
+          <li><b>卡特兰</b>：用组合数 <code>O(n)</code></li>
+          <li><b>斯特林</b>：预处理整表</li>
+          <li><b>贝尔</b>：用 <code>Σ C(n,k)·B(k)</code></li>
+          <li><b>分拆</b>：五边形数定理</li>
+        </ul>
+      </div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot r"></span><span class="dot"></span><span class="dot"></span><em>classic.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="classic"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 48 暴力基准 ═══ -->
+<section class="slide" data-title="暴力基准">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · BRUTE FORCE</div><h2><em>暴力基准</em>：所有优化的正确性标尺</h2></div>
+    <div class="hint"><b>本页回答：</b>对拍用的暴力怎么写？<br>覆盖常见递推。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>四个关键点</h3>
+        <ul class="tick">
+          <li>暴力是<b>唯一可信的标尺</b></li>
+          <li>覆盖<b>所有形状</b>：递归 / 卡特兰 / LCS / 路径</li>
+          <li>复杂度<b>故意慢</b>，但<b>必须正确</b></li>
+          <li>小数据 <code>n ≤ 15</code> 时与优化版对拍</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>使用方式</h3>
+        <div class="formula" style="font-size:11.4px">
+          <code>cross_all()</code> 跨实现对拍<br>
+          <code>stress()</code> 随机小数据对拍<br>
+          <code>edge_cases()</code> 边界用例<br>
+          <b>三关全过</b>才算可信
+        </div>
+      </div>
+      <div class="note good"><b>心法：</b>写优化前先写<b>暴力</b>——暴力是设计出来的，不是事后补的。</div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><em>brute.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="brute"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 49 跨实现对拍 ═══ -->
+<section class="slide" data-title="跨实现对拍">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · CROSS VERIFY</div><h2><em>跨实现交叉对拍</em>：加速正确性的最强检查</h2></div>
+    <div class="hint"><b>本页回答：</b>递归 / 递推 / 矩阵怎么互相对拍？<br>能跑的脚本。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-teal"><h3>对拍 A：斐波那契 5 实现</h3>
+        <p><b>朴素递归 / 记忆化 / 递推 / 矩阵 / 通项</b>，五方一致。</p>
+      </div>
+      <div class="card tint-amber"><h3>对拍 B：卡特兰 3 实现</h3>
+        <p><b>递推 / 组合数 / 括号枚举</b>，三方一致。</p>
+      </div>
+      <div class="card tint-plum"><h3>对拍 C：LCS 4 实现</h3>
+        <p><b>记忆化 / 递推 / 滚动数组 / 暴力</b>，四方一致。</p>
+      </div>
+      <div class="note good"><b>价值：</b>一致 = 实现与加速都对；不一致 = <b>至少有一个实现错了</b>。</div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot r"></span><span class="dot"></span><span class="dot"></span><em>cross.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="cross"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 50 对拍主入口 ═══ -->
+<section class="slide" data-title="对拍主入口">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · MAIN</div><h2>对拍<em>主入口</em> + 边界用例</h2></div>
+    <div class="hint"><b>本页回答：</b>三关卡怎么跑？<br>边界用例有哪些。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card"><h3>三关卡</h3>
+        <ul class="tick ok">
+          <li><b>cross_all()</b>：跨实现对拍</li>
+          <li><b>stress()</b>：矩阵 vs 暴力递推</li>
+          <li><b>edge_cases()</b>：边界用例</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>边界用例清单</h3>
+        <ul class="tick arr">
+          <li><code>n = 0</code>、<code>k = 1</code></li>
+          <li><b>负系数</b>、<b>零系数</b></li>
+          <li>初值全 0 / 全 1</li>
+          <li><code>n = 10¹⁸</code>（模意义）</li>
+          <li>矩阵<b>单位元</b></li>
+          <li>卡特兰 <code>n = 0</code></li>
+        </ul>
+      </div>
+      <div class="note warn"><b>最强自检：</b>能用多种实现的题，<b>一定对拍</b>；不能的题，<b>用暴力小数据对拍</b>。</div>
+    </div>
+    <pre class="codewrap"><div class="code-head"><span class="dot g"></span><span class="dot"></span><span class="dot"></span><em>verify.py</em><span class="lang">PYTHON</span></div><pre class="code"><code class="language-python" data-src="verify"></code></pre></pre>
+  </div>
+</section>
+
+<!-- ═══ 51 题单 ═══ -->
+<section class="slide" data-title="练习题单">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>07 · PRACTICE</div><h2>练习题单（洛谷 / 本地）</h2></div>
+    <div class="hint"><b>本页回答：</b>课后练什么？<br>按形状分组，每张卡都写了<b>题意</b>。</div>
+  </div>
+  <div class="cols c3" style="gap:8px">
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1255" target="_blank"><span class="src crs">洛谷 · 递推</span><span class="t">P1255 数楼梯</span><span class="d">题意：n 阶楼梯走法。<b>递推：</b><code>f(n)=f(n-1)+f(n-2)</code>，高精度。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1002" target="_blank"><span class="src crs">洛谷 · 递推</span><span class="t">P1002 过河卒</span><span class="d">题意：网格路径计数 + 马的控制点。<b>递推：</b>障碍位置置 0。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1044" target="_blank"><span class="src crs">洛谷 · 卡特兰</span><span class="t">P1044 栈</span><span class="d">题意：出栈序列计数。<b>建模：</b>卡特兰数 <code>C(n)=C(2n,n)/(n+1)</code>。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1722" target="_blank"><span class="src crs">洛谷 · 卡特兰</span><span class="t">P1722 绿豆蛙的归宿</span><span class="d">题意：括号序列计数。<b>建模：</b>卡特兰递推。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P3807" target="_blank"><span class="src cal">洛谷 · Lucas</span><span class="t">P3807 【模板】卢卡斯定理</span><span class="d">题意：大组合数取模。<b>递推：</b><code>C(n,k)</code> 递推 + Lucas。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P3197" target="_blank"><span class="src cal">洛谷 · 矩阵</span><span class="t">P3197 越狱</span><span class="d">题意：快速幂。<b>加速：</b><code>O(log n)</code>，与矩阵快速幂同源。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1347" target="_blank"><span class="src cal">洛谷 · 排序</span><span class="t">P1347 排序</span><span class="d">题意：拓扑排序 + 判环。<b>递推：</b>入度递推。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1028" target="_blank"><span class="src hpf">洛谷 · 递推</span><span class="t">P1028 数的计算</span><span class="d">题意：递归定义计数。<b>递推：</b><code>f(n) = Σ f(i)</code>。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1192" target="_blank"><span class="src hpf">洛谷 · 递推</span><span class="t">P1192 台阶问题</span><span class="d">题意：每次走 1~k 步。<b>递推：</b><code>f(n)=Σ f(n-i), i≤k</code>。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1216" target="_blank"><span class="src pl">洛谷 · 区间 DP</span><span class="t">P1216 数字三角形</span><span class="d">题意：三角形最大路径和。<b>递推：</b><code>dp[i][j] = max(dp[i-1][j-1], dp[i-1][j]) + a[i][j]</code>。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1880" target="_blank"><span class="src pl">洛谷 · 区间 DP</span><span class="t">P1880 石子合并</span><span class="d">题意：环形石子合并。<b>递推：</b>区间 DP <code>O(n³)</code>。</span></a>
+    <a class="a-link" href="https://www.luogu.com.cn/problem/P1048" target="_blank"><span class="src loc">洛谷 · 背包</span><span class="t">P1048 采药</span><span class="d">题意：0/1 背包。<b>递推：</b>一维滚动数组（逆序）。</span></a>
+    <a class="a-link" href="#" onclick="return false"><span class="src loc">本地练习</span><span class="t">跨实现交叉对拍</span><span class="d">跑 cross_all()：斐波那契 5 实现 / 卡特兰 3 实现 / LCS 4 实现 / 路径计数 3 实现。</span></a>
+    <a class="a-link" href="#" onclick="return false"><span class="src loc">本地练习</span><span class="t">BM 找规律</span><span class="d">暴力算前 30 项，BM 找递推，矩阵求第 10¹⁸ 项。验证 BM 找到的递推正确。</span></a>
+    <a class="a-link" href="#" onclick="return false"><span class="src loc">本地练习</span><span class="t">特征方程推通项</span><span class="d">推 <code>f(n)=f(n-1)+f(n-2)</code> 与 <code>f(n)=2f(n-1)+3</code> 的通项，与矩阵对拍。</span></a>
+  </div>
+  <div class="note"><b>节奏建议：</b>递推 3 题 → 卡特兰 2 题 → 区间 DP 2 题 → 矩阵 1 题 → 本地 3 题。每题写 100 字题解：<b>递推式是什么 → 为什么选这个实现 → 为什么不选其它</b>。</div>
+</section>
+
+<!-- ═══ 52 总结 ═══ -->
+<section class="slide" data-title="总结">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>08 · SUMMARY</div><h2>带走这 <em>五句话</em></h2></div>
+    <div class="hint"><b>本页回答：</b>如果只能记住一页，<br>就记这一页。</div>
+  </div>
+  <div class="cols c2a">
+    <div>
+      <div class="card"><div class="step"><div class="idx">1</div><div><b>递归与递推是同一个递推关系的两种讲法</b>——自顶向下 vs 自底向上。</div></div></div>
+      <div class="card"><div class="step"><div class="idx">2</div><div><b>复杂度阶梯：2ⁿ → n → log n → O(1)</b>。每一层只在上一层不够快时才升。</div></div></div>
+      <div class="card"><div class="step"><div class="idx">3</div><div><b>七类形状定工具</b>：分治 / 线性 / 区间 / 树形 / 状态 / 矩阵 / 嵌套。</div></div></div>
+      <div class="card"><div class="step"><div class="idx">4</div><div><b>同题多解是一致性检查的金矿</b>——N 种实现必须一致。</div></div></div>
+      <div class="card"><div class="step"><div class="idx">5</div><div><b>朴素与优化必须对拍</b>。cross_all() + stress() + edge_cases()，三关全过才算可信。</div></div></div>
+    </div>
+    <div>
+      <div class="card">
+        <svg viewBox="0 0 350 262" preserveAspectRatio="xMidYMid meet">
+          <circle cx="175" cy="130" r="115" fill="#E2612F" opacity=".12" class="pulse"/>
+          <circle cx="175" cy="130" r="52" fill="#2E2118"/>
+          <text x="175" y="122" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="13" font-weight="700">递推关系</text>
+          <text x="175" y="141" text-anchor="middle" fill="#FFB169" font-family="monospace" font-size="9.5">复杂度形态</text>
+          <g font-family="monospace" font-size="10" fill="#7A4A22">
+            <rect x="108" y="10" width="134" height="30" rx="11" fill="#FFF3E2" stroke="#F4DCAC"/><text x="175" y="30" text-anchor="middle">线性 → 矩阵</text>
+            <rect x="242" y="58" width="100" height="30" rx="11" fill="#E9F7F2" stroke="#BEE6D8"/><text x="292" y="78" text-anchor="middle">分治 → 主定理</text>
+            <rect x="252" y="170" width="92" height="30" rx="11" fill="#FDF0F4" stroke="#EFCBD8"/><text x="298" y="190" text-anchor="middle">树形 → 后序</text>
+            <rect x="100" y="216" width="150" height="30" rx="11" fill="#FFF7E6" stroke="#F4DCAC"/><text x="175" y="236" text-anchor="middle">状态 → 记忆化</text>
+            <rect x="4" y="170" width="116" height="30" rx="11" fill="#FDF0F4" stroke="#EFCBD8"/><text x="62" y="190" text-anchor="middle">区间 → DP</text>
+            <rect x="8" y="58" width="116" height="30" rx="11" fill="#FFF7E6" stroke="#F4DCAC"/><text x="66" y="78" text-anchor="middle">线性 → 通项</text>
+          </g>
+          <g stroke="#E2612F" stroke-width="2.5" class="dash" fill="none">
+            <path d="M175 78 L175 42"/><path d="M224 110 L244 82"/><path d="M224 154 L252 184"/>
+            <path d="M175 182 L175 216"/><path d="M126 154 L118 184"/><path d="M126 110 L122 82"/>
+          </g>
+        </svg>
+      </div>
+      <div class="note good"><b>升华：</b>递归与递推最值得学的不是模板，而是"<b>把递推关系翻译成复杂度形态</b>"的判断力——<strong>规模、形状、精度</strong>，三个词定一切。这一条判断力，比任何单个模板都值钱。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 53 结语 ═══ -->
+<section class="slide cover" data-title="结语 Q&A">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:15px">
+      <div class="badge">THANKS · Q&A</div>
+      <h1>谢谢！<br><em class="t">开始提问</em></h1>
+      <p class="sub">课后三步：<br>
+        ① 10 分钟默写<b>七类形状与对应工具</b>（分治 / 线性 / 区间 / 树形 / 状态 / 矩阵 / 嵌套）<br>
+        ② 手推 <code>f(n) = f(n-1) + f(n-2)</code> 的<b>五种实现</b>，跑 <code>cross_fib()</code> 验证一致<br>
+        ③ 用 <b>BM</b> 从随机数列找递推，验证 <code>nth_term()</code> 与暴力一致</p>
+      <div class="meta"><span>规模</span><span>形状</span><span>精度</span></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 460 300" preserveAspectRatio="xMidYMid meet">
+        <circle cx="230" cy="150" r="145" fill="#E2612F" opacity=".16" class="pulse"/>
+        <g stroke="#E2612F" stroke-width="3" fill="none">
+          <path d="M230 236 L158 158"/><path d="M230 236 L302 158"/><path d="M230 236 L230 118"/>
+        </g>
+        <path d="M302 158 L230 236" stroke="#A33A64" stroke-width="3" stroke-dasharray="7 7" fill="none"/>
+        <g class="float">
+          <g><circle cx="230" cy="236" r="32" fill="#E2612F" stroke="#B9471B" stroke-width="3"/><text x="230" y="244" font-size="12" text-anchor="middle" fill="#fff" font-family="serif">递推</text></g>
+          <g><circle cx="158" cy="158" r="26" fill="#E9F7F2" stroke="#0F7B6C" stroke-width="3"/><text x="158" y="165" font-size="11" text-anchor="middle" fill="#0B6356" font-family="monospace">加速</text></g>
+          <g><circle cx="302" cy="158" r="26" fill="#FDF0F4" stroke="#A33A64" stroke-width="3"/><text x="302" y="165" font-size="11" text-anchor="middle" fill="#8A2A4E" font-family="monospace">通项</text></g>
+          <g><circle cx="230" cy="118" r="26" fill="#FFF7E6" stroke="#C9830F" stroke-width="3"/><text x="230" y="125" font-size="11" text-anchor="middle" fill="#C9830F" font-family="monospace">递归</text></g>
+        </g>
+      </svg>
+      <div class="note"><b>快捷键：</b><code>O</code> 目录 · <code>←/→</code> 翻页 · <code>⛶</code> 全屏</div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<div class="brand">RECURSION · RECURRENCE · 105MIN</div>
+<div class="hud">
+  <button id="tocBtn" title="目录">☰</button>
+  <button id="prevBtn" title="上一页">←</button>
+  <div class="pgn"><span id="cur">1</span> / <span id="tot">53</span></div>
+  <button id="nextBtn" title="下一页">→</button>
+  <button id="fullBtn" title="全屏">⛶</button>
+</div>
+
+<div class="toc" id="toc"><h4>目录 · 53 页</h4><div class="grid" id="tocGrid"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script>
+const CODE = {
+
+rec_to_iter: `
+# ============================================================
+# 递归 → 迭代：栈溢出的解法
+#   三种手法：尾递归 / 显式栈 / 自底向上
+# ============================================================
+
+
+# ---------- ① 尾递归 → 循环 ----------
+def fact_rec(n):
+    """朴素递归：O(n) 栈深"""
+    return 1 if n <= 1 else n * fact_rec(n - 1)
+
+
+def fact_tail(n, acc=1):
+    """尾递归：Python 不优化，仍 O(n) 栈深"""
+    return acc if n <= 1 else fact_tail(n - 1, acc * n)
+
+
+def fact_iter(n):
+    """尾递归 → 循环：O(1) 栈深"""
+    acc = 1
+    while n > 1:
+        acc *= n; n -= 1
+    return acc
+
+
+# ---------- ② 非尾递归 → 显式栈 ----------
+def fib_rec(n):
+    """朴素递归：O(2^n)"""
+    return n if n <= 1 else fib_rec(n - 1) + fib_rec(n - 2)
+
+
+def fib_stack(n):
+    """显式栈：O(n) 时间、O(n) 空间
+       栈里存 (阶段, 参数)，阶段 0 = 进入、1 = 返回"""
+    st = [(0, n)]; memo = {}
+    while st:
+        phase, k = st.pop()
+        if k <= 1:
+            memo[k] = k; continue
+        if phase == 0:
+            if k in memo: continue
+            st.append((1, k))
+            st.append((0, k - 1))
+            st.append((0, k - 2))
+        else:
+            memo[k] = memo[k - 1] + memo[k - 2]
+    return memo[n]
+
+
+# ---------- ③ 树遍历：递归 → 显式栈 ----------
+class Node:
+    def __init__(self, val, l=None, r=None):
+        self.val = val; self.l = l; self.r = r
+
+
+def inorder_rec(u, out):
+    """递归中序：栈深 O(高度)"""
+    if u is None: return
+    inorder_rec(u.l, out); out.append(u.val); inorder_rec(u.r, out)
+
+
+def inorder_iter(u, out):
+    """显式栈中序：O(1) 栈深"""
+    st = []
+    while u or st:
+        while u:
+            st.append(u); u = u.l
+        u = st.pop(); out.append(u.val); u = u.r
+
+
+# ---------- ④ 通用：递归 → 记忆化 → 递推 ----------
+from functools import lru_cache
+
+
+@lru_cache(maxsize=None)
+def fib_memo(n):
+    """记忆化：O(n) 时间、O(n) 空间"""
+    return n if n <= 1 else fib_memo(n - 1) + fib_memo(n - 2)
+
+
+def fib_dp(n):
+    """递推（滚动数组）：O(n) 时间、O(1) 空间"""
+    if n <= 1: return n
+    a, b = 0, 1
+    for _ in range(2, n + 1):
+        a, b = b, a + b
+    return b
+`,
+
+memo: `
+# ============================================================
+# 记忆化搜索：递归 + 缓存 = 自顶向下 DP
+#   适用：状态少、转移清晰、递归式直接
+#   三种写法：dict / lru_cache / 二维数组
+# ============================================================
+
+from functools import lru_cache
+
+
+# ---------- ① dict 记忆化（最通用） ----------
+def fib_dict(n, memo=None):
+    """dict 记忆化：O(n) 时间、O(n) 空间"""
+    if memo is None: memo = {}
+    if n in memo: return memo[n]
+    if n <= 1: return n
+    memo[n] = fib_dict(n - 1, memo) + fib_dict(n - 2, memo)
+    return memo[n]
+
+
+# ---------- ② lru_cache（Pythonic） ----------
+@lru_cache(maxsize=None)
+def fib_lru(n):
+    """lru_cache 记忆化：O(n) 时间、O(n) 空间
+       注意：参数必须可哈希；返回值不能改"""
+    return n if n <= 1 else fib_lru(n - 1) + fib_lru(n - 2)
+
+
+# ---------- ③ 二维记忆化（区间 DP） ----------
+def longest_palindrome(s: str) -> int:
+    """最长回文子串长度：区间 DP
+       dp[l][r] = s[l..r] 是否回文
+       枚举顺序：r 递增、l 递减（保证 l+1, r-1 已算）"""
+    n = len(s)
+    dp = [[False] * n for _ in range(n)]
+    best = 0
+    for r in range(n):
+        for l in range(r, -1, -1):
+            if s[l] != s[r]:
+                dp[l][r] = False
+            elif r - l <= 2:
+                dp[l][r] = True
+            else:
+                dp[l][r] = dp[l + 1][r - 1]
+            if dp[l][r]:
+                best = max(best, r - l + 1)
+    return best
+
+
+# ---------- ④ 记忆化搜索 → 递推（机械转化） ----------
+def lcs_memo(a: str, b: str) -> int:
+    """最长公共子序列：记忆化搜索"""
+    n, m = len(a), len(b)
+
+    @lru_cache(maxsize=None)
+    def dfs(i, j):
+        if i == n or j == m: return 0
+        if a[i] == b[j]:
+            return 1 + dfs(i + 1, j + 1)
+        return max(dfs(i + 1, j), dfs(i, j + 1))
+
+    return dfs(0, 0)
+
+
+def lcs_dp(a: str, b: str) -> int:
+    """LCS 递推：dp[i][j] = a[:i] 与 b[:j] 的 LCS"""
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[n][m]
+
+
+# ---------- ⑤ 记忆化 → 滚动数组（空间优化） ----------
+def lcs_rolling(a: str, b: str) -> int:
+    """LCS 空间优化：O(min(n, m)) 空间"""
+    if len(a) < len(b): a, b = b, a
+    n, m = len(a), len(b)
+    prev = [0] * (m + 1)
+    cur = [0] * (m + 1)
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                cur[j] = prev[j - 1] + 1
+            else:
+                cur[j] = max(prev[j], cur[j - 1])
+        prev, cur = cur, [0] * (m + 1)
+    return prev[m]
+`,
+
+recurrence: `
+# ============================================================
+# 线性递推 + 矩阵快速幂
+#   f(n) = c1·f(n-1) + c2·f(n-2) + ... + ck·f(n-k)
+#   转矩阵 [f(n), f(n-1), ..., f(n-k+1)]^T = M · [...]
+#   M^n 用快速幂，O(k³ log n)
+# ============================================================
+
+
+def mat_mul(A, B, mod):
+    """矩阵乘法：(a×b) × (b×c) -> (a×c)
+       顺序 ikj（缓存友好）"""
+    a, b, c = len(A), len(B), len(B[0])
+    C = [[0] * c for _ in range(a)]
+    for i in range(a):
+        for k in range(b):
+            if A[i][k] == 0: continue
+            for j in range(c):
+                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % mod
+    return C
+
+
+def mat_pow(M, n, mod):
+    """矩阵快速幂：O(k³ log n)"""
+    k = len(M)
+    R = [[1 if i == j else 0 for j in range(k)] for i in range(k)]
+    while n > 0:
+        if n & 1: R = mat_mul(R, M, mod)
+        M = mat_mul(M, M, mod)
+        n >>= 1
+    return R
+
+
+# ---------- ① 斐波那契：2×2 矩阵 ----------
+def fib_matrix(n, mod=10 ** 9 + 7):
+    """[F(n), F(n-1)]^T = [[1,1],[1,0]]^(n-1) · [F(1), F(0)]^T
+       F(1)=1, F(0)=0  =>  F(n) = R[0][0]·1 + R[0][1]·0 = R[0][0]"""
+    if n <= 1: return n
+    M = [[1, 1], [1, 0]]
+    R = mat_pow(M, n - 1, mod)
+    return R[0][0]
+
+
+# ---------- ② k 阶线性递推：k×k 矩阵 ----------
+def linear_recurrence(n, coef, init, mod=10 ** 9 + 7):
+    """f(n) = Σ coef[i]·f(n-1-i)，i = 0..k-1
+       coef: [c1, c2, ..., ck]
+       init: [f(0), f(1), ..., f(k-1)]
+       返回 f(n)，O(k³ log n)"""
+    k = len(coef)
+    if n < k: return init[n] % mod
+    # M = [[c1, c2, ..., ck],
+    #      [1,  0,  ...,  0],
+    #      [0,  1,  ...,  0], ...]
+    M = [[0] * k for _ in range(k)]
+    for j in range(k): M[0][j] = coef[j] % mod
+    for i in range(1, k): M[i][i - 1] = 1
+    R = mat_pow(M, n - k + 1, mod)
+    # R · [f(k-1), f(k-2), ..., f(0)]^T -> f(n)
+    res = 0
+    for j in range(k):
+        res = (res + R[0][j] * init[k - 1 - j]) % mod
+    return res
+
+
+# ---------- ③ 应用：台阶问题（每次走 1/2/3 步） ----------
+def stairs(n, mod=10 ** 9 + 7):
+    """f(n) = f(n-1) + f(n-2) + f(n-3)
+       init: f(0)=1, f(1)=1, f(2)=2"""
+    return linear_recurrence(n, [1, 1, 1], [1, 1, 2], mod)
+
+
+# ---------- ④ 应用：多变量矩阵递推 ----------
+def matrix_recurrence_two(n, mod=10 ** 9 + 7):
+    """f(n) = f(n-1) + 2·g(n-1)
+       g(n) = f(n-1) + g(n-1)
+       [f(n), g(n)]^T = [[1,2],[1,1]]^n · [f(0), g(0)]^T"""
+    if n == 0: return (1, 0)
+    M = [[1, 2], [1, 1]]
+    R = mat_pow(M, n, mod)
+    f = (R[0][0] * 1 + R[0][1] * 0) % mod
+    g = (R[1][0] * 1 + R[1][1] * 0) % mod
+    return (f, g)
+`,
+
+bm: `
+# ============================================================
+# Berlekamp-Massey：从数列找最短线性递推
+#   给定前 2k 项，找出 k 阶递推
+#   配合矩阵快速幂求第 n 项，O(k² + k³ log n)
+# ============================================================
+
+
+def berlekamp_massey(s, mod=10 ** 9 + 7):
+    """返回最短线性递推系数 [c1, c2, ..., ck]
+       满足 s[i] = Σ c[j]·s[i-j-1]，i >= k
+       时间 O(n²)"""
+    n = len(s)
+    C = [1]        # 当前递推（含常数项）
+    B = [1]        # 上一次失败时的递推
+    L = 0          # 当前递推长度
+    m = 1          # 上次修正位置
+    b = 1          # 上次修正系数
+    for i in range(n):
+        # 计算当前残差 d
+        d = s[i] % mod
+        for j in range(1, L + 1):
+            d = (d + C[j] * s[i - j]) % mod
+        if d == 0:
+            m += 1
+            continue
+        T = C[:]
+        coef = d * pow(b, mod - 2, mod) % mod
+        # C = C - coef · x^m · B
+        while len(C) < len(B) + m:
+            C.append(0)
+        for j in range(len(B)):
+            C[j + m] = (C[j + m] - coef * B[j]) % mod
+        if 2 * L <= i:
+            L = i + 1 - L
+            B = T
+            b = d
+            m = 1
+        else:
+            m += 1
+    # 去掉前导 1，返回 [c1, ..., ck]
+    return [(-c) % mod for c in C[1:]]
+
+
+def nth_term(s, n, mod=10 ** 9 + 7):
+    """已知前若干项 s，求第 n 项（0-indexed）
+       1) BM 找递推
+       2) 矩阵快速幂求第 n 项"""
+    if n < len(s): return s[n] % mod
+    coef = berlekamp_massey(s, mod)
+    k = len(coef)
+    if k == 0: return 0
+    init = s[:k]
+    return linear_recurrence(n, coef, init, mod)
+
+
+# ---------- 验证 ----------
+if __name__ == '__main__':
+    MOD = 10 ** 9 + 7
+
+    # 斐波那契：BM 应找到 [1, 1]
+    fib = [0, 1]
+    for _ in range(2, 20):
+        fib.append((fib[-1] + fib[-2]) % MOD)
+    assert berlekamp_massey(fib, MOD) == [1, 1]
+    assert nth_term(fib, 100, MOD) == linear_recurrence(100, [1, 1], [0, 1], MOD)
+
+    # 三阶递推 f(n) = f(n-1) + f(n-2) + f(n-3)
+    s = [1, 1, 2]
+    for _ in range(3, 20):
+        s.append(sum(s[-3:]) % MOD)
+    assert berlekamp_massey(s, MOD) == [1, 1, 1]
+    assert nth_term(s, 50, MOD) == linear_recurrence(50, [1, 1, 1], [1, 1, 2], MOD)
+
+    print("BM + matrix OK")
+`,
+
+classic: `
+# ============================================================
+# 经典递推数列速查
+#   卡特兰 / 斯特林 / 贝尔 / 分拆 / 斐波那契 / Lucas
+# ============================================================
+
+
+MOD = 10 ** 9 + 7
+
+
+def catalan(n, mod=MOD):
+    """卡特兰数：C(n) = Σ C(i)·C(n-1-i)，O(n²)"""
+    C = [0] * (n + 1)
+    C[0] = 1
+    for i in range(1, n + 1):
+        for j in range(i):
+            C[i] = (C[i] + C[j] * C[i - 1 - j]) % mod
+    return C[n]
+
+
+def catalan_fast(n, mod=MOD):
+    """卡特兰数 O(n)：C(n) = C(2n, n) / (n+1)"""
+    def comb_mod(n, k, mod):
+        if k < 0 or k > n: return 0
+        num = 1; den = 1
+        for i in range(k):
+            num = num * (n - i) % mod
+            den = den * (i + 1) % mod
+        return num * pow(den, mod - 2, mod) % mod
+    return comb_mod(2 * n, n, mod) * pow(n + 1, mod - 2, mod) % mod
+
+
+def stirling2(n, mod=MOD):
+    """第二类斯特林数 S(n, k)：n 个元素分成 k 个非空子集
+       递推：S(n, k) = k·S(n-1, k) + S(n-1, k-1)
+       返回 S[0..n][0..n]"""
+    S = [[0] * (n + 1) for _ in range(n + 1)]
+    S[0][0] = 1
+    for i in range(1, n + 1):
+        for k in range(1, i + 1):
+            S[i][k] = (k * S[i - 1][k] + S[i - 1][k - 1]) % mod
+    return S
+
+
+def bell(n, mod=MOD):
+    """贝尔数 B(n)：n 个元素的所有划分
+       递推：B(n+1) = Σ C(n, k)·B(k)
+       O(n²)"""
+    B = [0] * (n + 1)
+    B[0] = 1
+    C = [[0] * (n + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        C[i][0] = C[i][i] = 1
+        for j in range(1, i):
+            C[i][j] = (C[i - 1][j - 1] + C[i - 1][j]) % mod
+    for i in range(1, n + 1):
+        for k in range(i):
+            B[i] = (B[i] + C[i - 1][k] * B[k]) % mod
+    return B[n]
+
+
+def partition_pentagonal(n, mod=MOD):
+    """整数分拆数 p(n)：五边形数定理
+       p(n) = Σ (-1)^(k-1)·[p(n-g1) + p(n-g2)]
+       g1 = k(3k-1)/2, g2 = k(3k+1)/2
+       O(n√n)"""
+    p = [0] * (n + 1)
+    p[0] = 1
+    for i in range(1, n + 1):
+        s = 0; k = 1
+        while True:
+            g1 = k * (3 * k - 1) // 2
+            g2 = k * (3 * k + 1) // 2
+            if g1 > i and g2 > i: break
+            sign = -1 if k % 2 == 0 else 1
+            if g1 <= i: s += sign * p[i - g1]
+            if g2 <= i: s += sign * p[i - g2]
+            k += 1
+        p[i] = s % mod
+    return p[n]
+
+
+def fibonacci(n, mod=MOD):
+    """斐波那契 O(log n)：矩阵快速幂"""
+    return linear_recurrence(n, [1, 1], [0, 1], mod)
+
+
+def lucas_seq(n, P, Q, a0, a1, mod=MOD):
+    """Lucas 序列 L(n) = P·L(n-1) - Q·L(n-2)
+       O(log n) 用矩阵快速幂"""
+    return linear_recurrence(n, [P % mod, (-Q) % mod],
+                             [a0 % mod, a1 % mod], mod)
+`,
+
+brute: `
+# ============================================================
+# 暴力基准：递归 / 递推的正确性标尺
+#   朴素递归（指数）→ 与优化版本对拍
+# ============================================================
+
+
+def fib_brute(n):
+    """朴素递归：O(2^n)，仅作基准"""
+    return n if n <= 1 else fib_brute(n - 1) + fib_brute(n - 2)
+
+
+def catalan_brute(n):
+    """卡特兰：枚举所有合法括号序列
+       C(n) = 合法括号序列个数"""
+    count = 0
+
+    def dfs(pos, bal):
+        nonlocal count
+        if pos == 2 * n:
+            if bal == 0: count += 1
+            return
+        if bal < 0 or bal > 2 * n - pos: return
+        dfs(pos + 1, bal + 1)   # '('
+        dfs(pos + 1, bal - 1)   # ')'
+
+    dfs(0, 0)
+    return count
+
+
+def lcs_brute(a: str, b: str) -> int:
+    """LCS 暴力：枚举 a 的所有子序列，O(2^n·m)"""
+    n = len(a)
+    best = 0
+    for mask in range(1 << n):
+        sub = ''
+        for i in range(n):
+            if mask >> i & 1:
+                sub += a[i]
+        j = 0
+        for ch in b:
+            if j < len(sub) and ch == sub[j]:
+                j += 1
+        if j == len(sub):
+            best = max(best, len(sub))
+    return best
+
+
+def path_count_brute(n, m):
+    """网格路径计数（只能向右/向下）：DFS 枚举
+       复杂度 O(C(n+m-2, n-1))"""
+    count = 0
+
+    def dfs(i, j):
+        nonlocal count
+        if i == n - 1 and j == m - 1:
+            count += 1; return
+        if i + 1 < n: dfs(i + 1, j)
+        if j + 1 < m: dfs(i, j + 1)
+
+    dfs(0, 0)
+    return count
+
+
+def path_count_dp(n, m):
+    """网格路径计数递推：dp[i][j] = dp[i-1][j] + dp[i][j-1]"""
+    dp = [[0] * m for _ in range(n)]
+    dp[0][0] = 1
+    for i in range(n):
+        for j in range(m):
+            if i > 0: dp[i][j] += dp[i - 1][j]
+            if j > 0: dp[i][j] += dp[i][j - 1]
+    return dp[n - 1][m - 1]
+`,
+
+cross: `
+# ============================================================
+# 跨实现对拍：递归 vs 记忆化 vs 递推 vs 矩阵 vs 通项
+#   同一递推关系的 N 种实现，答案必须一致
+# ============================================================
+
+
+def cross_fib(max_n=30, mod=10 ** 9 + 7):
+    """对拍 A：斐波那契 5 种实现
+       朴素递归 / 记忆化 / 递推 / 矩阵 / 通项（矩阵版）"""
+    for n in range(0, max_n + 1):
+        a = fib_brute(n) % mod
+        b = fib_lru(n) % mod
+        c = fib_dp(n) % mod
+        d = fib_matrix(n, mod)
+        e = linear_recurrence(n, [1, 1], [0, 1], mod)
+        assert a == b == c == d == e, (n, a, b, c, d, e)
+    print(f"cross_fib: 0..{max_n} all consistent")
+
+
+def cross_catalan(max_n=12, mod=10 ** 9 + 7):
+    """对拍 B：卡特兰 3 种实现
+       递推 / O(n) 组合数 / 括号枚举"""
+    for n in range(0, max_n + 1):
+        a = catalan(n, mod)
+        b = catalan_fast(n, mod)
+        c = catalan_brute(n) % mod
+        assert a == b == c, (n, a, b, c)
+    print(f"cross_catalan: 0..{max_n} all consistent")
+
+
+def cross_lcs(trials=50, seed=4):
+    """对拍 C：LCS 4 种实现
+       记忆化 / 递推 / 滚动数组 / 暴力枚举"""
+    import random
+    rnd = random.Random(seed)
+    for _ in range(trials):
+        n = rnd.randint(1, 6); m = rnd.randint(1, 6)
+        a = ''.join(rnd.choice('abc') for _ in range(n))
+        b = ''.join(rnd.choice('abc') for _ in range(m))
+        x = lcs_memo(a, b)
+        y = lcs_dp(a, b)
+        z = lcs_rolling(a, b)
+        w = lcs_brute(a, b)
+        assert x == y == z == w, (a, b, x, y, z, w)
+    print(f"cross_lcs: {trials} trials ok")
+
+
+def cross_path(max_n=6):
+    """对拍 D：网格路径计数 3 种实现
+       DFS / 递推 / 组合数"""
+    from math import comb
+    for n in range(1, max_n + 1):
+        for m in range(1, max_n + 1):
+            a = path_count_brute(n, m)
+            b = path_count_dp(n, m)
+            c = comb(n + m - 2, n - 1)
+            assert a == b == c, (n, m, a, b, c)
+    print(f"cross_path: 1..{max_n} all consistent")
+
+
+def cross_all():
+    cross_fib()
+    cross_catalan()
+    cross_lcs()
+    cross_path()
+    print("all cross checks passed")
+`,
+
+verify: `
+# ============================================================
+# 对拍主入口 + 边界用例
+#   1) cross_all()   跨实现对拍（递归 vs 递推 vs 矩阵）
+#   2) stress()      随机小数据对拍
+#   3) edge_cases()  边界用例
+#   三关全过，实现与加速才算"可信"
+# ============================================================
+
+
+def stress(trials=100, seed=1):
+    """随机小数据对拍：矩阵 vs 暴力递推"""
+    import random
+    rnd = random.Random(seed)
+    for _ in range(trials):
+        # 随机线性递推系数
+        k = rnd.randint(1, 4)
+        coef = [rnd.randint(-3, 3) for _ in range(k)]
+        init = [rnd.randint(-10, 10) for _ in range(k)]
+        n = rnd.randint(0, 20)
+        mod = 10 ** 9 + 7
+
+        # 暴力递推
+        seq = init[:]
+        for i in range(k, n + 1):
+            v = 0
+            for j in range(k):
+                v += coef[j] * seq[i - 1 - j]
+            seq.append(v % mod)
+        brute = seq[n] % mod
+
+        # 矩阵快速幂
+        fast = linear_recurrence(n, coef, init, mod)
+        assert fast == brute, (k, coef, init, n, fast, brute)
+    print(f"stress: {trials} trials ok")
+
+
+def edge_cases():
+    """边界用例：n = 0、k = 1、负系数、单元素、递归深度"""
+    mod = 10 ** 9 + 7
+
+    # n = 0
+    assert linear_recurrence(0, [1, 1], [0, 1], mod) == 0
+    assert fib_matrix(0, mod) == 0
+
+    # k = 1
+    assert linear_recurrence(5, [2], [1], mod) == 2 ** 5 % mod
+
+    # 负系数：f(n) = -f(n-1), f(0) = 1 -> f(n) = (-1)^n
+    for n in range(6):
+        assert linear_recurrence(n, [-1], [1], mod) == pow(-1, n, mod)
+
+    # 卡特兰边界
+    assert catalan(0) == 1
+    assert catalan(1) == 1
+    assert catalan(5) == 42
+
+    # 分拆边界
+    assert partition_pentagonal(0) == 1
+    assert partition_pentagonal(5) == 7
+
+    # 递归深度（栈）
+    import sys
+    sys.setrecursionlimit(10000)
+    assert fib_lru(100) == linear_recurrence(100, [1, 1], [0, 1], mod)
+
+    # 矩阵单位元
+    I = mat_pow([[1, 1], [1, 0]], 0, mod)
+    assert I == [[1, 0], [0, 1]]
+
+    print("edge_cases: all ok")
+
+
+if __name__ == '__main__':
+    cross_all()
+    stress()
+    edge_cases()
+    print("ALL PASSED")
+`
+};
+
+function applyCode(){
+  document.querySelectorAll('code[data-src]').forEach(el => {
+    const raw = CODE[el.dataset.src];
+    if (typeof raw === 'string') {
+      el.textContent = raw.replace(/^\n+/, '').replace(/\s+$/, '');
+    }
+  });
+  if (window.Prism && Prism.highlightAll) { Prism.highlightAll(); }
+}
+
+const deck = document.getElementById('deck');
+function fit(){
+  const s = Math.min(window.innerWidth / 1320, window.innerHeight / 780);
+  deck.style.transform = 'scale(' + s + ')';
+}
+function fitCode(){
+  document.querySelectorAll('pre.code').forEach(pre => {
+    pre.style.fontSize = '';
+    let fs = 12.2, guard = 0;
+    while (pre.scrollHeight > pre.clientHeight + 2 && fs > 10.2 && guard < 40) {
+      fs -= 0.15;
+      pre.style.fontSize = fs.toFixed(2) + 'px';
+      guard++;
+    }
+  });
+}
+function relayout(){ fit(); requestAnimationFrame(fitCode); }
+window.addEventListener('resize', relayout);
+window.addEventListener('load', relayout);
+
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let idx = 0;
+document.getElementById('tot').textContent = total;
+
+function show(n){
+  idx = Math.max(0, Math.min(total - 1, n));
+  slides.forEach((s, i) => s.classList.toggle('on', i === idx));
+  document.getElementById('cur').textContent = idx + 1;
+  document.getElementById('prog').style.width = ((idx + 1) / total * 100) + '%';
+  if (location.hash !== '#' + (idx + 1)) history.replaceState(null, '', '#' + (idx + 1));
+  requestAnimationFrame(fitCode);
+}
+document.getElementById('nextBtn').onclick = () => show(idx + 1);
+document.getElementById('prevBtn').onclick = () => show(idx - 1);
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(idx + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(total - 1);
+  else if (e.key.toLowerCase() === 'o') document.getElementById('toc').classList.toggle('on');
+  else if (e.key === 'Escape') document.getElementById('toc').classList.remove('on');
+});
+document.getElementById('fullBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+};
+
+const tocGrid = document.getElementById('tocGrid');
+slides.forEach((s, i) => {
+  const a = document.createElement('a');
+  a.href = '#' + (i + 1);
+  a.innerHTML = '<b>' + String(i + 1).padStart(2, '0') + '</b>' + (s.dataset.title || '');
+  a.onclick = e => { e.preventDefault(); show(i); document.getElementById('toc').classList.remove('on'); };
+  tocGrid.appendChild(a);
+});
+document.getElementById('tocBtn').onclick = () => document.getElementById('toc').classList.toggle('on');
+document.getElementById('toc').onclick = e => { if (e.target.id === 'toc') e.classList.remove('on'); };
+
+applyCode();
+const h = parseInt(location.hash.replace('#', ''), 10);
+show(isNaN(h) ? 0 : h - 1);
+relayout();
+</script>
+</body>
+</html>

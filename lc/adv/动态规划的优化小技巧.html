@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态规划的优化 · 网页版 PPT</title>
+
+<style>
+:root{
+  --paper:#F4F0E6; --ink:#191A1C; --ink-2:#4A4B4E; --line:#D8D2C2;
+  --red:#D6462F; --teal:#0F6B5F; --gold:#C8912B; --dark:#1D2024;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --mono:"JetBrains Mono","SF Mono",Consolas,"Noto Sans Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#141513}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+.app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(1200px 700px at 20% 0%, #20221E 0%, #141513 70%);
+}
+.stage{
+  width:1280px;height:720px;position:relative;flex:none;
+  transform:scale(var(--s,1));transform-origin:center center;
+  background:var(--paper);border-radius:6px;overflow:hidden;
+  box-shadow:0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+}
+.stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:
+    linear-gradient(to right, rgba(25,26,28,.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25,26,28,.055) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;padding:54px 72px 62px 88px;display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;transform:translateY(14px);
+  transition:opacity .34s ease, transform .34s ease, visibility .34s}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide > *{position:relative;z-index:1}
+
+.rail{position:absolute;left:28px;top:54px;bottom:62px;width:2px;
+  background:linear-gradient(180deg,var(--red),rgba(214,70,47,.08));z-index:1}
+.rail-label{position:absolute;left:38px;top:54px;writing-mode:vertical-rl;
+  font:700 11px/1 var(--mono);letter-spacing:.28em;color:var(--ink-2);text-transform:uppercase;z-index:1}
+.ghost{position:absolute;right:52px;bottom:34px;font:700 150px/1 var(--mono);
+  color:rgba(25,26,28,.055);z-index:0;letter-spacing:-.04em}
+
+.kicker{font:700 12px/1 var(--mono);letter-spacing:.24em;color:var(--red);text-transform:uppercase}
+.kicker .sep{color:var(--line);margin:0 10px}
+.kicker .ch{color:var(--ink-2)}
+h1.title{font-family:var(--serif);font-weight:900;font-size:56px;line-height:1.12;letter-spacing:.01em;margin-top:16px}
+h2.title{font-family:var(--serif);font-weight:700;font-size:42px;line-height:1.16;margin-top:12px}
+.sub{font-size:19px;line-height:1.7;color:var(--ink-2);margin-top:14px;max-width:900px}
+.rule{height:2px;background:var(--ink);width:100%;margin:20px 0 24px;flex:none}
+.rule.thin{height:1px;background:var(--line)}
+
+.pageno{position:absolute;right:52px;bottom:26px;font:700 12px var(--mono);color:var(--ink-2);letter-spacing:.14em}
+.pageno b{color:var(--red)}
+
+/* ---------- layout ---------- */
+.body{flex:1;min-height:0}
+.cols{display:grid;gap:22px;height:100%}
+.cols.c2{grid-template-columns:1fr 1fr}
+.cols.c3{grid-template-columns:repeat(3,1fr)}
+.cols.c23{grid-template-columns:1.05fr .95fr}
+.cols.c32{grid-template-columns:.95fr 1.05fr}
+.stack{display:flex;flex-direction:column;gap:18px}
+
+.card{background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card.accent{border-left:3px solid var(--red)}
+.card.teal{border-left:3px solid var(--teal)}
+.card.gold{border-left:3px solid var(--gold)}
+.card h3{font-family:var(--serif);font-size:22px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.card h3 .num{font:700 12px var(--mono);color:#fff;background:var(--red);width:24px;height:24px;
+  border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
+.card.teal h3 .num{background:var(--teal)} .card.gold h3 .num{background:var(--gold)}
+.card p{font-size:16.5px;line-height:1.75;color:var(--ink-2)}
+.card p strong{color:var(--ink);font-weight:600}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:5px 12px;border-radius:999px;font:600 12px/1.4 var(--mono);letter-spacing:.04em;
+  background:rgba(214,70,47,.10);color:var(--red)}
+.chip.t{background:rgba(15,107,95,.10);color:var(--teal)}
+.chip.g{background:rgba(200,145,43,.13);color:#9A6E15}
+.chip.n{background:rgba(25,26,28,.06);color:var(--ink-2)}
+
+ul.list{list-style:none;display:flex;flex-direction:column;gap:9px;margin-top:4px}
+ul.list li{font-size:16.5px;line-height:1.62;color:var(--ink-2);padding-left:20px;position:relative}
+ul.list li::before{content:"";position:absolute;left:2px;top:10px;width:7px;height:7px;
+  border-radius:2px;background:var(--red);transform:rotate(45deg)}
+ul.list li b{color:var(--ink);font-weight:600}
+ul.list.t li::before{background:var(--teal)}
+ul.list.g li::before{background:var(--gold)}
+
+/* ---------- code ---------- */
+.code{background:var(--dark);color:#E7E3D8;border-radius:12px;padding:17px 20px;
+  font:500 15px/1.72 var(--mono);overflow:hidden;white-space:pre;box-shadow:0 8px 24px rgba(25,26,28,.14)}
+.code .cm{color:#7C8B87}
+.code .kw{color:#F2A65A}
+.code .st{color:#9ED8C6}
+.code .hl{color:#FF9C86}
+.code-label{font:700 11px var(--mono);letter-spacing:.2em;color:var(--ink-2);text-transform:uppercase;margin-bottom:9px}
+
+/* ---------- misc blocks ---------- */
+.eq{font-family:var(--mono);font-size:26px;letter-spacing:.01em;color:var(--ink);
+  background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:12px;padding:18px 24px;text-align:center}
+.eq .big{font-size:40px;font-weight:700;color:var(--red)}
+.eq small{display:block;font-family:var(--sans);font-size:15px;color:var(--ink-2);margin-top:10px;letter-spacing:0}
+
+.drop{display:flex;align-items:baseline;gap:14px;font-family:var(--mono)}
+.drop .from{font-size:22px;color:var(--ink-2);text-decoration:line-through;text-decoration-color:var(--red)}
+.drop .arrow{color:var(--red);font-size:18px}
+.drop .to{font-size:30px;font-weight:700;color:var(--teal)}
+
+.tag{display:inline-flex;align-items:center;gap:7px;font:700 11px var(--mono);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-2)}
+.tag::before{content:"";width:16px;height:2px;background:var(--red)}
+
+.note{font-size:14px;line-height:1.7;color:var(--ink-2);border-left:2px solid var(--gold);
+  padding-left:12px;margin-top:12px}
+.note b{color:#9A6E15}
+
+/* ---------- network svg ---------- */
+.net text{font-family:var(--sans)}
+.net .ct{font:700 21px var(--serif);fill:#191A1C}
+.net .ct2{font:700 16px var(--serif);fill:#191A1C}
+.net .cp{font:500 13px var(--mono);fill:#4A4B4E}
+.net .lnk{stroke:var(--red);stroke-width:2;fill:none;stroke-dasharray:320;stroke-dashoffset:320;
+  opacity:.75}
+.slide.active .net .lnk{animation:draw 1.1s cubic-bezier(.65,0,.35,1) forwards}
+.slide.active .net .lnk:nth-of-type(2){animation-delay:.12s}
+.slide.active .net .lnk:nth-of-type(3){animation-delay:.24s}
+.slide.active .net .lnk:nth-of-type(4){animation-delay:.36s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.net .nd{filter:drop-shadow(0 6px 16px rgba(25,26,28,.10))}
+
+/* ---------- flow ---------- */
+.flow{display:flex;flex-direction:column;gap:11px}
+.frow{display:grid;grid-template-columns:300px 1fr 250px;gap:0;align-items:stretch;
+  border:1px solid var(--line);border-radius:11px;overflow:hidden;background:rgba(255,255,255,.6)}
+.frow .q{padding:13px 18px;font-size:16px;font-weight:600;color:var(--ink);background:rgba(25,26,28,.045);
+  border-right:1px solid var(--line)}
+.frow .a{padding:13px 18px;font-size:15.5px;color:var(--ink-2)}
+.frow .a b{color:var(--red);font-weight:600}
+.frow .c{padding:13px 18px;font:600 12.5px var(--mono);color:var(--teal);
+  border-left:1px dashed var(--line);display:flex;align-items:center}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse}
+th{font:700 11.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--red);
+  text-align:left;padding:9px 12px;border-bottom:2px solid var(--ink)}
+td{padding:11px 12px;font-size:15px;line-height:1.55;color:var(--ink-2);border-bottom:1px solid var(--line);vertical-align:top}
+td b{color:var(--ink);font-weight:600}
+td.mono{font-family:var(--mono);font-size:13.5px;color:var(--teal);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+
+/* ---------- cover ---------- */
+.cover{justify-content:center}
+.cover .mark{width:66px;height:66px;border-radius:16px;background:var(--red);position:relative;margin-bottom:26px}
+.cover .mark::after{content:"";position:absolute;inset:16px;border:3px solid var(--paper);border-radius:4px;
+  border-right-color:transparent;border-bottom-color:transparent}
+.cover .en{font:700 13px var(--mono);letter-spacing:.34em;color:var(--ink-2);text-transform:uppercase}
+.cover h1{font-family:var(--serif);font-weight:900;font-size:92px;line-height:1.04;letter-spacing:.02em;margin:18px 0 0}
+.cover h1 em{font-style:normal;color:var(--red)}
+.cover .lead{font-size:22px;line-height:1.8;color:var(--ink-2);margin-top:24px;max-width:820px}
+.cover .meta{display:flex;gap:34px;margin-top:40px;padding-top:26px;border-top:1px solid var(--line)}
+.cover .meta div{display:flex;flex-direction:column;gap:6px}
+.cover .meta .k{font:700 11px var(--mono);letter-spacing:.2em;color:var(--ink-2);text-transform:uppercase}
+.cover .meta .v{font-family:var(--serif);font-size:30px;font-weight:700;color:var(--ink)}
+.cover .meta .v small{font-family:var(--mono);font-size:13px;color:var(--red);margin-left:4px}
+
+/* ---------- end ---------- */
+.motto{font-family:var(--serif);font-size:33px;line-height:1.72;font-weight:700;color:var(--ink)}
+.motto span{color:var(--red)}
+.motto .t{color:var(--teal)}
+
+/* ---------- ui ---------- */
+.progress{position:absolute;left:0;bottom:0;height:4px;width:100%;background:rgba(25,26,28,.10);z-index:20}
+.progress i{display:block;height:100%;width:0;background:var(--red);transition:width .32s ease}
+.hint{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:30;
+  background:rgba(25,26,28,.9);color:#F4F0E6;padding:9px 20px;border-radius:999px;
+  font:500 13px var(--mono);letter-spacing:.06em;transition:opacity .5s ease}
+.hint.hide{opacity:0;pointer-events:none}
+
+.nav{position:absolute;right:44px;bottom:22px;z-index:25;display:flex;gap:8px}
+.nav button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.7);color:var(--ink);cursor:pointer;font-size:15px;
+  display:flex;align-items:center;justify-content:center;transition:.18s}
+.nav button:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.ov{position:fixed;inset:0;background:rgba(14,15,13,.94);z-index:100;display:none;
+  padding:52px 60px;overflow:auto;backdrop-filter:blur(6px)}
+.ov.on{display:block}
+.ov h4{font:700 12px var(--mono);letter-spacing:.28em;color:var(--red);text-transform:uppercase;margin-bottom:8px}
+.ov .sub2{color:#9B9C93;font-size:14px;margin-bottom:28px;font-family:var(--mono)}
+.ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:16px}
+.ovcard{background:#F4F0E6;border-radius:11px;padding:18px 18px 16px;cursor:pointer;
+  border:2px solid transparent;transition:.2s;position:relative;overflow:hidden}
+.ovcard:hover{transform:translateY(-4px);border-color:var(--red)}
+.ovcard.cur{border-color:var(--red)}
+.ovcard .n{font:700 11px var(--mono);letter-spacing:.18em;color:var(--red)}
+.ovcard .t2{font-family:var(--serif);font-size:18px;font-weight:700;margin-top:9px;line-height:1.35;color:var(--ink)}
+.ovcard .c2{font:600 11px var(--mono);color:var(--ink-2);margin-top:11px;letter-spacing:.12em;text-transform:uppercase}
+.ovcard .bar{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);opacity:.35}
+.ovcard:hover .bar,.ovcard.cur .bar{opacity:1}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001s !important;transition-duration:.12s !important}
+  .net .lnk{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+
+  <!-- 01 COVER -->
+  <section class="slide cover active" data-title="动态规划的优化" data-chapter="封面">
+    <div class="mark"></div>
+    <div class="en">Dynamic Programming · Optimization Atlas</div>
+    <h1>动态规划的<em>优化</em></h1>
+    <div class="lead">从「能不能算」到「算不算得完」——把索引压缩、滚动数组、单调队列、斜率优化、wqs 二分、长链剖分这些零散的小技巧，织成一张可以查、可以用的知识网络。</div>
+    <div class="meta">
+      <div><span class="k">Slides</span><span class="v">17<small>页</small></span></div>
+      <div><span class="k">Categories</span><span class="v">4<small>大类</small></span></div>
+      <div><span class="k">Techniques</span><span class="v">20+<small>技巧</small></span></div>
+      <div><span class="k">Focus</span><span class="v">空间 · 转移 · 决策</span></div>
+    </div>
+    <div class="pageno"><b>01</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">DP OPTIMIZATION</div>
+    <div class="ghost">01</div>
+  </section>
+
+  <!-- 02 NETWORK -->
+  <section class="slide" data-title="知识网络总览" data-chapter="总览">
+    <div class="kicker">Overview <span class="sep">/</span><span class="ch">知识网络</span></div>
+    <h2 class="title">一张图：所有优化都挂在「转移」这棵树上</h2>
+    <div class="body" style="margin-top:6px">
+      <svg class="net" viewBox="0 0 1152 500" style="width:100%;height:100%">
+        <defs>
+          <linearGradient id="gc" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#EDE6D6"/>
+          </linearGradient>
+        </defs>
+        <path class="lnk" d="M513 214 Q 450 170 372 134"/>
+        <path class="lnk" d="M641 214 Q 710 170 786 134"/>
+        <path class="lnk" d="M513 286 Q 450 330 372 366"/>
+        <path class="lnk" d="M641 286 Q 710 330 786 366"/>
+
+        <g class="nd">
+          <rect x="60" y="50" width="300" height="158" rx="16" fill="url(#gc)" stroke="#D8D2C2"/>
+          <text class="ct2" x="84" y="90">空间压缩</text>
+          <text class="cp" x="84" y="126">滚动数组 / 维度削减</text>
+          <text class="cp" x="84" y="152">离散化 · 索引压缩</text>
+          <text class="cp" x="84" y="178">状压 · SOS 高维前缀和</text>
+          <rect x="60" y="50" width="4" height="158" rx="2" fill="#D6462F"/>
+        </g>
+
+        <g class="nd">
+          <rect x="792" y="50" width="300" height="158" rx="16" fill="url(#gc)" stroke="#D8D2C2"/>
+          <text class="ct2" x="816" y="90">转移加速</text>
+          <text class="cp" x="816" y="126">前缀和 · 差分</text>
+          <text class="cp" x="816" y="152">单调队列 / 单调栈</text>
+          <text class="cp" x="816" y="178">摊还 · 批量转移</text>
+          <rect x="1088" y="50" width="4" height="158" rx="2" fill="#0F6B5F"/>
+        </g>
+
+        <g class="nd">
+          <rect x="60" y="300" width="300" height="158" rx="16" fill="url(#gc)" stroke="#D8D2C2"/>
+          <text class="ct2" x="84" y="340">决策结构</text>
+          <text class="cp" x="84" y="376">决策单调性 · 分治</text>
+          <text class="cp" x="84" y="402">斜率优化 · 凸壳 / 李超</text>
+          <text class="cp" x="84" y="428">四边形不等式 · wqs 二分</text>
+          <rect x="60" y="300" width="4" height="158" rx="2" fill="#C8912B"/>
+        </g>
+
+        <g class="nd">
+          <rect x="792" y="300" width="300" height="158" rx="16" fill="url(#gc)" stroke="#D8D2C2"/>
+          <text class="ct2" x="816" y="340">结构变换</text>
+          <text class="cp" x="816" y="376">矩阵快速幂 / BM</text>
+          <text class="cp" x="816" y="402">长链剖分 · DSU on tree</text>
+          <text class="cp" x="816" y="428">CDQ 分治 · 优化建图</text>
+          <rect x="1088" y="300" width="4" height="158" rx="2" fill="#191A1C"/>
+        </g>
+
+        <circle cx="576" cy="250" r="74" fill="#191A1C"/>
+        <circle cx="576" cy="250" r="86" fill="none" stroke="#D6462F" stroke-width="1.5" opacity=".55"/>
+        <text x="576" y="243" text-anchor="middle" style="font:700 26px 'Noto Serif SC',serif;fill:#F4F0E6">DP</text>
+        <text x="576" y="277" text-anchor="middle" style="font:500 15px 'Noto Sans SC',sans-serif;fill:#D6462F;letter-spacing:.16em">转 移 优 化</text>
+      </svg>
+    </div>
+    <div class="pageno"><b>02</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">OVERVIEW</div>
+  </section>
+
+  <!-- 03 THREE LEVERS -->
+  <section class="slide" data-title="优化的三个杠杆" data-chapter="总览">
+    <div class="kicker">Principle <span class="sep">/</span><span class="ch">先看公式再动手</span></div>
+    <h2 class="title">优化不是玄学：拆开复杂度公式，只有一个杠杆可拧</h2>
+    <div class="body stack" style="margin-top:20px">
+      <div class="eq">
+        总代价 &nbsp;=&nbsp; <span class="big">状态数</span> &nbsp;×&nbsp; <span class="big">平均转移数</span> &nbsp;×&nbsp; <span class="big">单次转移代价</span>
+        <small>外加一个独立维度：空间占用（滚动数组、离散化、状态合并都是往这里砍）</small>
+      </div>
+      <div class="cols c3" style="height:auto">
+        <div class="card accent">
+          <h3><span class="num">1</span>砍状态数</h3>
+          <p>去掉无用维度、等价状态合并、只保留必要信息、把<b>指数状态</b>改成多项式状态。</p>
+          <div class="chips"><span class="chip">滚动数组</span><span class="chip">离散化</span><span class="chip">状态合并</span><span class="chip">长链剖分</span></div>
+        </div>
+        <div class="card teal">
+          <h3><span class="num">2</span>砍转移数</h3>
+          <p>把「枚举所有前驱」变成「从一个集合里取极值或求和」，利用<b>单调性/前缀信息</b>批量转移。</p>
+          <div class="chips"><span class="chip t">前缀和</span><span class="chip t">单调队列</span><span class="chip t">凸壳</span><span class="chip t">分治</span></div>
+        </div>
+        <div class="card gold">
+          <h3><span class="num">3</span>砍单次代价</h3>
+          <p>把 O(n) 的区间求和变成 O(1)，把 O(n) 的极值查询变成 O(1) 摊还，把 O(n³) 矩阵乘变成 <b>log</b>。</p>
+          <div class="chips"><span class="chip g">差分</span><span class="chip g">摊还</span><span class="chip g">快速幂</span><span class="chip g">位运算</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>03</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">PRINCIPLE</div>
+    <div class="ghost">03</div>
+  </section>
+
+  <!-- 04 TAXONOMY -->
+  <section class="slide" data-title="四大类优化速览" data-chapter="总览">
+    <div class="kicker">Taxonomy <span class="sep">/</span><span class="ch">分类速览</span></div>
+    <h2 class="title">四大类 · 二十个技巧，各归其位</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c2" style="gap:20px">
+        <div class="stack" style="gap:16px">
+          <div class="card accent">
+            <h3><span class="num">A</span>空间 / 索引优化</h3>
+            <p>目标：让 <b>dp 数组</b>放得下、开得起。</p>
+            <div class="chips"><span class="chip">滚动数组</span><span class="chip">维度削减</span><span class="chip">离散化 / 索引压缩</span><span class="chip">状态压缩</span><span class="chip">SOS DP</span><span class="chip">哈希记忆化</span></div>
+          </div>
+          <div class="card teal">
+            <h3><span class="num">B</span>转移代价优化</h3>
+            <p>目标：把「遍历前驱」变成「取一个集合的代表元」。</p>
+            <div class="chips"><span class="chip t">前缀和 / 差分</span><span class="chip t">单调队列</span><span class="chip t">单调栈</span><span class="chip t">稀疏表 / ST</span><span class="chip t">位运算批量</span></div>
+          </div>
+        </div>
+        <div class="stack" style="gap:16px">
+          <div class="card gold">
+            <h3><span class="num">C</span>决策结构优化</h3>
+            <p>目标：利用 <b>最优决策点</b> 的单调性、凸性。</p>
+            <div class="chips"><span class="chip g">决策单调性 · 分治</span><span class="chip g">二分队列</span><span class="chip g">斜率优化 / 凸壳</span><span class="chip g">李超树</span><span class="chip g">四边形不等式</span><span class="chip g">wqs 二分</span><span class="chip g">SMAWK</span></div>
+          </div>
+          <div class="card">
+            <h3><span class="num">D</span>结构变换优化</h3>
+            <p>目标：换一种<b>表示</b>，让同样的问题变成经典结构。</p>
+            <div class="chips"><span class="chip n">矩阵快速幂</span><span class="chip n">BM 线性递推</span><span class="chip n">倍增</span><span class="chip n">长链剖分</span><span class="chip n">CDQ 分治</span><span class="chip n">优化建图</span><span class="chip n">自动机优化</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>读法建议：</b>每页固定四段——「触发信号 / 做法 / 复杂度 / 骨架代码」。先认信号，再选工具；背结论不如背信号。</div>
+    </div>
+    <div class="pageno"><b>04</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">TAXONOMY</div>
+    <div class="ghost">04</div>
+  </section>
+
+  <!-- 05 ROLLING ARRAY -->
+  <section class="slide" data-title="滚动数组与维度削减" data-chapter="空间压缩">
+    <div class="kicker">A · 空间 <span class="sep">/</span><span class="ch">滚动数组</span></div>
+    <h2 class="title">滚动数组：状态只依赖前一层时，扔掉「层」这一维</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c23">
+        <div class="stack">
+          <div class="card accent">
+            <h3><span class="num">信号</span>什么时候用</h3>
+            <ul class="list">
+              <li><b>dp[i][*]</b> 只依赖 <b>dp[i-1][*]</b> 或更早的常数层</li>
+              <li>空间开不下 <b>O(n·W)</b>，但答案只需要最后一层</li>
+              <li>转移方向明确：0/1 背包「用过的不能再用」</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="num">要</span>关键点</h3>
+            <ul class="list t">
+              <li>0/1 背包 <b>倒序</b>枚举容量 → 保证 dp[j-w] 来自上一层</li>
+              <li>完全背包 <b>正序</b> → 同一件可重复用</li>
+              <li>分组背包：<b>组内倒序、组间独立</b></li>
+              <li>多维依赖不止一层时，开 <b>2～3 个滚动层</b>即可</li>
+            </ul>
+          </div>
+          <div class="drop"><span class="from">O(n · W) 空间</span><span class="arrow">→</span><span class="to">O(W)</span></div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 0/1 背包滚动</div>
+          <div class="code"><span class="cm">// dp[i][j] 只依赖 dp[i-1][*] → 压掉 i 这一维</span>
+<span class="kw">int</span> dp[MAXW];
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">1</span>; i &lt;= n; ++i)
+  <span class="kw">for</span> (<span class="kw">int</span> j = W; j &gt;= w[i]; --j)   <span class="cm">// 倒序！</span>
+    dp[j] = max(dp[j], dp[j - w[i]] + v[i]);
+
+<span class="cm">// 完全背包：for (int j = w[i]; j &lt;= W; ++j) 正序</span>
+<span class="cm">// 分组背包：组内倒序，避免同组取两件</span></div>
+          <div class="card gold">
+            <h3><span class="num">常</span>常见变体</h3>
+            <ul class="list g">
+              <li>路径计数 / 方格 DP：<code style="font-family:var(--mono);font-size:14px">dp[j] += dp[j-1]</code> 滚一行</li>
+              <li>区间 DP 只关心长度 → 用 <b>长度维滚动</b></li>
+              <li>「前缀最优」型：<code style="font-family:var(--mono);font-size:14px">dp[i] = max(dp[i-1], ...)</code> 直接就地更新</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>05</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">SPACE · ROLL</div>
+    <div class="ghost">05</div>
+  </section>
+
+  <!-- 06 DISCRETIZATION -->
+  <section class="slide" data-title="索引压缩 / 离散化" data-chapter="空间压缩">
+    <div class="kicker">A · 空间 <span class="sep">/</span><span class="ch">索引压缩（重点）</span></div>
+    <h2 class="title">索引压缩：值域很大、真正用到的点很少</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c32">
+        <div class="stack">
+          <div class="card accent">
+            <h3><span class="num">信</span>触发信号</h3>
+            <ul class="list">
+              <li>dp 的某一维是<b>坐标 / 时间戳 / 价格</b>，值域 1e9</li>
+              <li>但所有<b>会出现的取值</b>只有 m 个（m ≤ 2e5）</li>
+              <li>转移只依赖这些点之间的<b>相对顺序</b>，不依赖具体数值</li>
+              <li>或者：状态是稀疏的，绝大多数格子永不访问</li>
+            </ul>
+          </div>
+          <div class="card teal">
+            <h3><span class="num">三</span>三种「索引压缩」</h3>
+            <ul class="list t">
+              <li><b>值域映射</b>：排序去重 → 映射到 1..m（离散化）</li>
+              <li><b>维度削减</b>：删掉不影响答案的维度、滚动高层</li>
+              <li><b>状态合并</b>：等价状态归并（如「只存相对差」「只存余数」）</li>
+            </ul>
+          </div>
+          <div class="drop"><span class="from">O(n · V) &nbsp;V=值域</span><span class="arrow">→</span><span class="to">O(n · m)</span></div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 离散化 + 压缩索引 DP</div>
+          <div class="code"><span class="kw">vector</span>&lt;<span class="kw">int</span>&gt; xs;          <span class="cm">// 收集所有会用到的值</span>
+<span class="kw">for</span> (<span class="kw">auto</span> &amp;e : events) xs.push_back(e.x);
+sort(xs.begin(), xs.end());
+xs.erase(unique(xs.begin(), xs.end()), xs.end());
+
+<span class="kw">auto</span> id = [&amp;](<span class="kw">int</span> x) {
+  <span class="kw">return</span> lower_bound(xs.begin(), xs.end(), x)
+       - xs.begin() + <span class="hl">1</span>;        <span class="cm">// 1-based 索引</span>
+};
+
+<span class="kw">int</span> m = xs.size();
+<span class="kw">vector</span>&lt;<span class="kw">long long</span>&gt; dp(m + <span class="hl">2</span>, -INF);
+dp[<span class="hl">0</span>] = <span class="hl">0</span>;
+<span class="kw">for</span> (<span class="kw">auto</span> &amp;e : events) {
+  <span class="kw">int</span> p = id(e.x);
+  dp[p] = max(dp[p], query(<span class="hl">0</span>, p - <span class="hl">1</span>) + e.val);
+}</div>
+          <div class="card gold">
+            <h3><span class="num">题</span>典型场景</h3>
+            <div class="chips">
+              <span class="chip g">坐标型覆盖 / 染色 DP</span>
+              <span class="chip g">离线事件 DP</span>
+              <span class="chip g">取若干关键点</span>
+              <span class="chip g">区间选点</span>
+              <span class="chip g">价格 / 容量离散</span>
+            </div>
+            <div class="note"><b>注意：</b>离散化后要保持<b>相邻关系</b>正确；若转移需要「中间所有位置」的和，配合<b>差分 + 前缀和</b>使用。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>06</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">SPACE · INDEX</div>
+    <div class="ghost">06</div>
+  </section>
+
+  <!-- 07 BITMASK -->
+  <section class="slide" data-title="状态压缩与 SOS" data-chapter="空间压缩">
+    <div class="kicker">A · 空间 <span class="sep">/</span><span class="ch">位压缩</span></div>
+    <h2 class="title">状态压缩：把「集合」压进一个整数，子集就是转移</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c2">
+        <div class="stack">
+          <div class="card accent">
+            <h3><span class="num">形</span>什么时候用</h3>
+            <ul class="list">
+              <li>n ≤ 20 且状态是<b>子集 / 是否选过</b></li>
+              <li>转移是「在子集上加一个元素」或「子集对子集」</li>
+              <li>关键判断：<b>O(2ⁿ·n)</b> 能过、<b>O(n!)</b> 不能过</li>
+            </ul>
+            <div class="chips"><span class="chip">TSP</span><span class="chip">互不侵犯</span><span class="chip">棋盘覆盖</span><span class="chip">分组选数</span></div>
+          </div>
+          <div class="card teal">
+            <h3><span class="num">技</span>常用技巧</h3>
+            <ul class="list t">
+              <li><b>子集枚举</b>总代价 <b>O(3ⁿ)</b>，比 4ⁿ 小一个指数</li>
+              <li><b>lowbit</b> 找最后一位：<code style="font-family:var(--mono);font-size:13.5px">s &amp; -s</code></li>
+              <li>补集思想：不好算「含」，就用「不含」</li>
+              <li>对称性剪枝 / 固定首元素破环</li>
+            </ul>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · SOS DP（高维前缀和）</div>
+          <div class="code"><span class="cm">// f[s] = 所有 s 的子集的贡献之和</span>
+<span class="cm">// 复杂度 O(N·2^N)，而非 O(3^N)</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">0</span>; i &lt; N; ++i)
+  <span class="kw">for</span> (<span class="kw">int</span> s = <span class="hl">0</span>; s &lt; (<span class="hl">1</span> &lt;&lt; N); ++s)
+    <span class="kw">if</span> (s &gt;&gt; i &amp; <span class="hl">1</span>)
+      f[s] += f[s ^ (<span class="hl">1</span> &lt;&lt; i)];
+
+<span class="cm">// 应用：CF165E Compatible Numbers</span>
+<span class="cm">// 求与 s 兼容（交集为空）的元素 → 枚举补集子集</span></div>
+          <div class="card gold">
+            <h3><span class="num">速</span>复杂度速记</h3>
+            <table>
+              <tr><td class="mono">O(2ⁿ·n)</td><td>状压 DP / TSP</td></tr>
+              <tr><td class="mono">O(2ⁿ·n²)</td><td>带成对代价的转移</td></tr>
+              <tr><td class="mono">O(3ⁿ)</td><td>枚举子集对</td></tr>
+              <tr><td class="mono">O(n·2ⁿ)</td><td>SOS / 高维前缀和</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>07</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">SPACE · BITMASK</div>
+    <div class="ghost">07</div>
+  </section>
+
+  <!-- 08 PREFIX -->
+  <section class="slide" data-title="前缀和与差分" data-chapter="转移加速">
+    <div class="kicker">B · 转移 <span class="sep">/</span><span class="ch">前缀和 · 差分</span></div>
+    <h2 class="title">把「区间求和 / 区间加」变成 O(1)</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c23">
+        <div class="stack">
+          <div class="card teal">
+            <h3><span class="num">信</span>触发信号</h3>
+            <ul class="list t">
+              <li>转移式里出现 <b>Σ dp[j]</b>（j 在一个随 i 单调移动的区间）</li>
+              <li>转移贡献是<b>可加性</b>的：w(j,i) 能拆成只与 j 有关 × 只与 i 有关</li>
+              <li>操作是<b>区间 +c</b>、<b>区间覆盖</b>，最后统一询问</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="num">例</span>典型式子</h3>
+            <p style="font-family:var(--mono);font-size:16px;color:var(--ink);line-height:1.9">
+              dp[i] = Σ<sub>j∈[L(i),R(i)]</sub> dp[j] · w<br>
+              → pre[i] = pre[i-1] + dp[i]<br>
+              → dp[i] = (pre[R(i)] − pre[L(i)−1]) · w
+            </p>
+            <div class="note"><b>降维：</b>当 dp[i] = dp[i-1] + g(i) 时，直接求闭式，连 DP 都不用开数组。</div>
+          </div>
+          <div class="drop"><span class="from">O(n²) 转移</span><span class="arrow">→</span><span class="to">O(n)</span></div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 前缀和 + 差分</div>
+          <div class="code"><span class="cm">// 1) 区间求和型转移</span>
+pre[<span class="hl">0</span>] = dp[<span class="hl">0</span>];
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">1</span>; i &lt;= n; ++i) {
+  <span class="kw">int</span> L = lower(...), R = i - <span class="hl">1</span>;
+  dp[i] = (pre[R] - pre[L - <span class="hl">1</span>]) * w + base[i];
+  pre[i] = pre[i - <span class="hl">1</span>] + dp[i];
+}
+
+<span class="cm">// 2) 区间加型转移（差分）</span>
+<span class="kw">for</span> (<span class="kw">auto</span> &amp;op : ops) {
+  d[op.l] += op.c;
+  d[op.r + <span class="hl">1</span>] -= op.c;      <span class="cm">// O(1) 改动</span>
+}
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">1</span>; i &lt;= n; ++i) d[i] += d[i - <span class="hl">1</span>];</div>
+          <div class="card gold">
+            <h3><span class="num">变</span>进阶变形</h3>
+            <ul class="list g">
+              <li>二维前缀和 / 二维差分（子矩阵）</li>
+              <li><b>前缀 max/min</b> 代替前缀和（不可逆，但常用于 dp）</li>
+              <li>把 <b>dp[i] − dp[i-1]</b> 做差分后再前缀和，是斜率优化前的常见铺垫</li>
+              <li>树上：DFS 序 + 差分数组做子树修改</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>08</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">SPEED · PREFIX</div>
+    <div class="ghost">08</div>
+  </section>
+
+  <!-- 09 MONOTONE QUEUE -->
+  <section class="slide" data-title="单调队列与单调栈" data-chapter="转移加速">
+    <div class="kicker">B · 转移 <span class="sep">/</span><span class="ch">单调队列 · 栈</span></div>
+    <h2 class="title">滑动窗口取极值：摊还 O(1) 的转移加速器</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c2">
+        <div class="stack">
+          <div class="card teal">
+            <h3><span class="num">信</span>触发信号</h3>
+            <ul class="list t">
+              <li>转移形式：<b>dp[i] = max/min { dp[j] + w(j,i) | j ∈ 一个滑动区间 }</b></li>
+              <li>区间端点随 i <b>单调移动</b>，元素只进不出（或只出不进）</li>
+              <li>典型：<b>多重背包</b>、最大子段和、窗口最大值、限定长度的最优</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <h3><span class="num">对</span>对比</h3>
+            <table>
+              <tr><th>结构</th><th>维护</th><th>典型</th></tr>
+              <tr><td><b>单调队列</b></td><td>区间极值</td><td>滑动窗口 / 多重背包</td></tr>
+              <tr><td><b>单调栈</b></td><td>前/后第一个更小</td><td>最大矩形 / 接雨水</td></tr>
+              <tr><td><b>堆</b></td><td>全局极值 + 惰性删除</td><td>区间不连续时</td></tr>
+            </table>
+          </div>
+          <div class="drop"><span class="from">O(n·W) 多重背包</span><span class="arrow">→</span><span class="to">O(n + W)</span></div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 滑动窗口单调队列</div>
+          <div class="code">deque&lt;<span class="kw">int</span>&gt; q;
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">1</span>; i &lt;= n; ++i) {
+  <span class="kw">while</span> (!q.empty() &amp;&amp; q.front() &lt;= i - K)
+    q.pop_front();                  <span class="cm">// 过期出队</span>
+  <span class="kw">while</span> (!q.empty() &amp;&amp; val(q.back()) &lt;= val(i))
+    q.pop_back();                   <span class="cm">// 保序入队</span>
+  q.push_back(i);
+  dp[i] = val(q.front()) + cost(i);
+}   <span class="cm">// 每个元素至多进出各一次 → 摊还 O(1)</span></div>
+          <div class="code-label">C++ · 多重背包（按余数分组）</div>
+          <div class="code"><span class="kw">for</span> (<span class="kw">int</span> r = <span class="hl">0</span>; r &lt; w; ++r) {      <span class="cm">// j = k*w + r</span>
+  deque&lt;<span class="kw">int</span>&gt; q;
+  <span class="kw">for</span> (<span class="kw">int</span> k = <span class="hl">0</span>; k * w + r &lt;= W; ++k) {
+    <span class="kw">int</span> j = k * w + r;
+    <span class="kw">while</span> (!q.empty() &amp;&amp; q.front() &lt; k - c) q.pop_front();
+    <span class="kw">while</span> (!q.empty() &amp;&amp; base(q.back()) &lt;= base(k)) q.pop_back();
+    q.push_back(k);
+    f[j] = max(f[j], base(q.front()) + k * v);
+  }
+}</div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>09</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">SPEED · QUEUE</div>
+    <div class="ghost">09</div>
+  </section>
+
+  <!-- 10 DECISION MONOTONICITY -->
+  <section class="slide" data-title="决策单调性" data-chapter="决策结构">
+    <div class="kicker">C · 决策 <span class="sep">/</span><span class="ch">决策单调性</span></div>
+    <h2 class="title">最优决策点单调：分治或二分队列，把 O(n²) 变 O(n log n)</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c23">
+        <div class="stack">
+          <div class="card gold">
+            <h3><span class="num">定</span>定义与信号</h3>
+            <ul class="list g">
+              <li>令 opt(i) = 使 dp[i] 最优的 j，若 <b>opt(i) ≤ opt(i+1)</b>，则具决策单调性</li>
+              <li>充分条件：<b>四边形不等式</b> w(a,c) + w(b,d) ≤ w(a,d) + w(b,c)，a≤b≤c≤d</li>
+              <li>现实判断：贡献函数「交叉不优」，两条候选曲线只交一次</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="num">法</span>三种做法</h3>
+            <ul class="list">
+              <li><b>分治</b>：solve(l, r, optL, optR)，通用、可带 log 转移代价 → <b>O(n log n)</b> 或 O(n log² n)</li>
+              <li><b>二分队列</b>：维护候选区间，均摊 <b>O(n log n)</b>（诗人小 G）</li>
+              <li><b>双指针</b>：转移代价 O(1) 且 opt 严格单调 → <b>O(n)</b></li>
+            </ul>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 分治框架</div>
+          <div class="code"><span class="kw">void</span> solve(<span class="kw">int</span> l, <span class="kw">int</span> r, <span class="kw">int</span> optL, <span class="kw">int</span> optR) {
+  <span class="kw">if</span> (l &gt; r) <span class="kw">return</span>;
+  <span class="kw">int</span> mid = (l + r) &gt;&gt; <span class="hl">1</span>, best = optL;
+  LL val = INF;
+  <span class="kw">for</span> (<span class="kw">int</span> k = optL; k &lt;= min(mid - <span class="hl">1</span>, optR); ++k)
+    <span class="kw">if</span> (chk(k, mid) &lt; val) val = chk(k, mid), best = k;
+  f[mid] = val;
+  solve(l, mid - <span class="hl">1</span>, optL, best);   <span class="cm">// 左半决策 ≤ best</span>
+  solve(mid + <span class="hl">1</span>, r, best, optR);   <span class="cm">// 右半决策 ≥ best</span>
+}  <span class="cm">// 每层决策区间互不相交 → O(n log n)</span></div>
+          <div class="card teal">
+            <h3><span class="num">坑</span>易错点</h3>
+            <ul class="list t">
+              <li>分治要求<b>mid 的最优先求出</b>，不能一边递推一边分治</li>
+              <li>转移含 log（如平衡树/树状数组）时仍可分治，但要控制清空</li>
+              <li>浮点值优先比较 <b>long double</b> 或改交叉相乘</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>10</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">DECISION · MONO</div>
+    <div class="ghost">10</div>
+  </section>
+
+  <!-- 11 SLOPE -->
+  <section class="slide" data-title="斜率优化" data-chapter="决策结构">
+    <div class="kicker">C · 决策 <span class="sep">/</span><span class="ch">斜率优化（CHT）</span></div>
+    <h2 class="title">斜率优化：转移整理成「直线 + 查询」，维护凸壳</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c2">
+        <div class="stack">
+          <div class="card gold">
+            <h3><span class="num">形</span>识别套路</h3>
+            <p style="font-family:var(--mono);font-size:15.5px;line-height:1.9;color:var(--ink)">
+              dp[i] = A[i] + min<sub>j</sub> { Y[j] − X[i] · H[j] }
+            </p>
+            <ul class="list g" style="margin-top:10px">
+              <li>把 j 侧整理成点 <b>P<sub>j</sub> = (H[j], Y[j])</b></li>
+              <li>把 i 侧整理成<b>查询斜率</b> k = X[i]</li>
+              <li>求「截距最优」→ <b>凸壳 + 斜率二分</b></li>
+            </ul>
+            <div class="note"><b>经典：</b>玩具装箱、任务安排、打印机、序列分割；常与<b>前缀和</b>配合先把 s[i] 预处理好。</div>
+          </div>
+          <div class="card">
+            <h3><span class="num">选</span>三种实现</h3>
+            <table>
+              <tr><th>查询斜率</th><th>x 插入</th><th>结构</th><th>复杂度</th></tr>
+              <tr><td>单调</td><td>单调</td><td>双指针凸壳</td><td class="mono">O(n)</td></tr>
+              <tr><td>任意</td><td>单调</td><td>凸壳 + 二分</td><td class="mono">O(n log n)</td></tr>
+              <tr><td>任意</td><td>任意</td><td>李超树</td><td class="mono">O(n log V)</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 凸壳维护骨架</div>
+          <div class="code"><span class="kw">struct</span> P { <span class="kw">long long</span> x, y; };
+<span class="kw">long long</span> cross(<span class="kw">const</span> P &amp;a,<span class="kw">const</span> P &amp;b,<span class="kw">const</span> P &amp;c){
+  <span class="kw">return</span> (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+}
+
+<span class="cm">// 入队：维护下凸（求最小值）</span>
+<span class="kw">while</span> (sz &gt;= <span class="hl">2</span> &amp;&amp; cross(P[q[sz-<span class="hl">2</span>]], P[q[sz-<span class="hl">1</span>]], P[i]) &lt;= <span class="hl">0</span>)
+  q.pop_back();
+q.push_back(i);
+
+<span class="cm">// 查询：斜率 X[i] 单调增时双指针</span>
+<span class="kw">while</span> (sz &gt;= <span class="hl">2</span> &amp;&amp; slope(P[q[<span class="hl">0</span>]], P[q[<span class="hl">1</span>]]) &lt;= X[i])
+  q.pop_front();
+dp[i] = A[i] + Y[q[<span class="hl">0</span>]] - X[i] * H[q[<span class="hl">0</span>]];</div>
+          <div class="card accent">
+            <h3><span class="num">坑</span>三条铁律</h3>
+            <ul class="list">
+              <li>不等号方向由<b>求最大/最小 + 凸/凹</b>共同决定，先推一遍三点共线</li>
+              <li>乘法可能<b>爆 long long</b> → 用 <code style="font-family:var(--mono);font-size:13.5px">__int128</code> 或换浮点</li>
+              <li>斜率不单调就<b>别用双指针</b>，老老实实二分</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>11</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">DECISION · SLOPE</div>
+    <div class="ghost">11</div>
+  </section>
+
+  <!-- 12 WQS -->
+  <section class="slide" data-title="四边形不等式与 wqs 二分" data-chapter="决策结构">
+    <div class="kicker">C · 决策 <span class="sep">/</span><span class="ch">区间单调 · 凸优化</span></div>
+    <h2 class="title">四边形不等式与 wqs 二分：两种「高级单调」</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c2">
+        <div class="stack">
+          <div class="card gold">
+            <h3><span class="num">Q</span>四边形不等式</h3>
+            <ul class="list g">
+              <li>用于<b>区间 DP</b>：<code style="font-family:var(--mono);font-size:13.5px">dp[i][j] = min<sub>k</sub> dp[i][k] + dp[k+1][j] + w[i][j]</code></li>
+              <li>若 w 满足四边形不等式且单调，则 opt[i][j-1] ≤ opt[i][j] ≤ opt[i+1][j]</li>
+              <li>枚举 k 的范围被夹在 <b>opt 区间</b>内 → <b>O(n³) → O(n²)</b></li>
+              <li>经典：<b>石子合并</b>、<b>邮局问题</b>、最优二叉搜索树</li>
+            </ul>
+            <div class="note"><b>验证技巧：</b>先猜 opt 单调，写暴力对拍小数据验证，再上优化。</div>
+          </div>
+          <div class="card teal">
+            <h3><span class="num">W</span>wqs 二分（Aliens trick）</h3>
+            <ul class="list t">
+              <li>问题带<b>「恰好选 k 个」</b>限制，且收益函数具有<b>凸性</b>（边际递减）</li>
+              <li>二分斜率 λ，把限制松弛为「每选一个加 λ」→ 变成无限制 DP</li>
+              <li>由 x*(λ) 的单调性二分，<b>O(log C · T(n))</b></li>
+              <li>经典：<b>CF739E Gosha is hunting</b>、最小度限制生成树、定长划分</li>
+            </ul>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · wqs 二分骨架</div>
+          <div class="code"><span class="cm">// F(lam) = max_x { g(x) + lam * x }，返回最优值与选中个数</span>
+pair&lt;LL,<span class="kw">int</span>&gt; solve(LL lam);
+
+LL lo = -INF, hi = INF;
+<span class="kw">while</span> (lo &lt; hi) {
+  LL mid = (lo + hi) &gt;&gt; <span class="hl">1</span>;
+  <span class="kw">if</span> (solve(mid).second &gt;= k) hi = mid;  <span class="cm">// 想多选 → 调大奖励</span>
+  <span class="kw">else</span> lo = mid + <span class="hl">1</span>;
+}
+<span class="kw">auto</span> ans = solve(lo);
+<span class="cm">// 有时要 ans.first - lo * k 修正（视松弛形式）</span></div>
+          <div class="code-label">C++ · 区间 DP 四边形优化</div>
+          <div class="code"><span class="kw">for</span> (<span class="kw">int</span> len = <span class="hl">2</span>; len &lt;= n; ++len)
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">1</span>; i + len - <span class="hl">1</span> &lt;= n; ++i) {
+    <span class="kw">int</span> j = i + len - <span class="hl">1</span>;
+    <span class="kw">int</span> L = opt[i][j - <span class="hl">1</span>], R = opt[i + <span class="hl">1</span>][j];
+    <span class="kw">for</span> (<span class="kw">int</span> k = L; k &lt;= R; ++k)          <span class="cm">// 被夹住</span>
+      <span class="kw">if</span> (dp[i][k] + dp[k + <span class="hl">1</span>][j] + w[i][j] &lt; dp[i][j])
+        dp[i][j] = dp[i][k] + dp[k + <span class="hl">1</span>][j] + w[i][j],
+        opt[i][j] = k;
+  }</div>
+          <div class="note"><b>wqs 注意：</b>凸性不成立时二分会给出错误答案；平局（多个最优 x）时需要取边界，比较条件要统一。</div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>12</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">DECISION · WQS</div>
+    <div class="ghost">12</div>
+  </section>
+
+  <!-- 13 MATRIX -->
+  <section class="slide" data-title="矩阵快速幂与线性递推" data-chapter="结构变换">
+    <div class="kicker">D · 结构 <span class="sep">/</span><span class="ch">矩阵快速幂</span></div>
+    <h2 class="title">线性递推：把 n 次转移折成 log 次矩阵乘</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c23">
+        <div class="stack">
+          <div class="card">
+            <h3><span class="num">信</span>触发信号</h3>
+            <ul class="list">
+              <li>递推是<b>常系数线性</b>的：f(n) 由 f(n-1..n-k) 线性组合</li>
+              <li>n 巨大（1e18），但 k 较小（≤ 100）</li>
+              <li>也可以是<b>状态转移图固定</b>：每次走一步，求走 T 步的方案/权值</li>
+            </ul>
+          </div>
+          <div class="card gold">
+            <h3><span class="num">速</span>复杂度</h3>
+            <table>
+              <tr><th>方法</th><th>复杂度</th><th>条件</th></tr>
+              <tr><td><b>矩阵快速幂</b></td><td class="mono">O(k³ log T)</td><td>通用</td></tr>
+              <tr><td><b>优化矩阵乘</b></td><td class="mono">O(k^2.8 log T)</td><td>k 较大</td></tr>
+              <tr><td><b>Cayley-Hamilton</b></td><td class="mono">O(k² log T)</td><td>常系数线性递推</td></tr>
+              <tr><td><b>Berlekamp-Massey</b></td><td class="mono">O(k²)</td><td>递推式未知，给前 2k 项</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="code-label">C++ · 矩阵快速幂</div>
+          <div class="code"><span class="kw">struct</span> M { <span class="kw">long long</span> a[K][K]; };
+M mul(<span class="kw">const</span> M &amp;x, <span class="kw">const</span> M &amp;y) {
+  M r{}; <span class="cm">// 全 0</span>
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">0</span>; i &lt; K; ++i)
+    <span class="kw">for</span> (<span class="kw">int</span> k = <span class="hl">0</span>; k &lt; K; ++k) <span class="kw">if</span> (x.a[i][k])
+      <span class="kw">for</span> (<span class="kw">int</span> j = <span class="hl">0</span>; j &lt; K; ++j)
+        r.a[i][j] += x.a[i][k] * y.a[k][j];
+  <span class="kw">return</span> r;
+}
+M pw(M b, <span class="kw">long long</span> e) {
+  M r{}; <span class="kw">for</span> (<span class="kw">int</span> i = <span class="hl">0</span>; i &lt; K; ++i) r.a[i][i] = <span class="hl">1</span>;
+  <span class="kw">for</span> (; e; e &gt;&gt;= <span class="hl">1</span>, b = mul(b, b))
+    <span class="kw">if</span> (e &amp; <span class="hl">1</span>) r = mul(r, b);
+  <span class="kw">return</span> r;
+}   <span class="cm">// f[T] = A^(T-1) · f[1]</span></div>
+          <div class="card teal">
+            <h3><span class="num">配</span>常见配合</h3>
+            <ul class="list t">
+              <li>计数类：转移图 → 邻接矩阵，幂次即<b>路径数</b></li>
+              <li>取模：矩阵元全在模意义下，避免溢出</li>
+              <li>与<b>倍增</b>结合：按二进制位预处理「跳 2^k 步的转移」</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>13</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">STRUCT · MATRIX</div>
+    <div class="ghost">13</div>
+  </section>
+
+  <!-- 14 TREE / CDQ / GRAPH -->
+  <section class="slide" data-title="树上、分治与优化建图" data-chapter="结构变换">
+    <div class="kicker">D · 结构 <span class="sep">/</span><span class="ch">树 · 分治 · 图</span></div>
+    <h2 class="title">换一种结构：树上 DP、离线分治、把转移看成图</h2>
+    <div class="body" style="margin-top:18px">
+      <div class="cols c3">
+        <div class="card accent">
+          <h3><span class="num">树</span>树上优化</h3>
+          <ul class="list">
+            <li><b>长链剖分</b>：合并按深度的 DP，<b>O(n)</b>（RAN-Rendezvous）</li>
+            <li><b>DSU on tree</b>：轻重儿子启发式合并，<b>O(n log n)</b></li>
+            <li><b>点分治 / 边分治</b>：路径型统计</li>
+            <li><b>树上倍增</b>：LCA、K 级祖先、树上转移跳 2^k 步</li>
+            <li><b>虚树</b>：只保留关键点，规模 O(k log k)</li>
+          </ul>
+          <div class="chips"><span class="chip">长链剖分</span><span class="chip">启发式合并</span><span class="chip">点分治</span><span class="chip">虚树</span></div>
+        </div>
+        <div class="card teal">
+          <h3><span class="num">分</span>分治与离线</h3>
+          <ul class="list t">
+            <li><b>CDQ 分治</b>：三维偏序 DP、带修改的转移</li>
+            <li>时间维分治，把「有先后依赖」的转移解耦</li>
+            <li>配合<b>树状数组</b>维护前缀最优</li>
+            <li><b>整体二分</b>：答案单调时批量判定</li>
+            <li>离线后排序，往往比在线结构省一个 log</li>
+          </ul>
+          <div class="chips"><span class="chip t">CDQ</span><span class="chip t">整体二分</span><span class="chip t">树状数组</span><span class="chip t">离线</span></div>
+        </div>
+        <div class="card gold">
+          <h3><span class="num">图</span>优化建图</h3>
+          <ul class="list g">
+            <li>把 <b>dp 转移</b>看成图上的最长/最短路</li>
+            <li><b>线段树优化建图</b>：区间连边 → O(n log n) 边数</li>
+            <li>DAG 上拓扑序求最优，天然满足<b>无后效性</b></li>
+            <li><b>分层图 / 状态维</b>：把「还能用几次机会」做成层</li>
+            <li>自动机 + DP：<b>KMP / AC 自动机</b> + 状压（禁忌词计数）</li>
+          </ul>
+          <div class="chips"><span class="chip g">线段树优化建图</span><span class="chip g">分层图</span><span class="chip g">AC 自动机</span></div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:16px"><b>记忆口诀：</b>树上按「深度」合并 → 长链；按「大小」合并 → 启发式；按「路径」统计 → 点分治；按「偏序」统计 → CDQ。</div>
+    </div>
+    <div class="pageno"><b>14</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">STRUCT · TREE</div>
+    <div class="ghost">14</div>
+  </section>
+
+  <!-- 15 DECISION FLOW -->
+  <section class="slide" data-title="选型决策流" data-chapter="实战">
+    <div class="kicker">Practice <span class="sep">/</span><span class="ch">选型决策流</span></div>
+    <h2 class="title">拿到题先问五句：答案就在这张表里</h2>
+    <div class="body" style="margin-top:16px">
+      <div class="flow">
+        <div class="frow">
+          <div class="q">① 状态是集合 / 排列？</div>
+          <div class="a">n ≤ 20，本质是「哪些选过」→ 用<b>二进制表示状态</b>，转移是子集</div>
+          <div class="c">状压 DP · SOS · O(2ⁿ·n)</div>
+        </div>
+        <div class="frow">
+          <div class="q">② 值域很大但点很少？</div>
+          <div class="a">坐标/时间/价格到 1e9，但出现值只有 m 个 → <b>排序去重映射</b>，或删除无关维度</div>
+          <div class="c">离散化 · 索引压缩</div>
+        </div>
+        <div class="frow">
+          <div class="q">③ 转移是区间求和 / 极值？</div>
+          <div class="a">Σ dp[j] 或 max dp[j]，且区间端点单调移动 → <b>前缀和</b> 或 <b>单调队列</b></div>
+          <div class="c">O(n²) → O(n)</div>
+        </div>
+        <div class="frow">
+          <div class="q">④ 能整理成 k·x + b？</div>
+          <div class="a">转移可拆成「j 侧点 + i 侧斜率」→ <b>凸壳</b>；斜率不单调就二分或李超树</div>
+          <div class="c">斜率优化 CHT</div>
+        </div>
+        <div class="frow">
+          <div class="q">⑤ 决策点单调 / 有凸性？</div>
+          <div class="a">opt(i) 单调 → <b>分治</b>；区间 DP → <b>四边形不等式</b>；带「恰好 k 个」限制且凸 → <b>wqs</b></div>
+          <div class="c">O(n²) → O(n log n)</div>
+        </div>
+        <div class="frow">
+          <div class="q">⑥ 是固定线性递推 / 树上？</div>
+          <div class="a">常系数线性递推、T 巨大 → <b>矩阵快速幂</b>；树上按深度合并 → <b>长链剖分</b></div>
+          <div class="c">O(k³ log T) · O(n)</div>
+        </div>
+      </div>
+      <div class="note"><b>最后一招：</b>以上都不沾边时，回到根本——重新设计状态。很多「优化不动」的 DP，其实是<b>状态定义太粗</b>。</div>
+    </div>
+    <div class="pageno"><b>15</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">PRACTICE · FLOW</div>
+    <div class="ghost">15</div>
+  </section>
+
+  <!-- 16 CHEAT SHEET -->
+  <section class="slide" data-title="复杂度速查表" data-chapter="实战">
+    <div class="kicker">Cheat Sheet <span class="sep">/</span><span class="ch">速查</span></div>
+    <h2 class="title">一页速查：信号 → 工具 → 复杂度</h2>
+    <div class="body" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr><th style="width:150px">技巧</th><th style="width:300px">触发信号</th><th style="width:190px">复杂度变化</th><th>代表题目</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>滚动数组</b></td><td>dp[i][*] 只依赖常数层</td><td class="mono">O(nW) 空间 → O(W)</td><td>P1048 采药 · P1060 开心的金明</td></tr>
+          <tr><td><b>离散化 / 索引压缩</b></td><td>值域巨大、实际取值少</td><td class="mono">O(nV) → O(n·m)</td><td>坐标型覆盖 DP · 离线事件 DP</td></tr>
+          <tr><td><b>状态压缩</b></td><td>n ≤ 20，状态是子集</td><td class="mono">O(n!) → O(2ⁿ·n)</td><td>P1896 互不侵犯 · P1433 吃奶酪</td></tr>
+          <tr><td><b>SOS DP</b></td><td>子集求和 / 兼容判定</td><td class="mono">O(3ⁿ) → O(n·2ⁿ)</td><td>CF165E Compatible Numbers</td></tr>
+          <tr><td><b>前缀和 / 差分</b></td><td>区间求和、区间加</td><td class="mono">O(n²) → O(n)</td><td>方格 DP · 子段计数</td></tr>
+          <tr><td><b>单调队列</b></td><td>滑动窗口极值、多重背包</td><td class="mono">O(nW) → O(n + W)</td><td>P1776 宝物筛选</td></tr>
+          <tr><td><b>决策单调性</b></td><td>opt(i) 单调 / 四边形不等式</td><td class="mono">O(n²) → O(n log n)</td><td>P1912 诗人小G</td></tr>
+          <tr><td><b>斜率优化</b></td><td>转移可写成 k·x + b</td><td class="mono">O(n²) → O(n) ~ O(n log n)</td><td>P3195 玩具装箱 · P5785 任务安排</td></tr>
+          <tr><td><b>四边形不等式</b></td><td>区间 DP，w 满足 QI</td><td class="mono">O(n³) → O(n²)</td><td>P1880 石子合并 · P4767 邮局</td></tr>
+          <tr><td><b>wqs 二分</b></td><td>恰好选 k 个 + 凸性</td><td class="mono">O(nk) → O(n log C)</td><td>CF739E Gosha is hunting</td></tr>
+          <tr><td><b>矩阵快速幂</b></td><td>k 阶线性递推、T 巨大</td><td class="mono">O(n) → O(k³ log T)</td><td>Fibonacci · P1397 矩阵游戏</td></tr>
+          <tr><td><b>长链剖分</b></td><td>树上按深度合并</td><td class="mono">O(n log n) → O(n)</td><td>P5904 RAN-Rendezvous</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>说明：</b>题单编号取自常见 OJ（洛谷 / Codeforces），具体编号与难度以各 OJ 现状为准；关键是<b>识别信号</b>，不要背题目。</div>
+    </div>
+    <div class="pageno"><b>16</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">CHEAT SHEET</div>
+    <div class="ghost">16</div>
+  </section>
+
+  <!-- 17 END -->
+  <section class="slide" data-title="口诀与练习路径" data-chapter="结语">
+    <div class="kicker">Takeaway <span class="sep">/</span><span class="ch">口诀 · 路径</span></div>
+    <h2 class="title">最后：把 20 个技巧压成一句话</h2>
+    <div class="body" style="margin-top:20px">
+      <div class="cols c23">
+        <div class="stack">
+          <div class="motto">
+            先看<span>状态</span>能不能压，<br>
+            再看<span>转移</span>能不能搬；<br>
+            能搬就上<span class="t">单调队列</span>，<br>
+            写成斜率就上<span>凸壳</span>，<br>
+            决策单调就<span class="t">分治</span>，<br>
+            带个数限制就<span>wqs</span>，<br>
+            递推成矩阵就<span class="t">快速幂</span>，<br>
+            树上按深度就<span>长链剖分</span>。
+          </div>
+          <div class="note"><b>练习路径：</b>滚动数组 → 前缀和 → 单调队列 → 决策单调性 → 斜率优化 → 四边形不等式 → wqs 二分。每一类先手写 3 遍模板，再脱离模板。</div>
+        </div>
+        <div class="stack">
+          <div class="card accent">
+            <h3><span class="num">练</span>推荐路径（每类一题）</h3>
+            <ul class="list">
+              <li><b>滚动数组：</b>P1048 / P1060 背包入门</li>
+              <li><b>离散化：</b>坐标型覆盖、离线事件类 DP</li>
+              <li><b>状压：</b>P1896 互不侵犯、P1433 吃奶酪</li>
+              <li><b>单调队列：</b>P1776 宝物筛选（多重背包）</li>
+              <li><b>决策单调性：</b>P1912 诗人小G</li>
+              <li><b>斜率优化：</b>P3195 玩具装箱 → P5785 任务安排</li>
+              <li><b>四边形不等式：</b>P1880 石子合并 → P4767 邮局</li>
+              <li><b>wqs：</b>CF739E Gosha is hunting</li>
+              <li><b>矩阵：</b>任一 1e18 规模递推</li>
+              <li><b>长链剖分：</b>P5904 RAN-Rendezvous</li>
+            </ul>
+          </div>
+          <div class="card teal">
+            <h3><span class="num">错</span>三条通用避坑</h3>
+            <ul class="list t">
+              <li>先写<b>暴力 + 对拍</b>，再套优化模板</li>
+              <li>溢出优先查：<b>斜率乘法、INF 取值、取模</b></li>
+              <li>优化后先测<b>边界</b>：n = 1、k = 0、全相等</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><b>17</b> / 17</div>
+    <div class="rail"></div><div class="rail-label">TAKEAWAY</div>
+    <div class="ghost">END</div>
+  </section>
+
+  </div><!-- /stage -->
+
+  <div class="progress"><i id="bar"></i></div>
+  <div class="nav">
+    <button id="btnOv" title="总览 (O)">▤</button>
+    <button id="btnPrev" title="上一页 (←)">‹</button>
+    <button id="btnNext" title="下一页 (→)">›</button>
+    <button id="btnFs" title="全屏 (F)">⛶</button>
+  </div>
+  <div class="hint" id="hint">← → 翻页 &nbsp;·&nbsp; O 总览 &nbsp;·&nbsp; F 全屏</div>
+</div>
+
+<div class="ov" id="ov">
+  <h4>Slides Overview</h4>
+  <div class="sub2" id="ovsub">17 slides · 动态规划的优化</div>
+  <div class="ovgrid" id="ovgrid"></div>
+</div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var bar = document.getElementById('bar');
+  var ov = document.getElementById('ov');
+  var ovgrid = document.getElementById('ovgrid');
+  var hint = document.getElementById('hint');
+  var cur = 0;
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.setProperty('--s', s);
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function show(i, push){
+    if(i < 0) i = 0;
+    if(i > slides.length - 1) i = slides.length - 1;
+    slides[cur].classList.remove('active');
+    cur = i;
+    slides[cur].classList.add('active');
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    if(push !== false) location.hash = '#' + (cur + 1);
+    var cards = ovgrid.querySelectorAll('.ovcard');
+    for(var k = 0; k < cards.length; k++) cards[k].classList.toggle('cur', k === cur);
+    hint.classList.add('hide');
+  }
+
+  // overview cards
+  slides.forEach(function(s, idx){
+    var d = document.createElement('div');
+    d.className = 'ovcard';
+    d.innerHTML = '<div class="bar"></div><div class="n">' + String(idx + 1).padStart(2, '0') +
+      '</div><div class="t2">' + (s.dataset.title || '') +
+      '</div><div class="c2">' + (s.dataset.chapter || '') + '</div>';
+    d.addEventListener('click', function(){ show(idx); toggleOv(false); });
+    ovgrid.appendChild(d);
+  });
+
+  function toggleOv(on){
+    if(on === undefined) on = !ov.classList.contains('on');
+    ov.classList.toggle('on', on);
+    if(on){
+      var c = ovgrid.querySelectorAll('.ovcard');
+      for(var k = 0; k < c.length; k++) c[k].classList.toggle('cur', k === cur);
+    }
+  }
+
+  document.getElementById('btnNext').addEventListener('click', function(){ show(cur + 1); });
+  document.getElementById('btnPrev').addEventListener('click', function(){ show(cur - 1); });
+  document.getElementById('btnOv').addEventListener('click', function(){ toggleOv(); });
+  document.getElementById('btnFs').addEventListener('click', function(){
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  });
+  ov.addEventListener('click', function(e){ if(e.target === ov) toggleOv(false); });
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k === 'ArrowRight' || k === 'PageDown' || k === ' '){ e.preventDefault(); show(cur + 1); }
+    else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); show(cur - 1); }
+    else if(k === 'Home'){ e.preventDefault(); show(0); }
+    else if(k === 'End'){ e.preventDefault(); show(slides.length - 1); }
+    else if(k === 'o' || k === 'O'){ toggleOv(); }
+    else if(k === 'Escape'){ toggleOv(false); }
+    else if(k === 'f' || k === 'F'){ document.getElementById('btnFs').click(); }
+    else if(/^[0-9]$/.test(k)){
+      var n = parseInt(k, 10);
+      if(n === 0) show(9);
+      else if(n - 1 < slides.length) show(n - 1);
+    }
+  });
+
+  // swipe
+  var sx = null;
+  document.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    if(Math.abs(dx) > 46) show(cur + (dx < 0 ? 1 : -1));
+    sx = null;
+  }, {passive:true});
+
+  // hash
+  function fromHash(){
+    var h = parseInt(location.hash.replace('#',''), 10);
+    if(!isNaN(h) && h >= 1 && h <= slides.length) show(h - 1, false);
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+  show(cur, false);
+
+  setTimeout(function(){ hint.classList.add('hide'); }, 6000);
+})();
+</script>
+</body>
+</html>

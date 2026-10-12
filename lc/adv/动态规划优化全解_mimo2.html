@@ -1,0 +1,3873 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动态规划优化 · 全解 | 单调队列 · 斜率优化 · 决策单调 · 矩阵快速幂 · CDQ | 交互演示</title>
+
+<style>
+:root{
+  --paper:#FFF8F0;--card:#FFFFFF;--ink:#2B1D12;--ink2:#6E5842;--line:#EEDCC2;
+  --accent:#E2612F;--amber:#F2A63B;--teal:#0F7B6C;--plum:#A33A64;
+  --red2:#B9471B;--brown:#7A4A22;--olive:#6E7B2F;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#EFE0C8;font-family:var(--sans);color:var(--ink);overflow:hidden}
+body{background:radial-gradient(1200px 700px at 12% -10%,#FBE9CE 0%,rgba(251,233,206,0) 60%),
+  radial-gradient(900px 600px at 105% 110%,#F7DCC0 0%,rgba(247,220,192,0) 55%),#EFE0C8}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.deck{width:1280px;height:720px;position:relative;transform-origin:center center;
+  border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(90,52,18,.28),0 4px 12px rgba(90,52,18,.14)}
+.slide{position:absolute;inset:0;padding:22px 38px 26px;opacity:0;visibility:hidden;
+  transform:translateX(22px) scale(.996);transition:opacity .38s ease,transform .38s ease,visibility .38s;
+  display:flex;flex-direction:column;gap:10px;
+  background:linear-gradient(160deg,#FFFBF5 0%,#FFF4E6 55%,#FDEBD3 100%)}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.slide::after{content:"";position:absolute;right:-120px;top:-120px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(242,166,59,.18),rgba(242,166,59,0) 70%);pointer-events:none}
+.slide::before{content:"";position:absolute;left:-90px;bottom:-140px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle at 60% 40%,rgba(226,97,47,.11),rgba(226,97,47,0) 70%);pointer-events:none}
+.slide>*{position:relative;z-index:2}
+
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:10.6px;font-weight:700;letter-spacing:.13em;
+  color:var(--accent);background:#FFEEDC;border:1px solid #F6D2B2;padding:3px 11px;border-radius:999px}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block}
+.kicker.teal{color:var(--teal);background:#E9F7F2;border-color:#BEE6D8}.kicker.teal i{background:var(--teal)}
+.kicker.plum{color:var(--plum);background:#FDF1F5;border-color:#EFCBD8}.kicker.plum i{background:var(--plum)}
+.kicker.amber{color:#A9700B;background:#FFF3DC;border-color:#F1D6A2}.kicker.amber i{background:var(--amber)}
+.kicker.olive{color:var(--olive);background:#F4F7E4;border-color:#DCE3B8}.kicker.olive i{background:var(--olive)}
+
+.sl-head{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;
+  border-bottom:2px solid var(--line);padding-bottom:8px}
+.sl-head h2{font-family:var(--serif);font-size:27px;font-weight:900;line-height:1.14;margin-top:5px}
+.sl-head h2 em{font-style:normal;color:var(--accent)}
+.sl-head h2 em.t{color:var(--teal)}.sl-head h2 em.p{color:var(--plum)}.sl-head h2 em.a{color:#C9830F}
+.sl-head .hint{font-size:11.6px;color:var(--ink2);text-align:right;max-width:340px;line-height:1.5}
+.sl-head .hint b{color:#8A5A2C}
+.lead{font-size:15px;line-height:1.66;color:#42301F}
+.muted{color:var(--ink2)}
+.cols{display:grid;gap:11px;min-height:0;flex:1 1 auto}
+.c2{grid-template-columns:1fr 1fr}.c2a{grid-template-columns:1.08fr .92fr}
+.c2b{grid-template-columns:.92fr 1.08fr}.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.cols>div{min-height:0;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;
+  box-shadow:0 6px 18px rgba(120,70,20,.07);min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.card h3{font-family:var(--serif);font-size:15.5px;display:flex;align-items:center;gap:8px;flex:none}
+.card h3 .n{width:21px;height:21px;border-radius:7px;background:var(--accent);color:#fff;font-size:11.5px;
+  display:grid;place-items:center;font-family:var(--sans);font-weight:700;flex:none}
+.card h3 .n.t{background:var(--teal)}.card h3 .n.p{background:var(--plum)}.card h3 .n.a{background:var(--amber)}
+.card h3 .n.o{background:var(--olive)}
+.card p,.card li{font-size:12.6px;line-height:1.58;color:#4A3722}
+.card ul,ol{padding-left:16px}.card li{margin:2px 0}
+.card.tint-teal{background:#F2FBF7;border-color:#BEE6D8}.card.tint-amber{background:#FFF7E6;border-color:#F4DCAC}
+.card.tint-plum{background:#FDF1F5;border-color:#EFCBD8}.card.tint-rose{background:#FFF1EA;border-color:#F7CDB4}
+.card.tint-olive{background:#F5F7E8;border-color:#DCE3B8}.card.tint-grey{background:#F8F3EA;border-color:#E6D6BC}
+
+.formula{font-family:var(--mono);font-size:12.6px;background:#2E2118;color:#FFEBD2;border-radius:11px;
+  padding:9px 13px;line-height:1.55;flex:none;overflow-x:auto}
+.formula .hl{color:#FFB169;font-weight:600}.formula .ok{color:#7FE0C2;font-weight:600}.formula .dim{color:#A8846A}
+.formula .rd{color:#F4A9C0;font-weight:600}
+
+.codewrap{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;
+  border:1px solid #4B3823;border-radius:12px;overflow:hidden;background:#2C2117}
+.code-head{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;background:#241A12;
+  border-bottom:1px solid #46341F}
+.code-head .dot{width:9px;height:9px;border-radius:50%;background:#6B5238}
+.code-head .dot.r{background:#B9471B}.code-head .dot.g{background:#0F7B6C}
+.code-head .dot.p{background:#A33A64}.code-head .dot.a{background:#C9830F}
+.code-head em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#B29272;letter-spacing:.08em;margin-left:6px}
+.code-head .lang{margin-left:auto;font-family:var(--mono);font-size:10px;color:#7A5F45;letter-spacing:.12em}
+pre.code{margin:0;flex:1 1 auto;min-height:0;overflow:auto;background:#2C2117!important;
+  padding:11px 14px;font-family:var(--mono);font-size:11.6px;line-height:1.52;white-space:pre;tab-size:4}
+pre.code::-webkit-scrollbar{height:8px;width:8px}
+pre.code::-webkit-scrollbar-track{background:#241A12}
+pre.code::-webkit-scrollbar-thumb{background:#6B5238;border-radius:8px}
+pre.code code{font-family:var(--mono)!important;font-size:inherit;background:transparent!important;color:#F0E0CC!important;text-shadow:none!important}
+.token.comment{color:#A8846A!important;font-style:italic}.token.keyword{color:#FFB169!important;font-weight:600}
+.token.string{color:#9BE0BE!important}.token.function{color:#FFD9A8!important}
+.token.number{color:#F4A9C0!important}.token.operator{color:#FFC98B!important}
+
+.note{border-left:4px solid var(--amber);background:#FFF6E4;padding:8px 12px;border-radius:0 11px 11px 0;
+  font-size:12.4px;line-height:1.58;flex:none}
+.note.warn{border-color:var(--plum);background:#FDF0F4}
+.note.good{border-color:var(--teal);background:#EFF9F5}
+.note b{color:var(--accent)}.note.warn b{color:var(--plum)}.note.good b{color:var(--teal)}
+code:not(pre code){font-family:var(--mono);font-size:.93em;background:#F6EADA;padding:1px 5px;border-radius:5px}
+
+table{width:100%;border-collapse:collapse;font-size:11.6px;background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 6px 18px rgba(120,70,20,.07);flex:none}
+th,td{padding:5px 9px;text-align:left;border-bottom:1px solid var(--line);line-height:1.42;vertical-align:top}
+th{background:#F7E7CF;font-family:var(--serif);font-size:12.2px;color:#7A4A22}
+tr:last-child td{border-bottom:none}
+td.mono{font-family:var(--mono);font-size:10.6px}
+td.no{color:#A33A64;font-weight:700}td.yes{color:#0F7B6C;font-weight:700}td.mid{color:#C9830F;font-weight:700}
+a.pl{color:#B9471B;font-weight:700;text-decoration:none;border-bottom:1px dashed #E2612F}
+a.pl:hover{background:#FFE9CD;border-radius:4px}
+.bid{font-family:var(--mono);font-size:9.5px;font-weight:700;color:#fff;background:var(--teal);
+  padding:1px 5px;border-radius:5px;margin-right:5px}
+.bid.lc{background:var(--accent)}.bid.zj{background:var(--plum)}.bid.hd{background:var(--olive)}
+
+.pill-row{display:flex;flex-wrap:wrap;gap:7px}
+.pill{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.2px;font-weight:600;color:#5B4429}
+.pill.hot{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill.tq{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pill.pl{background:var(--plum);color:#fff;border-color:var(--plum)}
+.pill.am{background:var(--amber);color:#fff;border-color:var(--amber)}
+ul.tick{list-style:none;padding:0}
+ul.tick li{position:relative;padding-left:20px;margin:3px 0;font-size:12.4px;line-height:1.55}
+ul.tick li::before{content:"";position:absolute;left:0;top:5px;width:11px;height:11px;border-radius:4px;
+  background:#FFE2C6;border:2px solid var(--accent)}
+ul.tick.ok li::before{background:#CDEEE2;border-color:var(--teal)}
+ul.tick.no li::before{background:#F7D6E1;border-color:var(--plum);border-radius:50%}
+ul.tick.arr li::before{background:#FBD9A2;border-color:var(--amber);border-radius:2px;transform:rotate(45deg);width:9px;height:9px}
+.step{display:flex;gap:9px;align-items:flex-start}
+.step .idx{flex:none;width:23px;height:23px;border-radius:7px;background:#2E2118;color:#FFD9A8;
+  display:grid;place-items:center;font-size:11px;font-weight:700;font-family:var(--mono)}
+.split-line{height:2px;background:linear-gradient(90deg,#E2612F,#F2A63B,rgba(242,166,59,0));border-radius:2px;margin:6px 0;flex:none}
+.split-line.t{background:linear-gradient(90deg,#0F7B6C,#7FE0C2,rgba(127,224,194,0))}
+.split-line.p{background:linear-gradient(90deg,#A33A64,#F4A9C0,rgba(244,169,192,0))}
+svg{display:block;flex:1 1 auto;min-height:0;width:100%;height:100%;overflow:visible}
+.dfnlab{font-family:var(--mono);font-size:11px;font-weight:700;fill:#0F7B6C}
+.dfnlab.r{fill:#B9471B}.dfnlab.g{fill:#8A6A45}.dfnlab.a{fill:#C9830F}.dfnlab.p{fill:#A33A64}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.28;transform:scale(1)}50%{opacity:.62;transform:scale(1.07)}}
+.dash{stroke-dasharray:8 8;animation:dash 1.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.float{animation:float 5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.flow{stroke-dasharray:5 5;animation:dash 1.1s linear infinite}
+.slide-run{animation:slideX 3.4s ease-in-out infinite alternate}
+@keyframes slideX{from{transform:translateX(0)}to{transform:translateX(120px)}}
+.slide-run-y{animation:slideY 3.2s ease-in-out infinite alternate}
+@keyframes slideY{from{transform:translateY(0)}to{transform:translateY(26px)}}
+.grow{animation:grow 3s ease-in-out infinite alternate}
+@keyframes grow{from{transform:scaleX(1)}to{transform:scaleX(1.12)}}
+.blink{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.slide.on .cols>div>*{animation:rise .5s ease both}
+.slide.on .cols>div>*:nth-child(2){animation-delay:.08s}
+.slide.on .cols>div>*:nth-child(3){animation-delay:.16s}
+.slide.on .cols>div>*:nth-child(4){animation-delay:.24s}
+
+/* ---------- 演示组件 ---------- */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(120,70,20,.07);min-height:0;flex:1 1 auto}
+.demo-head{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#FFF7E6;border-bottom:1px solid var(--line);flex:none}
+.demo-head b{font-family:var(--serif);font-size:14px}
+.demo-head .dim2{font-family:var(--mono);font-size:10.5px;color:#A9700B}
+.dbtns{margin-left:auto;display:flex;gap:6px}
+.dbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-size:11.5px;
+  font-weight:700;color:#7A4A22;cursor:pointer;transition:.15s;font-family:var(--sans)}
+.dbtn:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(-1px)}
+.dbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.demo-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:9px;padding:11px 13px}
+.dlog{font-family:var(--mono);font-size:11.2px;background:#2E2118;color:#FFEBD2;border-radius:9px;
+  padding:8px 11px;flex:none;min-height:38px;line-height:1.5}
+.dlog .hl{color:#FFB169;font-weight:700}.dlog .ok{color:#7FE0C2;font-weight:700}.dlog .dim{color:#A8846A}
+.dlog .rd{color:#F4A9C0;font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;flex:none}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bar .col{width:100%;border-radius:9px 9px 4px 4px;background:#F3D6B4;transition:.25s ease}
+.bar.cur .col{background:linear-gradient(180deg,#E2612F,#F2A63B);box-shadow:0 8px 18px rgba(226,97,47,.38)}
+.bar.head .col{background:#0F7B6C;box-shadow:0 8px 18px rgba(15,123,108,.3)}
+.bar.win .col{background:#EFC79A}
+.bar.out .col{background:#D9B48C}
+.bar.future .col{background:#EFE2CC}
+.bar.instack .col{background:#0F7B6C}
+.bar.popped .col{background:#D9B48C}
+.bar.best .col{background:#F2A63B}
+.bar .v{font-family:var(--mono);font-size:11px;font-weight:700;color:#7A4A22}
+.dchips{display:flex;gap:7px;flex:none;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;
+  background:#FFF3E2;border:1px solid #F4DCAC;color:#A9700B;transition:.22s}
+.chip.cur{background:#E2612F;color:#fff;border-color:#E2612F;transform:translateY(-3px)}
+.chip.upd{background:#0F7B6C;color:#fff;border-color:#0F7B6C}
+.chip.ghost{opacity:.42;text-decoration:line-through}
+.dtab{display:flex;gap:6px;flex:none;align-items:center;flex-wrap:wrap}
+.dcell{width:52px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;background:#FFF3E2;border:1.5px solid #F4DCAC;color:#A9700B;transition:.2s}
+.dcell .cap{font-size:8.5px;color:#C69A56;font-weight:600}
+.dcell.cur{background:#E2612F;color:#fff;border-color:#E2612F;transform:translateY(-5px);box-shadow:0 10px 20px rgba(226,97,47,.32)}
+.dcell.cur .cap{color:#FFD9B8}
+.dcell.done{background:#EFF9F5;border-color:var(--teal);color:var(--teal)}
+.dcell.cand{background:#FBE9D0;border-color:#E2A24F}
+.hwrap{position:relative;height:150px;flex:none;padding:0 4px}
+.hbars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:8px}
+.hbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.hbar .col{width:100%;border-radius:8px 8px 3px 3px;background:#EFC79A;transition:.25s}
+.hbar .v{font-family:var(--mono);font-size:11px;font-weight:700;color:#7A4A22}
+.hrect{position:absolute;border:2.5px dashed #E2612F;background:rgba(226,97,47,.12);border-radius:6px;
+  transition:.3s ease;pointer-events:none}
+.mat{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mcell{width:78px;height:38px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);
+  font-size:12.5px;font-weight:700;background:#2E2118;color:#FFD9A8;border:1px solid #4B3823}
+.mcell.upd{background:#0F7B6C;color:#fff;border-color:#0F7B6C;transform:scale(1.04)}
+.bitrow{display:flex;gap:5px;flex:none}
+.bit{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-family:var(--mono);
+  font-size:12px;font-weight:700;background:#FFF3E2;border:1px solid #F4DCAC;color:#A9700B;transition:.2s}
+.bit.used{background:#E2612F;color:#fff;border-color:#E2612F}
+.bit.cur{background:#0F7B6C;color:#fff;border-color:#0F7B6C;transform:translateY(-3px)}
+.legend{display:flex;gap:12px;flex:none;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:#8A5A2C}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:4px;display:block}
+
+.cover{background:linear-gradient(150deg,#FFF6E8 0%,#FFE9CD 48%,#FFDCB4 100%)}
+.cover .badge{display:inline-flex;gap:8px;align-items:center;background:#2E2118;color:#FFD9A8;
+  padding:6px 14px;border-radius:999px;font-size:11px;letter-spacing:.14em;font-weight:700}
+.cover h1{font-family:var(--serif);font-size:42px;line-height:1.14;font-weight:900}
+.cover h1 em{font-style:normal;background:linear-gradient(92deg,#E2612F,#F2A63B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover h1 em.t{background:linear-gradient(92deg,#0F7B6C,#7FE0C2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover .sub{font-size:14.3px;color:#6B4A2C;line-height:1.68;max-width:620px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta span{background:rgba(255,255,255,.72);border:1px solid #F0D2AC;padding:5px 12px;border-radius:999px;
+  font-size:12px;font-weight:600;color:#7A4A22}
+.hud{position:fixed;right:18px;bottom:14px;display:flex;gap:7px;align-items:center;z-index:50}
+.hud button{border:1px solid rgba(120,70,20,.2);background:rgba(255,250,242,.92);color:#7A4A22;
+  width:58px;height:34px;border-radius:10px;font-size:11px;cursor:pointer;font-weight:700;backdrop-filter:blur(6px);transition:.16s}
+.hud button:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(-2px)}
+.pgn{background:rgba(255,250,242,.92);border:1px solid rgba(120,70,20,.2);border-radius:10px;height:34px;
+  display:flex;align-items:center;padding:0 13px;font-family:var(--mono);font-size:12.5px;color:#7A4A22;font-weight:600}
+.prog{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,#E2612F,#F2A63B);z-index:60;
+  transition:width .35s ease;box-shadow:0 1px 6px rgba(226,97,47,.5)}
+.brand{position:fixed;left:18px;bottom:14px;z-index:50;background:rgba(255,250,242,.9);border:1px solid rgba(120,70,20,.2);
+  border-radius:10px;padding:8px 13px;font-size:10.5px;color:#7A4A22;letter-spacing:.1em;font-weight:700}
+.toc{position:fixed;inset:0;background:rgba(46,33,24,.82);backdrop-filter:blur(8px);z-index:80;display:none;padding:36px 52px;overflow:auto}
+.toc.on{display:block}
+.toc h4{color:#FFE2BF;font-family:var(--serif);font-size:22px;margin-bottom:12px}
+.toc .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.toc a{background:rgba(255,246,232,.94);border-radius:8px;padding:7px 9px;text-decoration:none;color:#4A3722;
+  font-size:10.6px;line-height:1.32;border:1px solid rgba(255,255,255,.18);transition:.16s;cursor:pointer}
+.toc a:hover{background:#FFB169;transform:translateY(-2px)}
+.toc a b{display:block;font-family:var(--mono);font-size:9.2px;color:#B9471B;margin-bottom:1px}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<div class="stage">
+<div class="deck" id="deck">
+
+<!-- ═══ 01 封面 ═══ -->
+<section class="slide cover on" data-title="封面">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:15px">
+      <div class="badge">DYNAMIC PROGRAMMING · OPTIMIZATION HANDBOOK</div>
+      <h1>动态规划优化<br><em>全解 <em class="t">· 细节拆解 · 动画演示</em></em></h1>
+      <p class="sub">朴素 DP 的复杂度永远是 <b>状态数 × 转移代价</b>；优化不改状态，只<b>加速转移</b>或<b>压缩空间</b>。<br>
+        本册按学习顺序展开十个部分：<b>总纲 → 空间与常数 → 单调结构 → 二分 → 斜率优化 → 决策单调 / 四边形 →
+        矩阵快速幂 → 数据结构与 CDQ → 背包与凸优化 → 工程与路线</b>。<br>
+        每个难点都配<b>动画或交互演示</b>；每种优化都给<b>前提条件、推导过程、可抄模板、题单思路、易错点</b>。</p>
+      <div class="meta">
+        <span>56 页 · 约 150 分钟</span><span>6 个交互演示</span><span>8 组概念动画</span>
+        <span>60+ 题 · 全部可点链接</span><span>含对拍脚本</span>
+      </div>
+    </div>
+    <div>
+      <svg viewBox="0 0 500 320" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="dgrid" width="25" height="25" patternUnits="userSpaceOnUse">
+            <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#E9D5B7" stroke-width="0.7"/></pattern>
+        </defs>
+        <rect x="0" y="0" width="500" height="320" fill="url(#dgrid)" opacity="0.55"/>
+        <circle cx="250" cy="160" r="52" fill="#2E2118" class="pulse" opacity=".22"/>
+        <g class="float">
+          <circle cx="250" cy="160" r="42" fill="#2E2118"/>
+          <text x="250" y="152" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="13" font-weight="700">DP 优化</text>
+          <text x="250" y="172" text-anchor="middle" fill="#FFB169" font-family="monospace" font-size="8">状态不变 · 转移加速</text>
+        </g>
+        <g stroke="#E2612F" stroke-width="2" fill="none" class="flow">
+          <path d="M250 118 L250 72"/><path d="M286 134 L352 100"/><path d="M292 172 L358 192"/>
+          <path d="M276 196 L312 244"/><path d="M224 196 L188 244"/><path d="M208 172 L142 192"/>
+          <path d="M214 134 L148 100"/></g>
+        <rect x="192" y="40" width="116" height="32" rx="11" fill="#E2612F"/><text x="250" y="61" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">单调队列 / 栈</text>
+        <rect x="348" y="84" width="118" height="32" rx="11" fill="#0F7B6C"/><text x="407" y="105" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">斜率优化 CHT</text>
+        <rect x="352" y="176" width="118" height="32" rx="11" fill="#A33A64"/><text x="411" y="197" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">矩阵快速幂</text>
+        <rect x="284" y="244" width="118" height="32" rx="11" fill="#C9830F"/><text x="343" y="265" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">决策单调性</text>
+        <rect x="100" y="244" width="118" height="32" rx="11" fill="#B9471B"/><text x="159" y="265" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">四边形不等式</text>
+        <rect x="34" y="176" width="118" height="32" rx="11" fill="#7A4A22"/><text x="93" y="197" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">BIT / 线段树</text>
+        <rect x="36" y="84" width="118" height="32" rx="11" fill="#6E7B2F"/><text x="95" y="105" text-anchor="middle" fill="#fff" font-family="serif" font-size="11.5" font-weight="700">CDQ 分治</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 02 如何使用 ═══ -->
+<section class="slide" data-title="如何使用本册">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>HOW TO USE</div><h2>如何使用本册：<em>三条铁律 + 操作说明</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么学最有效？<br>先看这页，再往下。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3><span class="n">铁律一</span>先写朴素，再优化</h3>
+      <ul class="tick">
+        <li>任何优化题，先写 <b>O(n²) / O(n³)</b> 朴素版</li>
+        <li>拿它当<b>基准</b>，随机数据对拍</li>
+        <li>没有对拍的优化 = 没有优化</li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">铁律二</span>先证前提，再套模板</h3>
+      <ul class="tick ok">
+        <li>斜率优化要<b>可分离 + 凸性</b></li>
+        <li>决策单调要 <code>opt[i]</code> 单调</li>
+        <li>Knuth 要<b>四边形 + 单调</b></li>
+        <li>WQS 要<b>边际收益递减</b></li>
+      </ul>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">铁律三</span>复杂度先算账</h3>
+      <ul class="tick arr">
+        <li><b>状态数 × 转移代价</b> = 总复杂度</li>
+        <li>状态定义错了，优化转移没意义</li>
+        <li><code>n ≤ 3000</code> 时可能根本不用优化</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="card"><h3>操作说明</h3>
+      <div class="pill-row">
+        <span class="pill hot">← / → 翻页</span><span class="pill tq">T 打开目录</span>
+        <span class="pill pl">Home / End 首尾</span><span class="pill am">Esc 关闭目录</span>
+      </div>
+      <p class="muted">交互演示页都有 <b>播放 / 单步 / 重置</b> 按钮；<b>单步</b>最适合细看每一步发生了什么。
+      翻页时演示会自动暂停。</p>
+    </div>
+    <div class="card tint-grey"><h3>本册的页面类型</h3>
+      <div class="pill-row">
+        <span class="pill">原理页：概念与推导</span><span class="pill hot">演示页：交互 / 动画</span>
+        <span class="pill tq">模板页：可抄代码</span><span class="pill am">题单页：链接 + 思路</span>
+      </div>
+      <p class="muted">建议学习方式：<b>原理 → 演示 → 模板 → 题单</b>，每种优化至少独立完成 3 题。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 03 目录 ═══ -->
+<section class="slide" data-title="内容总览">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>CONTENTS</div><h2>十个部分：<em>按内容顺序展开</em></h2></div>
+    <div class="hint"><b>本页回答：</b>本册讲什么？<br>共 56 页，难点都有动画。</div>
+  </div>
+  <div class="cols c5">
+    <div class="card tint-rose"><h3><span class="n">01</span>总纲</h3><p class="muted">复杂度天花板、状态 × 转移、优化四问、武器地图、前提验证。</p></div>
+    <div class="card tint-amber"><h3><span class="n a">02</span>空间与常数</h3><p class="muted">滚动数组三型、方向动画、前缀和 / 差分、预处理与逆元。</p></div>
+    <div class="card tint-teal"><h3><span class="n t">03</span>单调结构</h3><p class="muted">单调队列 / 单调栈，两套交互演示 + 题单。</p></div>
+    <div class="card tint-olive"><h3><span class="n o">04</span>二分</h3><p class="muted">LIS tails 原理与动画、二分答案 + 判定。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">05</span>斜率优化</h3><p class="muted">从 O(n²) 推导、四步法、凸壳动画、方向判定、模板。</p></div>
+    <div class="card tint-amber"><h3><span class="n a">06</span>决策单调</h3><p class="muted">opt[i] 单调、队列二分、四边形不等式、Knuth 优化。</p></div>
+    <div class="card tint-plum"><h3><span class="n p">07</span>矩阵快速幂</h3><p class="muted">递推识别、矩阵构造动画、快速幂分解动画。</p></div>
+    <div class="card tint-rose"><h3><span class="n">08</span>数据结构 / CDQ</h3><p class="muted">BIT 与线段树选型、LIS with BIT、三维偏序 CDQ。</p></div>
+    <div class="card tint-olive"><h3><span class="n o">09</span>背包与凸优化</h3><p class="muted">二进制拆分动画、多重背包单调队列、WQS 二分、NTT。</p></div>
+    <div class="card"><h3>10 工程与路线</h3><p class="muted">选型决策树、易错清单、对拍工程、30 天路线。</p></div>
+  </div>
+  <div class="note good"><b>建议路线：</b>入门同学按 <strong>01 → 02 → 03 → 04 → 07</strong> 走；
+    冲刺进阶按 <strong>05 → 06 → 08 → 09</strong> 走；<strong>10</strong> 是考前必看的检查清单。</div>
+</section>
+
+<!-- ═══ 04 天花板 ═══ -->
+<section class="slide" data-title="复杂度天花板">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · LIMIT</div><h2>复杂度天花板：<em>哪些朴素写法必然超时</em></h2></div>
+    <div class="hint"><b>本页回答：</b>为什么必须优化？<br>点名"该谁出场"。</div>
+  </div>
+  <table>
+    <tr><th style="width:190px">朴素写法</th><th style="width:118px">复杂度</th><th style="width:118px">能过吗</th><th style="width:172px">优化武器</th><th>优化后</th></tr>
+    <tr><td>LIS 双重循环</td><td class="mono">O(n²)</td><td class="no">n=10⁵ 超时</td><td><b>二分 tails / 树状数组</b></td><td class="mono">O(n log n)</td></tr>
+    <tr><td>滑动窗口最值朴素扫</td><td class="mono">O(nk)</td><td class="no">k 大就炸</td><td><b>单调队列</b></td><td class="mono">O(n)</td></tr>
+    <tr><td>dp[i]=max(dp[j]+w(j,i))</td><td class="mono">O(n²)</td><td class="no">n=5×10⁵ 超时</td><td><b>斜率优化 / 决策单调</b></td><td class="mono">O(n) / O(n log n)</td></tr>
+    <tr><td>区间 DP 枚举断点</td><td class="mono">O(n³)</td><td class="no">n=500 极限</td><td><b>四边形不等式 (Knuth)</b></td><td class="mono">O(n²)</td></tr>
+    <tr><td>线性递推 n=10¹⁸</td><td class="mono">O(n)</td><td class="no">完全不可能</td><td><b>矩阵快速幂</b></td><td class="mono">O(k³ log n)</td></tr>
+    <tr><td>多重背包逐件展开</td><td class="mono">O(W·Σc)</td><td class="no">c 大就炸</td><td><b>二进制拆分 / 单调队列</b></td><td class="mono">O(W log c) / O(W)</td></tr>
+    <tr><td>二维偏序计数暴力</td><td class="mono">O(n²)</td><td class="no">n=10⁵ 超时</td><td><b>树状数组 / CDQ</b></td><td class="mono">O(n log n)</td></tr>
+    <tr><td>DP 数组全开</td><td class="mono">O(nW) 空间</td><td class="mid">可能 MLE</td><td><b>滚动数组</b></td><td class="mono">O(W)</td></tr>
+    <tr><td>转移里反复求区间和</td><td class="mono">每次 O(n)</td><td class="no">常数爆炸</td><td><b>前缀和 / 差分</b></td><td class="mono">每次 O(1)</td></tr>
+    <tr><td>凸性 + 选 k 段</td><td class="mono">O(n²k)</td><td class="no">超时</td><td><b>WQS 二分</b></td><td class="mono">O(n log n log V)</td></tr>
+    <tr><td>卷积形式转移</td><td class="mono">O(n²)</td><td class="no">超时</td><td><b>FFT / NTT</b></td><td class="mono">O(n log n)</td></tr>
+    <tr><td>组合计数反复算阶乘</td><td class="mono">每次 O(n)</td><td class="mid">常数大</td><td><b>预处理 + 逆元</b></td><td class="mono">每次 O(1)</td></tr>
+  </table>
+  <div class="note good"><b>先算账：</b>总复杂度 = <strong>状态数 × 转移代价</strong>。<b>状态定义错了，优化转移毫无意义</b>；状态对了，才有资格谈优化。</div>
+</section>
+
+<!-- ═══ 05 总纲 ═══ -->
+<section class="slide" data-title="总纲：状态 × 转移">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · PRINCIPLE</div><h2>总纲：<em>优化到底在优化什么</em></h2></div>
+    <div class="hint"><b>本页回答：</b>复杂度公式里谁能动？<br>只有<b>转移代价</b>和<b>空间</b>。</div>
+  </div>
+  <div class="cols c2a">
+    <div>
+      <div class="card"><h3>复杂度分解</h3>
+        <div class="formula" style="font-size:12px">
+          总时间 = <span class="hl">状态数 S</span> × <span class="hl">转移代价 T</span> + <span class="dim">预处理</span><br>
+          总空间 = <span class="hl">状态数 S</span> × <span class="dim">每状态大小</span><br><br>
+          <span class="dim"># 优化的三条路</span><br>
+          ① 降低 T：单调结构 / 二分 / CHT / 数据结构<br>
+          ② 降低 S：状态压缩 / 转换定义<br>
+          ③ 降低空间：滚动数组 / 前缀和
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>为什么"不改状态"很关键</h3>
+        <p class="muted">优化<b>不能改变问题语义</b>：同一状态定义下，让转移更快。
+        只有<b>转换状态定义</b>（如 LIS 的 tails）是例外，且必须证明等价。</p>
+      </div>
+      <div class="note warn"><b>反例：</b>为省常数把状态从二维压成一维，结果滚动方向写错 → 静默错误。<b>优化越激进，对拍越必要。</b></div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto;padding:6px 10px">
+        <svg viewBox="0 0 520 330" preserveAspectRatio="xMidYMid meet">
+          <defs><pattern id="pg" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#EFDCC0" stroke-width="0.7"/></pattern></defs>
+          <rect x="0" y="0" width="520" height="330" fill="url(#pg)" opacity="0.5"/>
+          <rect x="30" y="130" width="150" height="70" rx="14" fill="#2E2118"/>
+          <text x="105" y="158" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="15" font-weight="900">状态数 S</text>
+          <text x="105" y="180" text-anchor="middle" fill="#FFB169" font-family="monospace" font-size="10">尽量少、尽量好转移</text>
+          <rect x="330" y="130" width="160" height="70" rx="14" fill="#E2612F"/>
+          <text x="410" y="158" text-anchor="middle" fill="#fff" font-family="serif" font-size="15" font-weight="900">转移代价 T</text>
+          <text x="410" y="180" text-anchor="middle" fill="#FFE0C8" font-family="monospace" font-size="10">优化的主战场</text>
+          <g class="flow" stroke="#B9471B" stroke-width="2.4" fill="none">
+            <path d="M180 150 L330 150"/><path d="M180 185 L330 185"/></g>
+          <polygon points="322,144 334,150 322,156" fill="#B9471B"/>
+          <polygon points="322,179 334,185 322,191" fill="#B9471B"/>
+          <g class="slide-run" opacity=".8">
+            <rect x="185" y="140" width="26" height="20" rx="6" fill="#F2A63B"/>
+          </g>
+          <rect x="120" y="30" width="270" height="52" rx="13" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="255" y="52" text-anchor="middle" fill="#7A4A22" font-family="serif" font-size="13" font-weight="700">优化 = 只动 T 与空间</text>
+          <text x="255" y="71" text-anchor="middle" fill="#A9700B" font-family="monospace" font-size="10">S 不变（除非能证明等价）</text>
+          <rect x="120" y="252" width="270" height="52" rx="13" fill="#EFF9F5" stroke="#BEE6D8"/>
+          <text x="255" y="274" text-anchor="middle" fill="#0F7B6C" font-family="serif" font-size="13" font-weight="700">收益 = T 从 O(n) 降到 O(1)/O(log n)</text>
+          <text x="255" y="293" text-anchor="middle" fill="#3E9C8C" font-family="monospace" font-size="10">前提是"转移具备可利用结构"</text>
+          <path d="M255 82 L255 122" stroke="#C9830F" stroke-width="2" class="dash"/>
+          <path d="M255 205 L255 244" stroke="#0F7B6C" stroke-width="2" class="dash"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 06 优化四问 ═══ -->
+<section class="slide" data-title="优化四问">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · DECISION</div><h2>优化四问：<em>30 秒选对武器</em></h2></div>
+    <div class="hint"><b>本页回答：</b>拿到超时的 DP 先问什么？<br>四问定方向。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">Q1</span>瓶颈在哪一维？</h3>
+        <ul class="tick arr">
+          <li><b>空间</b>爆 → 滚动数组 / 前缀和</li>
+          <li><b>转移枚举</b>慢 → 单调 / 二分 / CHT</li>
+          <li><b>n 太大</b>（10¹⁸）→ 矩阵快速幂</li>
+          <li><b>维度多</b>（偏序）→ BIT / CDQ</li>
+        </ul>
+      </div>
+      <div class="card tint-teal"><h3><span class="n t">Q2</span>转移长什么样？</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim">① 窗口最值</span> dp[i]=<span class="hl">max/min dp[j]</span>, j∈[i-k,i-1]<br>
+          <span class="dim">② 可分离</span> dp[i]=<span class="hl">max(y_j - x_j·k_i)</span> + 常数<br>
+          <span class="dim">③ 区间和</span> dp[i]=<span class="hl">dp[j] + sum(j+1,i)</span><br>
+          <span class="dim">④ 线性</span> dp[i]=<span class="hl">a₁dp[i-1]+…+aₖdp[i-k]</span>
+        </div>
+      </div>
+      <div class="card tint-rose"><h3><span class="n">Q3</span>有什么单调 / 凸性？</h3>
+        <ul class="tick">
+          <li><b>决策单调</b>：<code>opt[i]</code> 不降 → 双指针 / 队列二分</li>
+          <li><b>凸性</b>：斜率单调 → CHT / WQS</li>
+          <li><b>四边形不等式</b> → Knuth 优化</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <table>
+        <tr><th style="width:170px">转移形态</th><th style="width:150px">武器</th><th style="width:136px">前提</th><th>复杂度</th></tr>
+        <tr><td class="mono">max/min over 窗口</td><td><b>单调队列</b></td><td>窗口连续</td><td class="mono">O(n)</td></tr>
+        <tr><td class="mono">max/min over 前缀</td><td><b>树状数组 / 线段树</b></td><td>可离散化</td><td class="mono">O(n log n)</td></tr>
+        <tr><td class="mono">max/min 邻近元素</td><td><b>单调栈</b></td><td>找最近更优</td><td class="mono">O(n)</td></tr>
+        <tr><td class="mono">dp[j] + (x_i-x_j)²</td><td><b>斜率优化</b></td><td>可化 y=kx+b</td><td class="mono">O(n)</td></tr>
+        <tr><td class="mono">w(j,i) 满足凸性</td><td><b>决策单调性</b></td><td>opt[i] 单调</td><td class="mono">O(n log n)</td></tr>
+        <tr><td class="mono">区间 DP，w 满足四边形</td><td><b>Knuth 优化</b></td><td>w 单调 + 四边形</td><td class="mono">O(n²)</td></tr>
+        <tr><td class="mono">k 阶线性递推</td><td><b>矩阵快速幂</b></td><td>系数常量</td><td class="mono">O(k³ log n)</td></tr>
+        <tr><td class="mono">多重背包</td><td><b>二进制拆分 / 队列</b></td><td>—</td><td class="mono">O(W log c) / O(W)</td></tr>
+        <tr><td class="mono">三维偏序计数</td><td><b>CDQ 分治</b></td><td>离线</td><td class="mono">O(n log² n)</td></tr>
+        <tr><td class="mono">选恰好 k 段（凸）</td><td><b>WQS 二分</b></td><td>代价凸性</td><td class="mono">O(n log n log V)</td></tr>
+        <tr><td class="mono">卷积形式</td><td><b>FFT / NTT</b></td><td>转移可卷积</td><td class="mono">O(n log n)</td></tr>
+        <tr><td class="mono">仅空间大</td><td><b>滚动数组</b></td><td>依赖有限</td><td class="mono">空间 O(k)</td></tr>
+      </table>
+      <div class="note good"><b>Q4 收益有多大？</b>若朴素 <code>O(n²)</code>、目标 <code>n=5000</code>，可能<b>加个剪枝就够了</b>；<b>不要为省常数引入复杂优化。</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 07 武器地图 ═══ -->
+<section class="slide" data-title="优化武器地图">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · MAP</div><h2>武器地图：<em>转移形态 → 优化手段</em></h2></div>
+    <div class="hint"><b>本页回答：</b>十二种武器各解决什么形状？<br>建议<b>打印贴墙</b>。</div>
+  </div>
+  <div class="card" style="flex:1 1 auto;min-height:0;padding:6px 10px">
+    <svg viewBox="0 0 1180 520" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="ngrid" width="26" height="26" patternUnits="userSpaceOnUse">
+          <path d="M 26 0 L 0 0 0 26" fill="none" stroke="#EFDCC0" stroke-width="0.7"/></pattern>
+        <radialGradient id="hubg" cx="35%" cy="30%">
+          <stop offset="0%" stop-color="#4A3524"/><stop offset="100%" stop-color="#2E2118"/></radialGradient>
+      </defs>
+      <rect x="0" y="0" width="1180" height="520" fill="url(#ngrid)" opacity="0.5"/>
+      <ellipse cx="590" cy="258" rx="440" ry="205" fill="none" stroke="#E4C99F" stroke-width="1.4" stroke-dasharray="7 9" class="dash"/>
+      <g stroke="#E2612F" stroke-width="2" fill="none" class="flow" opacity=".8">
+        <path d="M590 258 L172 92"/><path d="M590 258 L432 66"/><path d="M590 258 L742 66"/>
+        <path d="M590 258 L1006 108"/><path d="M590 258 L1064 262"/><path d="M590 258 L992 424"/>
+        <path d="M590 258 L728 452"/><path d="M590 258 L440 452"/><path d="M590 258 L188 420"/>
+        <path d="M590 258 L118 258"/></g>
+      <circle cx="590" cy="258" r="76" fill="url(#hubg)"/>
+      <circle cx="590" cy="258" r="76" fill="none" stroke="#FFB169" stroke-width="1.2" opacity=".55"/>
+      <text x="590" y="244" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="19" font-weight="900">朴素 DP</text>
+      <text x="590" y="268" text-anchor="middle" fill="#FFB169" font-family="monospace" font-size="11">O(状态数 × 转移)</text>
+      <text x="590" y="290" text-anchor="middle" fill="#C0A183" font-family="monospace" font-size="9.5">只加速转移 · 不改状态</text>
+
+      <g font-family="serif" font-size="13" font-weight="700" text-anchor="middle">
+        <rect x="86" y="72" width="172" height="40" rx="12" fill="#E2612F"/><text x="172" y="97" fill="#fff">单调队列</text>
+        <rect x="352" y="46" width="160" height="40" rx="12" fill="#B9471B"/><text x="432" y="71" fill="#fff">单调栈</text>
+        <rect x="662" y="46" width="160" height="40" rx="12" fill="#6E7B2F"/><text x="742" y="71" fill="#fff">二分 tails</text>
+        <rect x="926" y="88" width="160" height="40" rx="12" fill="#0F7B6C"/><text x="1006" y="113" fill="#fff">斜率优化 CHT</text>
+        <rect x="984" y="242" width="160" height="40" rx="12" fill="#C9830F"/><text x="1064" y="267" fill="#fff">决策单调性</text>
+        <rect x="912" y="404" width="160" height="40" rx="12" fill="#A33A64"/><text x="992" y="429" fill="#fff">矩阵快速幂</text>
+        <rect x="648" y="432" width="160" height="40" rx="12" fill="#7A4A22"/><text x="728" y="457" fill="#fff">BIT / 线段树</text>
+        <rect x="360" y="432" width="160" height="40" rx="12" fill="#6E7B2F"/><text x="440" y="457" fill="#fff">CDQ 分治</text>
+        <rect x="108" y="400" width="160" height="40" rx="12" fill="#A33A64"/><text x="188" y="425" fill="#fff">四边形不等式</text>
+        <rect x="38" y="238" width="160" height="40" rx="12" fill="#E2612F"/><text x="118" y="263" fill="#fff">前缀和 / 差分</text>
+      </g>
+      <g font-family="monospace" font-size="9.8" fill="#8A6A45" text-anchor="middle">
+        <text x="172" y="128">窗口最值 · dp[i]=max dp[j]</text>
+        <text x="432" y="102">最近更大/更小 · 矩形</text>
+        <text x="742" y="102">tails 单调 · 答案二分</text>
+        <text x="1006" y="144">转移是 y=kx+b 形</text>
+        <text x="1064" y="298">opt[i] 单调不降</text>
+        <text x="992" y="460">线性递推 · n≤10¹⁸</text>
+        <text x="728" y="488">前缀最值 · 维度偏序</text>
+        <text x="440" y="488">三维偏序 · 动态统计</text>
+        <text x="188" y="456">区间 DP · Knuth</text>
+        <text x="118" y="294">区间和 O(1) 化</text>
+      </g>
+      <g font-family="monospace" font-size="10" fill="#7A4A22">
+        <rect x="36" y="16" width="12" height="12" rx="4" fill="#E2612F"/><text x="56" y="26">降低转移代价</text>
+        <rect x="176" y="16" width="12" height="12" rx="4" fill="#0F7B6C"/><text x="196" y="26">利用凸性/单调性</text>
+        <rect x="336" y="16" width="12" height="12" rx="4" fill="#A33A64"/><text x="356" y="26">代数加速</text>
+        <rect x="470" y="16" width="12" height="12" rx="4" fill="#7A4A22"/><text x="490" y="26">数据结构分担</text>
+        <text x="960" y="26">口诀：先看转移长什么样，再选武器</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- ═══ 08 前提验证 ═══ -->
+<section class="slide" data-title="前提验证与对拍">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>01 · VERIFY</div><h2>第一关：<em>前提验证，比写代码更重要</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么证明"这个优化能用"？<br>三条验证路径。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-teal"><h3><span class="n t">1</span>数学验证</h3>
+      <ul class="tick ok">
+        <li><b>凸性</b>：把 w(j,i) 对 j 求二阶差分</li>
+        <li><b>四边形不等式</b>：交换法证 <code>w[a][c]+w[b][d] ≤ w[a][d]+w[b][c]</code></li>
+        <li><b>opt 单调</b>：反证 + 交换两个决策</li>
+      </ul>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">2</span>数据验证</h3>
+      <ul class="tick arr">
+        <li>随机生成小数据，打表 <code>opt[i]</code></li>
+        <li>看它是否<b>一路向右不回头</b></li>
+        <li>不单调 → 老实用 Li Chao / 分块</li>
+      </ul>
+    </div>
+    <div class="card tint-rose"><h3><span class="n">3</span>对拍验证</h3>
+      <ul class="tick no">
+        <li>写<b>朴素版</b>（O(n²) 就行）</li>
+        <li>随机数据 20000 组对拍</li>
+        <li>失败样本<b>立刻最小化保存</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="card tint-grey"><h3>常见"前提不满足"的陷阱</h3>
+      <table style="margin-top:2px">
+        <tr><th>优化</th><th>常见错误前提</th></tr>
+        <tr><td>斜率优化</td><td>转移<b>不可分离</b>（含 <code>i·j</code> 混合项处理错）</td></tr>
+        <tr><td>决策单调</td><td>w 非凸，<code>opt</code> 其实会回头</td></tr>
+        <tr><td>Knuth</td><td>只有四边形、<b>缺单调性</b></td></tr>
+        <tr><td>WQS 二分</td><td>边际收益<b>递增</b>而非递减</td></tr>
+        <tr><td>单调队列</td><td>窗口端点<b>不单调移动</b></td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>本册的约定</h3>
+      <p class="muted">每种优化后面都跟着 <b>「前提」</b> 与 <b>「易错点」</b> 两块内容。
+      请把它们当成<b>使用说明书里的警告标签</b>：不看标签直接用，出问题是常态。</p>
+      <div class="split-line"></div>
+      <div class="pill-row">
+        <span class="pill hot">前提</span><span class="pill tq">推导</span><span class="pill pl">模板</span>
+        <span class="pill am">题单</span><span class="pill">易错</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 09 滚动数组 ═══ -->
+<section class="slide" data-title="滚动数组三型">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>02 · SPACE</div><h2>滚动数组：<em>三种滚动 + 方向规则</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么把 O(n²) 空间压到 O(n)？<br>关键看<b>依赖范围</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>三种滚动</h3>
+        <table style="margin-top:2px">
+          <tr><th>类型</th><th>依赖</th><th>做法</th></tr>
+          <tr><td><b>两层滚动</b></td><td>只看上一行</td><td class="mono">dp[i%2]</td></tr>
+          <tr><td><b>k 层滚动</b></td><td>看前 k 行</td><td class="mono">dp[i%k]</td></tr>
+          <tr><td><b>一维滚动</b></td><td>看同维更早值</td><td class="mono">按方向倒/正序</td></tr>
+        </table>
+      </div>
+      <div class="card tint-teal"><h3>方向规则（重点）</h3>
+        <ul class="tick arr">
+          <li>转移用 <code>dp[i-1][j-w]</code>（<b>上一行</b>）→ <b>倒序</b>枚举 j</li>
+          <li>转移用 <code>dp[i][j-w]</code>（<b>本行已更新</b>）→ <b>正序</b>枚举 j</li>
+          <li>需要左上角旧值（LCS）→ 先存 <code>prev</code> 再覆盖</li>
+        </ul>
+        <div class="split-line t"></div>
+        <p class="muted"><b>记忆法</b>：倒序 = "用旧值"；正序 = "用新值"。写完先手推 3 个格子。</p>
+      </div>
+      <div class="note warn"><b>易错：</b>滚动后忘改方向 = 静默错误（结果"像对的"但语义变了）；LCS 滚动忘存 <code>prev</code>；多测不重置数组。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot r"></span><span class="dot a"></span><em>rolling.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl"># ① 两层滚动：网格路径计数
+def paths(n, m):
+    dp = [1] * (m + 1)
+    for _ in range(1, n):
+        for j in range(1, m + 1):
+            dp[j] = (dp[j] + dp[j - 1]) % MOD      # dp[j] 是上一行
+    return dp[m]
+
+# ② 一维滚动 + 方向：0/1 背包（逆序）
+def knapsack01(w, v, m):
+    f = [0] * (m + 1)
+    for i in range(len(w)):
+        for j in range(m, w[i] - 1, -1):           # 倒序
+            f[j] = max(f[j], f[j - w[i]] + v[i])
+    return f[m]
+
+# ③ 一维滚动 + 方向：完全背包（正序）
+def knapsackFull(w, v, m):
+    f = [0] * (m + 1)
+    for i in range(len(w)):
+        for j in range(w[i], m + 1):               # 正序
+            f[j] = max(f[j], f[j - w[i]] + v[i])
+    return f[m]
+
+# ④ 需要左上角旧值：LCS 一维化
+def lcs(a, b):
+    dp = [0] * (len(b) + 1)
+    for i in range(len(a)):
+        prev = 0
+        for j in range(len(b)):
+            cur = dp[j + 1]
+            dp[j + 1] = prev + 1 if a[i] == b[j] \
+                else max(dp[j + 1], dp[j])
+            prev = cur
+    return dp[-1]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 10 滚动方向动画 ═══ -->
+<section class="slide" data-title="动画：滚动方向">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>02 · ANIMATION</div><h2>动画：<em>为什么方向决定成败</em></h2></div>
+    <div class="hint"><b>本页回答：</b>倒序与正序到底差在哪？<br>看格子的<b>覆盖顺序</b>。</div>
+  </div>
+  <div class="cols c2">
+    <div class="card tint-rose"><h3><span class="n">A</span>0/1 背包：必须<b>倒序</b></h3>
+      <svg viewBox="0 0 470 240" preserveAspectRatio="xMidYMid meet">
+        <defs><pattern id="gg1" width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#F0D9BE" stroke-width="0.7"/></pattern></defs>
+        <rect x="0" y="0" width="470" height="240" fill="url(#gg1)" opacity="0.5"/>
+        <text x="20" y="30" class="dfnlab r">状态数组 f[j]，从 j=m 往 0 扫（倒序）</text>
+        <g font-family="monospace" font-size="12" text-anchor="middle">
+          <rect x="24" y="56" width="62" height="46" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="55" y="84" fill="#A9700B">f[4]</text>
+          <rect x="98" y="56" width="62" height="46" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="129" y="84" fill="#A9700B">f[3]</text>
+          <rect x="172" y="56" width="62" height="46" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="203" y="84" fill="#A9700B">f[2]</text>
+          <rect x="246" y="56" width="62" height="46" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="277" y="84" fill="#A9700B">f[1]</text>
+          <rect x="320" y="56" width="62" height="46" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+          <text x="351" y="84" fill="#A9700B">f[0]</text>
+        </g>
+        <g class="slide-run" style="animation-direction:alternate-reverse">
+          <polygon points="152,120 176,120 164,136" fill="#E2612F"/>
+        </g>
+        <g stroke="#E2612F" stroke-width="2.4" fill="none" class="flow">
+          <path d="M388 46 L36 46"/></g>
+        <text x="212" y="152" text-anchor="middle" class="dfnlab r">先算大 j，再算小 j → 用的是"上一轮"的旧值</text>
+        <text x="212" y="180" text-anchor="middle" class="dfnlab g">等于二维的 dp[i-1][j-w]，语义正确</text>
+        <rect x="60" y="196" width="300" height="30" rx="10" fill="#EFF9F5" stroke="#BEE6D8"/>
+        <text x="210" y="216" text-anchor="middle" class="dfnlab">正确：每个物品只被用一次</text>
+      </svg>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">B</span>完全背包：必须<b>正序</b></h3>
+      <svg viewBox="0 0 470 240" preserveAspectRatio="xMidYMid meet">
+        <rect x="0" y="0" width="470" height="240" fill="url(#gg1)" opacity="0.5"/>
+        <text x="20" y="30" class="dfnlab">状态数组 f[j]，从 j=0 往 m 扫（正序）</text>
+        <g font-family="monospace" font-size="12" text-anchor="middle">
+          <rect x="24" y="56" width="62" height="46" rx="10" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="55" y="84" fill="#0F7B6C">f[0]</text>
+          <rect x="98" y="56" width="62" height="46" rx="10" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="129" y="84" fill="#0F7B6C">f[1]</text>
+          <rect x="172" y="56" width="62" height="46" rx="10" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="203" y="84" fill="#0F7B6C">f[2]</text>
+          <rect x="246" y="56" width="62" height="46" rx="10" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="277" y="84" fill="#0F7B6C">f[3]</text>
+          <rect x="320" y="56" width="62" height="46" rx="10" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="351" y="84" fill="#0F7B6C">f[4]</text>
+        </g>
+        <g class="slide-run" style="animation-direction:alternate">
+          <polygon points="62,120 86,120 74,136" fill="#0F7B6C"/>
+        </g>
+        <g stroke="#0F7B6C" stroke-width="2.4" fill="none" class="flow">
+          <path d="M36 46 L388 46"/></g>
+        <text x="212" y="152" text-anchor="middle" class="dfnlab">先算小 j，再算大 j → 用的是"本轮已更新"的值</text>
+        <text x="212" y="180" text-anchor="middle" class="dfnlab g">等于二维的 dp[i][j-w]，可重复使用物品</text>
+        <rect x="60" y="196" width="300" height="30" rx="10" fill="#FFF3E2" stroke="#F4DCAC"/>
+        <text x="210" y="216" text-anchor="middle" class="dfnlab r">正确：同一物品可无限次使用</text>
+      </svg>
+    </div>
+  </div>
+  <div class="note good"><b>一句话总结：</b><strong>倒序 = 用旧值 = 每件只能用一次；正序 = 用新值 = 可重复用。</strong>
+    写完先用 <code>n=2, m=4</code> 手推 5 个格子，立刻发现方向错误。</div>
+</section>
+
+<!-- ═══ 11 前缀和 ═══ -->
+<section class="slide" data-title="前缀和">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>02 · PREFIX SUM</div><h2>前缀和：<em>转移里的 O(n) 消掉</em></h2></div>
+    <div class="hint"><b>本页回答：</b>转移含"区间和"怎么办？<br>先预处理，再转移。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>公式与动画</h3>
+        <svg viewBox="0 0 430 200" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="430" height="200" fill="url(#gg1)" opacity="0.5"/>
+          <g>
+            <rect x="30" y="120" width="36" height="52" rx="6" fill="#EFC79A"/>
+            <rect x="76" y="98" width="36" height="74" rx="6" fill="#EFC79A"/>
+            <rect x="122" y="82" width="36" height="90" rx="6" fill="#EFC79A"/>
+            <rect x="168" y="66" width="36" height="106" rx="6" fill="#EFC79A"/>
+            <rect x="214" y="52" width="36" height="120" rx="6" fill="#EFC79A"/>
+            <rect x="260" y="38" width="36" height="134" rx="6" fill="#E2612F"/>
+            <rect x="306" y="26" width="36" height="146" rx="6" fill="#E2612F"/>
+            <rect x="352" y="14" width="36" height="158" rx="6" fill="#E2612F"/>
+          </g>
+          <g class="grow" style="transform-origin:48px 0">
+            <rect x="30" y="180" width="324" height="10" rx="5" fill="#0F7B6C" opacity=".55"/>
+          </g>
+          <text x="48" y="26" class="dfnlab g">S[i] = S[i-1] + a[i]</text>
+          <text x="330" y="26" class="dfnlab r">S[r]</text>
+          <path d="M30 180 L354 180" stroke="#0F7B6C" stroke-width="2.4"/>
+          <text x="30" y="196" class="dfnlab">l=1</text>
+          <text x="352" y="196" class="dfnlab">r</text>
+          <text x="215" y="16" class="dfnlab r">区间和 = S[r] - S[l-1]（O(1)）</text>
+        </svg>
+        <div class="split-line"></div>
+        <div class="formula" style="font-size:11.2px">
+          <span class="dim"># 二维前缀和</span><br>
+          s[i][j] = a[i][j] + s[i-1][j] + s[i][j-1] - s[i-1][j-1]<br>
+          子矩阵和 = <span class="hl">s[x2][y2]-s[x1-1][y2]-s[x2][y1-1]+s[x1-1][y1-1]</span>
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>与 DP 的三种组合</h3>
+        <ul class="tick arr">
+          <li><b>转移含区间和</b>：预处理前缀和，O(n)→O(1)</li>
+          <li><b>DP 中区间加</b>：差分 + 前缀和还原</li>
+          <li><b>二维限制</b>：矩形和 / 二维差分</li>
+        </ul>
+      </div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot a"></span><span class="dot g"></span><em>prefix.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def prefix_1d(a):
+    s = [0] * (len(a) + 1)
+    for i, x in enumerate(a, 1):
+        s[i] = s[i - 1] + x
+    return lambda l, r: s[r] - s[l - 1]      # 闭区间 [l, r]
+
+def prefix_2d(a):
+    n, m = len(a), len(a[0])
+    s = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            s[i][j] = (a[i - 1][j - 1] + s[i - 1][j]
+                       + s[i][j - 1] - s[i - 1][j - 1])
+    def query(x1, y1, x2, y2):
+        return (s[x2][y2] - s[x1 - 1][y2]
+                - s[x2][y1 - 1] + s[x1 - 1][y1 - 1])
+    return query
+
+def stone_merge_fast(a):
+    """石子合并：前缀和让 sum(l,r) 降到 O(1)"""
+    n = len(a)
+    pre = [0] * (n + 1)
+    for i in range(n):
+        pre[i + 1] = pre[i] + a[i]
+    f = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            f[i][j] = min(f[i][k] + f[k + 1][j]
+                          for k in range(i, j)) + pre[j + 1] - pre[i]
+    return f[0][n - 1]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 12 差分 ═══ -->
+<section class="slide" data-title="差分">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>02 · DIFFERENCE</div><h2>差分：<em>区间加 O(1)，还原 O(n)</em></h2></div>
+    <div class="hint"><b>本页回答：</b>DP 过程中反复"区间加"怎么办？<br>差分数组 + 最后还原。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>核心操作</h3>
+        <div class="formula" style="font-size:11.4px">
+          <span class="dim"># 区间 [l, r] 全部 +v</span><br>
+          d[l] <span class="hl">+= v</span>；d[r+1] <span class="hl">-= v</span><br><br>
+          <span class="dim"># 还原原数组</span><br>
+          a[i] = a[i-1] + d[i]　<span class="dim"># 前缀和</span><br><br>
+          <span class="dim"># 二维差分</span><br>
+          d[x1][y1]+=v; d[x2+1][y1]-=v;<br>
+          d[x1][y2+1]-=v; d[x2+1][y2+1]+=v
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>什么时候用</h3>
+        <ul class="tick arr">
+          <li><b>多次区间修改</b>，最后只要结果 → 差分</li>
+          <li><b>中间过程需要实时值</b> → 线段树（懒标记）</li>
+          <li><b>只加不减 + 最后统计</b> → 差分最省代码</li>
+        </ul>
+      </div>
+      <div class="note warn"><b>易错：</b>下标从 0 还是从 1 开始要统一；<code>r+1</code> 越界要判；二维差分四个点漏一个。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot r"></span><span class="dot a"></span><em>diff.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def range_add_then_restore(n, ops):
+    """多次区间加，最后还原数组"""
+    d = [0] * (n + 2)
+    for l, r, v in ops:
+        d[l] += v
+        d[r + 1] -= v
+    cur, out = 0, []
+    for i in range(1, n + 1):
+        cur += d[i]
+        out.append(cur)
+    return out
+
+def diff_2d(n, m, ops):
+    """二维差分：子矩阵加"""
+    d = [[0] * (m + 2) for _ in range(n + 2)]
+    for x1, y1, x2, y2, v in ops:
+        d[x1][y1] += v
+        d[x2 + 1][y1] -= v
+        d[x1][y2 + 1] -= v
+        d[x2 + 1][y2 + 1] += v
+    a = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            a[i][j] = (d[i][j] + a[i - 1][j]
+                       + a[i][j - 1] - a[i - 1][j - 1])
+    return a
+
+# 组合示例：DP 里"未来影响"用差分累加
+def dp_with_future_add(n, events):
+    """events = [(l, r, gain)]，求每个位置的累计收益"""
+    d = [0] * (n + 2)
+    for l, r, gain in events:
+        d[l] += gain
+        d[r + 1] -= gain
+    cur = 0
+    dp = [0] * (n + 1)
+    for i in range(1, n + 1):
+        cur += d[i]
+        dp[i] = max(dp[i - 1], cur)          # 转移 O(1)
+    return dp[n]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 13 预处理与组合数 ═══ -->
+<section class="slide" data-title="预处理与组合数">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>02 · PRECOMPUTE</div><h2>预处理与组合数：<em>把 O(n) 常数降到 O(1)</em></h2></div>
+    <div class="hint"><b>本页回答：</b>转移里反复算组合数 / 幂？<br>预处理 + 逆元。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>三条常用预处理</h3>
+        <ul class="tick arr">
+          <li><b>阶乘 + 逆元</b>：组合数 O(1) 查询</li>
+          <li><b>前缀最值 / 前缀和</b>：转移 O(1)</li>
+          <li><b>转移矩阵 / 系数</b>：常量一次性构造</li>
+        </ul>
+        <div class="split-line"></div>
+        <div class="formula" style="font-size:11.2px">
+          fact[0..n]、inv_fact[n] = fact[n]^(MOD-2)<br>
+          C(n, k) = <span class="hl">fact[n]·inv_fact[k]·inv_fact[n-k]</span> % MOD<br>
+          <span class="dim"># 逆元递推：inv[i] = -(MOD//i)·inv[MOD%i] % MOD</span>
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>复杂度收益</h3>
+        <table style="margin-top:2px">
+          <tr><th>做法</th><th>每次代价</th><th>总代价</th></tr>
+          <tr><td>每次现算组合数</td><td class="mono">O(n)</td><td class="mono">O(n²)</td></tr>
+          <tr><td>预处理阶乘逆元</td><td class="mono">O(1)</td><td class="mono">O(n + Q)</td></tr>
+          <tr><td>每次现算 a^k</td><td class="mono">O(log k)</td><td class="mono">O(Q log k)</td></tr>
+          <tr><td>递推 / 预处理</td><td class="mono">O(1)</td><td class="mono">O(n + Q)</td></tr>
+        </table>
+      </div>
+      <div class="note good"><b>提示：</b>在 Python 里整数很大不会溢出，但<b>取模顺序</b>仍要正确；在 C++ 里要小心 <code>long long</code> 中间量。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot g"></span><span class="dot a"></span><em>precompute.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">MOD = 10 ** 9 + 7
+
+def build_comb(n):
+    """阶乘 + 逆元：组合数 O(1) 查询"""
+    fact = [1] * (n + 1)
+    for i in range(1, n + 1):
+        fact[i] = fact[i - 1] * i % MOD
+    inv_fact = [1] * (n + 1)
+    inv_fact[n] = pow(fact[n], MOD - 2, MOD)     # 费马小定理
+    for i in range(n, 0, -1):
+        inv_fact[i - 1] = inv_fact[i] * i % MOD
+
+    def C(n, k):
+        if k &lt; 0 or k &gt; n:
+            return 0
+        return fact[n] * inv_fact[k] % MOD * inv_fact[n - k] % MOD
+    return C
+
+def build_prefix_max(a):
+    """前缀最大 / 次大：转移 O(1)"""
+    pre_max = [float('-inf')] * (len(a) + 1)
+    for i, x in enumerate(a, 1):
+        pre_max[i] = max(pre_max[i - 1], x)
+    return pre_max
+
+def build_sparse_table(a):
+    """ST 表：区间最值 O(1) 查询，O(n log n) 预处理"""
+    n = len(a)
+    K = n.bit_length()
+    st = [[0] * n for _ in range(K)]
+    st[0] = a[:]
+    for k in range(1, K):
+        for i in range(n - (1 &lt;&lt; k) + 1):
+            st[k][i] = max(st[k - 1][i],
+                           st[k - 1][i + (1 &lt;&lt; (k - 1))])
+    def query(l, r):
+        k = (r - l + 1).bit_length() - 1
+        return max(st[k][l], st[k][r - (1 &lt;&lt; k) + 1])
+    return query</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 14 单调队列原理 ═══ -->
+<section class="slide" data-title="单调队列原理">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · MONO QUEUE</div><h2>单调队列：<em>两条不变量 + 均摊 O(n)</em></h2></div>
+    <div class="hint"><b>本页回答：</b>为什么单调队列是 O(n)？<br>每个下标<b>只进出各一次</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">1</span>两条不变量</h3>
+        <ul class="tick">
+          <li><b>下标递增</b>（队首最旧、队尾最新）</li>
+          <li><b>值单调</b>（求最大值时值递减）</li>
+          <li>队首 = 当前窗口最优；队尾被新元素压制就弹掉</li>
+        </ul>
+        <div class="split-line t"></div>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 求窗口最大值</span><br>
+          1) <span class="hl">弹队首</span>：deque[0] ≤ i-k（出窗口）<br>
+          2) <span class="hl">弹队尾</span>：a[deque[-1]] ≤ a[i]（被压制）<br>
+          3) <span class="ok">入队</span>：deque.append(i)<br>
+          4) 答案：a[deque[0]]
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>均摊分析</h3>
+        <p class="muted">每个下标<b>至多入队一次、出队一次</b> → 总操作 O(n)。
+        弹掉的都是"再也不可能成为答案"的元素，所以<b>不会漏解</b>。</p>
+      </div>
+      <div class="note warn"><b>易错：</b>弹队首条件写成 <code>&lt;</code>（应是 <code>≤ i-k</code>）；队列空时没判；求最小值忘改比较方向。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot r"></span><span class="dot a"></span><em>mono_queue.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">from collections import deque
+
+def window_max(a, k):
+    """滑动窗口最大值：O(n)"""
+    dq = deque()          # 存下标，对应值单调递减
+    out = []
+    for i, x in enumerate(a):
+        while dq and dq[0] &lt;= i - k:          # 出窗口
+            dq.popleft()
+        while dq and a[dq[-1]] &lt;= x:          # 被压制
+            dq.pop()
+        dq.append(i)
+        if i &gt;= k - 1:
+            out.append(a[dq[0]])
+    return out
+
+def dp_window_max(dp, a, k):
+    """dp[i] = max{dp[j]} + a[i], j in [i-k, i-1]"""
+    n = len(a)
+    dq = deque()
+    f = [0] * n
+    for i in range(n):
+        while dq and dq[0] &lt;= i - k - 1:      # 注意边界
+            dq.popleft()
+        f[i] = (f[dq[0]] if dq else 0) + a[i]
+        while dq and f[dq[-1]] &lt;= f[i]:
+            dq.pop()
+        dq.append(i)
+    return max(f)
+
+def jump_game_vi(nums, k):
+    """LC 1696：dp[i] = nums[i] + max(dp[i-k..i-1])"""
+    dq = deque([0])
+    dp = [nums[0]] + [0] * (len(nums) - 1)
+    for i in range(1, len(nums)):
+        while dq and dq[0] &lt; i - k:
+            dq.popleft()
+        dp[i] = dp[dq[0]] + nums[i]
+        while dq and dp[dq[-1]] &lt;= dp[i]:
+            dq.pop()
+        dq.append(i)
+    return dp[-1]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 15 演示① 单调队列 ═══ -->
+<section class="slide" data-title="演示① 单调队列">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>DEMO 01 · MONO QUEUE</div><h2>演示：<em>队列到底在弹什么</em></h2></div>
+    <div class="hint"><b>本页回答：</b>弹队首 / 弹队尾各解决什么？<br>点<b>单步</b>细看。</div>
+  </div>
+  <div class="demo" style="flex:none;height:312px">
+    <div class="demo-head"><b>滑动窗口最值 · 单调队列</b><span class="dim2">k = 4 · a = [2,1,5,3,4,8,2,6,7,1]</span>
+      <div class="dbtns">
+        <button class="dbtn on" data-demo="dq" data-act="modeMax">求最大值</button>
+        <button class="dbtn" data-demo="dq" data-act="modeMin">求最小值</button>
+        <button class="dbtn" data-demo="dq" data-act="play">播放</button>
+        <button class="dbtn" data-demo="dq" data-act="step">单步</button>
+        <button class="dbtn" data-demo="dq" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div class="bars" id="dqBars"></div>
+      <div class="legend">
+        <span><i style="background:#E2612F"></i>当前元素</span>
+        <span><i style="background:#0F7B6C"></i>队首（答案）</span>
+        <span><i style="background:#EFC79A"></i>窗口内</span>
+        <span><i style="background:#D9B48C"></i>已出窗</span>
+        <span><i style="background:#EFE2CC"></i>未处理</span>
+      </div>
+      <div class="dchips" id="dqDeque"></div>
+      <div class="dlog" id="dqLog"></div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3>观察一</h3><p class="muted"><b>弹队首</b>只和"下标过期"有关，与值大小无关；它保证答案在窗口内。</p></div>
+    <div class="card tint-teal"><h3>观察二</h3><p class="muted"><b>弹队尾</b>只和"值被压制"有关；被弹掉的元素<b>永远不可能再成为答案</b>。</p></div>
+    <div class="card tint-amber"><h3>观察三</h3><p class="muted">切到"求最小值"后只有<b>比较方向</b>变了，结构完全相同——这就是模板可复用的原因。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 16 单调队列 DP 形态 ═══ -->
+<section class="slide" data-title="单调队列的 DP 形态">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · DP PATTERN</div><h2>单调队列的 <em>DP 形态与变形</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候能套单调队列？<br>看<b>转移里最值的窗口</b>。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">1</span>标准形态</h3>
+        <div class="formula" style="font-size:11.2px">
+          <span class="dim"># ① 窗口最值</span><br>dp[i] = <span class="hl">max{dp[j]}</span> + w(i), j∈[i-k,i-1]<br><br>
+          <span class="dim"># ② 带偏移（需要预处理 g[j]）</span><br>dp[i] = <span class="hl">max{g[j]}</span> + h(i), 其中 g[j]=dp[j]+t(j)<br><br>
+          <span class="dim"># ③ 双端（环形）</span><br>断环为链 / 复制一遍数组
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>变形思路</h3>
+        <ul class="tick arr">
+          <li>转移里的 <code>w(i,j)</code> 若能<b>拆成只与 i、只与 j</b> 的项 → 合并进队列存的值</li>
+          <li>若还有 <code>i·j</code> 交叉项 → 那是<b>斜率优化</b>，不是单调队列</li>
+          <li>窗口端点不连续移动 → 改用<b>线段树</b></li>
+        </ul>
+      </div>
+      <div class="note good"><b>判断：</b>看转移里的 j 是不是<b>一个连续区间</b>且端点单调右移；是 → 单调队列。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot g"></span><span class="dot p"></span><em>mono_dp.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">from collections import deque
+
+def candy_game(a, L, R, C):
+    """dp[i] = a[i] + max(dp[j]) + C，j in [i-R, i-L]"""
+    n = len(a)
+    dp = [0] * n
+    dq = deque()
+    for i in range(n):
+        # 窗口 [i-R, i-L]
+        while dq and dq[0] &lt; i - L:
+            dq.popleft()
+        if dq and dq[0] &gt;= i - R:
+            dp[i] = dp[dq[0]] + a[i] + C
+        else:
+            dp[i] = a[i] + C                  # 无法到达
+        while dq and dp[dq[-1]] &lt;= dp[i]:
+            dq.pop()
+        dq.append(i)
+    return max(dp)
+
+def max_submatrix_by_row(mat):
+    """逐行枚举上边界 + 前缀和 + 单调队列（可选）"""
+    n, m = len(mat), len(mat[0])
+    best = 0
+    for top in range(n):
+        col = [0] * m
+        for bottom in range(top, n):
+            for j in range(m):
+                col[j] += mat[bottom][j]
+            # 对 col 求最大子段和（Kadane）
+            cur, run = 0, 0
+            for x in col:
+                run = max(0, run + x)
+                cur = max(cur, run)
+            best = max(best, cur)
+    return best
+
+def ring_window_max(a, k):
+    """环形滑窗：复制一遍 + 窗口长度 k"""
+    n = len(a)
+    b = a + a
+    return window_max(b, k)[:n]              # 复用前面模板</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 17 单调队列题单 ═══ -->
+<section class="slide" data-title="单调队列题单">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · PROBLEMS</div><h2>单调队列 <em>题单 · 带思路</em></h2></div>
+    <div class="hint"><b>本页回答：</b>练哪些题？<br>10 题覆盖所有变形。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1440" target="_blank">P1440 求 m 区间内的最小值</a></td>
+      <td>滑窗入门</td><td>题目要求"输出第 i 个<b>之前</b>的 m 个最小值"，窗口<b>提前一格</b>。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1886" target="_blank">P1886 滑动窗口 / 单调队列</a></td>
+      <td>max/min 同求</td><td>两个队列各跑一遍；<b>比较方向相反</b>，复制代码必改符号。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/sliding-window-maximum/" target="_blank">239 滑动窗口最大值</a></td>
+      <td>标准模板</td><td>队列存<b>下标</b>（需要判断出窗）；答案长度 <code>n-k+1</code>。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/jump-game-vi/" target="_blank">1696 跳跃游戏 VI</a></td>
+      <td>DP + 队列</td><td><code>dp[i]=nums[i]+max(dp[i-k..i-1])</code>；入队前弹掉更小的 <code>dp</code>。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/constrained-subsequence-sum/" target="_blank">1425 带限制的子序列和</a></td>
+      <td>同构变体</td><td>与 1696 同构，但<b>必须跳</b>（不能停留），初值单独处理。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/max-value-of-equation/" target="_blank">1499 满足不等式的最大值</a></td>
+      <td>变形</td><td>展开 <code>yi+yj+|xi-xj|</code> 成 <code>(yj-xj)+(yi+xi)</code>，对 <code>yj-xj</code> 维护队列。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1725" target="_blank">P1725 琪露诺</a></td>
+      <td>DP + 窗口</td><td><code>dp[i]=a[i]+max(dp[i-R..i-L])</code>；注意跳跃范围有<b>下界</b>。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2216" target="_blank">P2216 理想的正方形</a></td>
+      <td>二维滑窗</td><td>先每行滑出宽 n 的最值，再每列滑出高 n 的最值；<b>两次队列</b>。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2564" target="_blank">P2564 生日礼物</a></td>
+      <td>双指针</td><td>按颜色计数，"尺取"维护每种颜色至少一个的最短区间。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2254" target="_blank">P2254 [NOI2005]瑰丽华尔兹</a></td>
+      <td>分方向 DP</td><td>把连续同方向操作合并成一段，每段用<b>单调队列</b>优化同一方向转移。</td></tr>
+  </table>
+  <div class="note good"><b>识别口诀：</b>转移里出现 <strong>max/min over 连续下标区间</strong>、窗口端点单调移动 → 单调队列。</div>
+</section>
+
+<!-- ═══ 18 单调栈原理 ═══ -->
+<section class="slide" data-title="单调栈原理">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · MONO STACK</div><h2>单调栈：<em>找"最近更优"与"管辖区间"</em></h2></div>
+    <div class="hint"><b>本页回答：</b>单调栈和队列差在哪？<br>一个管<b>窗口</b>，一个管<b>最近</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">1</span>三类问题</h3>
+        <ul class="tick arr">
+          <li>每个元素<b>左 / 右第一个更大（小）</b>的元素</li>
+          <li>每个元素能"管辖"的<b>最长区间</b>（矩形面积）</li>
+          <li>DP 里：<code>dp[i] = max over "被 i 覆盖的范围"</code></li>
+        </ul>
+        <div class="split-line t"></div>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 单调递增栈（求左侧第一个更小）</span><br>
+          while stack and a[stack[-1]] <span class="hl">&gt;= a[i]</span>: stack.pop()<br>
+          left[i] = <span class="ok">stack[-1] if stack else -1</span><br>
+          stack.append(i)
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>柱状图最大矩形</h3>
+        <div class="formula" style="font-size:11px">
+          对每个 i，找 <span class="hl">left[i] &lt; h[i] &lt; right[i]</span><br>
+          面积 = <span class="ok">h[i] * (right[i] - left[i] - 1)</span><br>
+          两端补哨兵 0，免判空
+        </div>
+      </div>
+      <div class="note warn"><b>易错：</b>"严格大于"与"大于等于"弹栈条件不同；忘补哨兵；栈存值而非<b>下标</b>导致算不出宽度。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot r"></span><span class="dot p"></span><em>mono_stack.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def nearest_greater_left(a):
+    """左侧第一个 &gt; a[i] 的下标"""
+    n = len(a)
+    left = [-1] * n
+    st = []                       # 存下标，值单调递减
+    for i in range(n):
+        while st and a[st[-1]] &lt;= a[i]:
+            st.pop()
+        left[i] = st[-1] if st else -1
+        st.append(i)
+    return left
+
+def largest_rectangle(heights):
+    """LC 84：柱状图中最大矩形"""
+    h = [0] + list(heights) + [0]     # 两端哨兵
+    st, best = [], 0
+    for i in range(len(h)):
+        while st and h[st[-1]] &gt; h[i]:
+            j = st.pop()
+            width = i - st[-1] - 1 if st else i
+            best = max(best, h[j] * width)
+        st.append(i)
+    return best
+
+def largest_submatrix(mat):
+    """最大全 1 矩形：逐行当底边"""
+    m = len(mat[0])
+    h = [0] * m
+    best = 0
+    for row in mat:
+        for j in range(m):
+            h[j] = h[j] + 1 if row[j] else 0
+        best = max(best, largest_rectangle(h))
+    return best
+
+def next_smaller(a):
+    """右侧第一个 &lt; a[i]：反向跑"""
+    n = len(a)
+    right = [n] * n
+    st = []
+    for i in range(n - 1, -1, -1):
+        while st and a[st[-1]] &gt;= a[i]:
+            st.pop()
+        right[i] = st[-1] if st else n
+        st.append(i)
+    return right</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 19 演示② 单调栈 ═══ -->
+<section class="slide" data-title="演示② 柱状图最大矩形">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>DEMO 02 · MONO STACK</div><h2>演示：<em>弹栈如何"扩展"矩形宽度</em></h2></div>
+    <div class="hint"><b>本页回答：</b>为什么弹栈时算面积？<br>被弹的柱子<b>能延伸的宽度到此为止</b>。</div>
+  </div>
+  <div class="demo" style="flex:none;height:330px">
+    <div class="demo-head"><b>柱状图最大矩形 · 单调栈</b><span class="dim2">h = [2,1,5,6,2,3] · 两端哨兵 0</span>
+      <div class="dbtns">
+        <button class="dbtn" data-demo="st" data-act="play">播放</button>
+        <button class="dbtn" data-demo="st" data-act="step">单步</button>
+        <button class="dbtn" data-demo="st" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div class="hwrap">
+        <div class="hbars" id="stBars"></div>
+        <div class="hrect" id="stRect" style="display:none"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#E2612F"></i>当前扫描柱</span>
+        <span><i style="background:#0F7B6C"></i>栈内（还没被弹）</span>
+        <span><i style="background:#D9B48C"></i>本次被弹出</span>
+        <span><i style="background:#F2A63B"></i>历史最大矩形</span>
+      </div>
+      <div class="dchips" id="stStack"></div>
+      <div class="dlog" id="stLog"></div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3>关键</h3><p class="muted">被弹出的柱子 j：<b>它作为高度的矩形，在 i 处必须停止</b>；此时它的右边界就是 i，左边界是栈里下一个元素。</p></div>
+    <div class="card tint-teal"><h3>宽度公式</h3><p class="muted"><code>width = i - st[-1] - 1</code>；栈空时 <code>width = i</code>（左边全都能延伸）。</p></div>
+    <div class="card tint-amber"><h3>哨兵</h3><p class="muted">两端补 0，可以保证最后栈里的元素也会被弹出，<b>免去收尾特判</b>。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 20 单调栈题单 ═══ -->
+<section class="slide" data-title="单调栈题单">
+  <div class="sl-head">
+    <div><div class="kicker teal"><i></i>03 · PROBLEMS</div><h2>单调栈 <em>题单 · 带思路</em></h2></div>
+    <div class="hint"><b>本页回答：</b>三种形状各练几题？<br>最近更优 / 管辖区间 / 计数。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/largest-rectangle-in-histogram/" target="_blank">84 柱状图中最大的矩形</a></td>
+      <td>模板</td><td>两端补 0 哨兵；弹栈时 <code>i - st[-1] - 1</code> 算宽度。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/maximal-rectangle/" target="_blank">85 最大矩形</a></td>
+      <td>二维转化</td><td>每行累计"以该行为底的高度数组"，逐行跑 84 题。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1901" target="_blank">P1901 发射站</a></td>
+      <td>双向最近更高</td><td>正反各跑一遍单调栈，得左右第一个更高的下标，再分配能量。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2947" target="_blank">P2947 [USACO09OPEN]Look Up S</a></td>
+      <td>右侧第一个更高</td><td>从右往左跑单调递减栈；比正向更好写，注意下标换算。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/next-greater-element-i/" target="_blank">496 下一个更大元素 I</a></td>
+      <td>最近更优</td><td>哈希表记答案，单调栈一次扫描，比暴力 O(n²) 干净。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/daily-temperatures/" target="_blank">739 每日温度</a></td>
+      <td>最近更优</td><td>答案 = <code>next[i] - i</code>；栈存下标，弹栈时填答案。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2422" target="_blank">P2422 良好的感觉</a></td>
+      <td>管辖区间</td><td>对每个元素求"以它为最小值的最长区间"，枚举最小值贡献。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1191" target="_blank">P1191 矩形</a></td>
+      <td>计数版</td><td>与最大矩形同构，但统计<b>数量</b>：每个元素贡献 <code>h·width</code>。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2559" target="_blank">P2559 [AHOI2002]排队</a></td>
+      <td>结构综合</td><td>结合树状数组与单调结构，适合检验"选型能力"。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/largest-rectangle-in-submatrix/" target="_blank">最大全 1 矩形（变体）</a></td>
+      <td>综合</td><td>逐行 + 高度数组 + 单调栈；写一版测自己是否真的掌握。</td></tr>
+  </table>
+  <div class="note good"><b>识别口诀：</b>问"<strong>左右第一个更优</strong>"或"<strong>能覆盖多宽</strong>" → 单调栈；问"<strong>连续 k 个里的最优</strong>" → 单调队列。</div>
+</section>
+
+<!-- ═══ 21 LIS tails 原理 ═══ -->
+<section class="slide" data-title="LIS tails 原理">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>04 · BINARY SEARCH</div><h2>LIS 的 <em>tails 结构</em>：O(n log n) 的来源</h2></div>
+    <div class="hint"><b>本页回答：</b>tails 到底是什么？<br>它<b>不是答案序列</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-olive"><h3><span class="n o">1</span>tails 的三层含义</h3>
+        <div class="formula" style="font-size:11.2px">
+          tails[k] = <span class="hl">长度 k+1 的递增子序列的最小末尾</span><br>
+          <span class="dim"># 性质</span><br>
+          ① tails 单调递增（可二分）<br>
+          ② len(tails) = <span class="ok">LIS 长度</span><br>
+          ③ tails 里的元素<b>未必</b>构成一个合法 LIS
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>为什么正确</h3>
+        <ul class="tick arr">
+          <li>把"末尾更小"看作<b>更有前途</b>的状态</li>
+          <li>同长度下，末尾更小的一定不差（可替代性）</li>
+          <li>所以只需维护<b>每个长度的最小末尾</b></li>
+        </ul>
+      </div>
+      <div class="card tint-teal"><h3>两种二分</h3>
+        <table style="margin-top:2px">
+          <tr><th>题意</th><th>二分函数</th></tr>
+          <tr><td>严格递增</td><td class="mono">bisect_left</td></tr>
+          <tr><td>非严格递增</td><td class="mono">bisect_right</td></tr>
+          <tr><td>严格递减</td><td class="mono">取负 / 反向</td></tr>
+        </table>
+      </div>
+      <div class="note warn"><b>易错：</b>严格 / 非严格选错二分；把 tails 当答案输出；LIS 计数版的计数逻辑写错。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot o"></span><span class="dot a"></span><em>lis.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">import bisect
+
+# ① 长度：tails
+def lis(a):
+    tails = []
+    for x in a:
+        k = bisect.bisect_left(tails, x)   # 严格递增用 left
+        if k == len(tails):                # 非严格递增改 right
+            tails.append(x)
+        else:
+            tails[k] = x
+    return len(tails)
+
+# ② 求一条 LIS：记录每个元素的前驱
+def lis_sequence(a):
+    n = len(a)
+    tails, pos, pre = [], [], [-1] * n
+    for i, x in enumerate(a):
+        k = bisect.bisect_left(tails, x)
+        if k == len(tails):
+            tails.append(x)
+            pos.append(i)
+        else:
+            tails[k] = x
+            pos[k] = i
+        pre[i] = pos[k - 1] if k else -1
+    seq, cur = [], pos[-1]
+    while cur != -1:
+        seq.append(a[cur])
+        cur = pre[cur]
+    return seq[::-1]
+
+# ③ 两维限制的 LIS：按一维排序 + 另一维 LIS
+def lis_2d(points):
+    points.sort(key=lambda p: (p[0], -p[1]))
+    tails = []
+    for _, y in points:
+        k = bisect.bisect_left(tails, y)
+        if k == len(tails):
+            tails.append(y)
+        else:
+            tails[k] = y
+    return len(tails)</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 22 演示③ tails ═══ -->
+<section class="slide" data-title="演示③ tails 演变">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>DEMO 03 · TAILS</div><h2>演示：<em>tails 数组如何被二分改写</em></h2></div>
+    <div class="hint"><b>本页回答：</b>二分后是"替换"还是"追加"？<br>看位置。</div>
+  </div>
+  <div class="demo" style="flex:none;height:300px">
+    <div class="demo-head"><b>LIS · tails 演变</b><span class="dim2">序列 a = [3,1,4,1,5,9,2,6,5] · bisect_left</span>
+      <div class="dbtns">
+        <button class="dbtn" data-demo="tls" data-act="play">播放</button>
+        <button class="dbtn" data-demo="tls" data-act="step">单步</button>
+        <button class="dbtn" data-demo="tls" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div class="dtab" id="tlsSeq"></div>
+      <div class="legend">
+        <span><i style="background:#E2612F"></i>当前元素 x</span>
+        <span><i style="background:#0F7B6C"></i>tails（每个长度的最小末尾）</span>
+        <span><i style="background:#D9B48C"></i>还未处理</span>
+      </div>
+      <div class="dchips" id="tlsArr"></div>
+      <div class="dlog" id="tlsLog"></div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-olive"><h3>观察一</h3><p class="muted">当 x 大于所有 tails → <b>追加</b>，LIS 长度 +1；否则在某位置<b>替换</b>，长度不变但"更有前途"。</p></div>
+    <div class="card tint-amber"><h3>观察二</h3><p class="muted">tails 始终<b>递增</b>，所以二分合法；这也是 O(n log n) 的来源。</p></div>
+    <div class="card tint-rose"><h3>观察三</h3><p class="muted">演示结束后 tails 长度 = <b>5</b>，但 tails 里的数并不是输入序列的一个 LIS —— <b>别拿它当答案</b>。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 23 二分答案 ═══ -->
+<section class="slide" data-title="二分答案 + 判定">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>04 · BINARY ANSWER</div><h2>二分答案 + 判定：<em>把求最优转成问可行</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候能二分答案？<br><b>单调性</b>：可行则更松也可行。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-olive"><h3><span class="n o">1</span>模板动作</h3>
+        <div class="step"><div class="idx">1</div><div>定<b>上下界</b>：答案范围 <code>[lo, hi]</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div>写 <code>check(mid)</code>：<b>贪心 / DP</b> 判可行</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div>标准二分（找<b>最小满足</b> / <b>最大满足</b>）</div></div>
+      </div>
+      <div class="card tint-amber"><h3>两种二分模板</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 找最小满足</span><br>
+          while lo &lt; hi:<br>
+          &nbsp;&nbsp;mid = (lo + hi) // 2<br>
+          &nbsp;&nbsp;if check(mid): hi = mid<br>
+          &nbsp;&nbsp;else: lo = mid + 1<br><br>
+          <span class="dim"># 找最大满足：反向更新</span>
+        </div>
+      </div>
+      <div class="note warn"><b>易错：</b><code>while l &lt; r</code> 配 <code>l = mid</code> 死循环；浮点二分忘设精度与次数上限；<code>check</code> 里的 DP 初值写错。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot o"></span><span class="dot g"></span><em>binary_answer.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def split_min_max(nums, k):
+    """分割数组最小化最大值"""
+    def check(limit):
+        groups, cur = 1, 0
+        for x in nums:
+            if cur + x &gt; limit:
+                groups += 1
+                cur = x
+            else:
+                cur += x
+        return groups &lt;= k
+
+    lo, hi = max(nums), sum(nums)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if check(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def min_max_distance(points, k):
+    """最小化最大距离（浮点二分）"""
+    def check(d):
+        need, last = 0, -1e18
+        for x in points:
+            if x - last &gt; d:
+                need += 1
+                last = x
+        return need &lt;= k
+
+    lo, hi = 0.0, points[-1] - points[0]
+    for _ in range(60):                    # 固定次数更安全
+        mid = (lo + hi) / 2
+        if check(mid):
+            hi = mid
+        else:
+            lo = mid
+    return lo
+
+def check_with_dp(limit):
+    """check 里用 DP：能否在代价 ≤ limit 下完成"""
+    n = len(VALUE)
+    dp = [float('inf')] * (n + 1)
+    dp[0] = 0
+    for i in range(1, n + 1):
+        for j in range(i):
+            if cost(j, i) &lt;= limit:        # 限制变成可行性
+                dp[i] = min(dp[i], dp[j] + 1)
+    return dp[n] &lt;= MAX_GROUPS</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 24 斜率优化：从 O(n²) 说起 ═══ -->
+<section class="slide" data-title="斜率优化：从 O(n²) 说起">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · CHT</div><h2>斜率优化：<em>从朴素 O(n²) 一步步化开</em></h2></div>
+    <div class="hint"><b>本页回答：</b>怎么想到"斜率"？<br>看<b>代数变形</b>的过程。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-plum"><h3><span class="n p">1</span>题目形态</h3>
+        <div class="formula" style="font-size:11.2px">
+          <span class="dim"># 例：把 n 个数分成若干段，代价 = Σ(段和)²</span><br>
+          dp[i] = min<sub>j&lt;i</sub> { dp[j] + <span class="hl">(S[i] - S[j])²</span> }<br>
+          <span class="dim"># 朴素 O(n²)，n=5×10⁵ 时超时</span>
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>变形三步（动画）</h3>
+        <div class="step"><div class="idx">1</div><div>展开平方：<code>(S[i]-S[j])² = S[i]² - 2S[i]S[j] + S[j]²</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div>把<b>只与 i 有关</b>的项提出去：<code>S[i]²</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div>剩下的写成 <code>y_j - k_i·x_j</code> 的形式 → <b>直线截距</b></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto">
+        <svg viewBox="0 0 470 300" preserveAspectRatio="xMidYMid meet">
+          <defs><pattern id="pg2" width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#EFDCC0" stroke-width="0.7"/></pattern></defs>
+          <rect x="0" y="0" width="470" height="300" fill="url(#pg2)" opacity="0.5"/>
+          <rect x="16" y="18" width="438" height="58" rx="12" fill="#FDF1F5" stroke="#EFCBD8"/>
+          <text x="235" y="42" text-anchor="middle" class="dfnlab p">dp[i] = min{ dp[j] + S[i]² - 2·S[i]·S[j] + S[j]² }</text>
+          <text x="235" y="64" text-anchor="middle" class="dfnlab g">↑ 只与 i 有关的 S[i]² 可以提出去</text>
+
+          <rect x="16" y="94" width="438" height="58" rx="12" fill="#FFF7E6" stroke="#F4DCAC"/>
+          <text x="235" y="118" text-anchor="middle" class="dfnlab a">dp[i] = S[i]² + min{ (dp[j]+S[j]²) - 2S[i]·S[j] }</text>
+          <text x="235" y="140" text-anchor="middle" class="dfnlab g">↑ 现在是：y_j - k_i·x_j 的形式</text>
+
+          <rect x="16" y="170" width="438" height="58" rx="12" fill="#E9F7F2" stroke="#BEE6D8"/>
+          <text x="235" y="194" text-anchor="middle" class="dfnlab">点 P_j = ( x_j , y_j ) = ( S[j] , dp[j] + S[j]² )</text>
+          <text x="235" y="216" text-anchor="middle" class="dfnlab r">查询斜率 k_i = 2·S[i]；截距最小 ⇒ 最优</text>
+
+          <g class="flow" stroke="#A33A64" stroke-width="2" fill="none">
+            <path d="M235 76 L235 92"/><path d="M235 152 L235 168"/></g>
+          <g class="slide-run">
+            <circle cx="70" cy="262" r="9" fill="#E2612F"/>
+            <circle cx="140" cy="262" r="9" fill="#E2612F"/>
+            <circle cx="210" cy="262" r="9" fill="#E2612F"/>
+            <circle cx="280" cy="262" r="9" fill="#E2612F"/>
+          </g>
+          <text x="330" y="267" class="dfnlab g">被弹掉的点 = 再也选不中的点</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>核心洞察：</b><strong>对每个 j，它对应平面上一个点；查询 i 相当于用一条斜率固定的直线去"切"这些点，截距最小的就是最优决策。</strong>
+    点多了之后，只有"下凸壳"上的点可能被切到。</div>
+</section>
+
+<!-- ═══ 25 斜率优化四步 ═══ -->
+<section class="slide" data-title="斜率优化四步推导">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · FOUR STEPS</div><h2>四步推导：<em>每题都要走一遍</em></h2></div>
+    <div class="hint"><b>本页回答：</b>动手写代码前写什么？<br>四步自查表。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-plum"><h3><span class="n p">1</span>Step 1：展开转移</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 例：dp[i] = min(dp[j] + (S[i]-S[j])²) + C</span><br>
+          = <span class="hl">S[i]²</span> + min(<span class="ok">dp[j] + S[j]²</span> - <span class="hl">2S[i]</span>·<span class="ok">S[j]</span>) + C
+        </div>
+        <p class="muted">只与 <code>i</code> 有关的项<b>提出去</b>，剩下的要能写成 <code>y_j - k_i·x_j</code>。</p>
+      </div>
+      <div class="card tint-plum"><h3><span class="n p">2</span>Step 2：定"点"与"斜率"</h3>
+        <div class="formula" style="font-size:11px">
+          点 <span class="ok">P_j = (x_j, y_j) = (S[j], dp[j] + S[j]²)</span><br>
+          查询斜率 <span class="hl">k_i = 2·S[i]</span><br>
+          截距 = <span class="hl">待求答案</span>（min 问题求最小截距）
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">3</span>Step 3：凸壳方向</h3>
+        <ul class="tick ok">
+          <li><b>求最小截距</b> + <b>斜率递增</b> → <b>下凸壳</b>，队首弹出</li>
+          <li><b>求最大截距</b> → 上凸壳</li>
+          <li>斜率不单调 → 凸壳 + <b>二分</b>定位</li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3><span class="n a">4</span>Step 4：可用性判断</h3>
+        <ul class="tick arr">
+          <li>转移必须<b>可分离</b>：<code>f(j) + g(i) + h(i)·t(j)</code></li>
+          <li>若 <code>x_j</code> 不单调 → <b>Li Chao 线段树</b></li>
+          <li>不满足凸性 → 结果<b>静默错误</b>！</li>
+        </ul>
+        <div class="split-line"></div>
+        <table style="margin-top:2px">
+          <tr><th>步骤</th><th>要写出的东西</th></tr>
+          <tr><td>1</td><td>化成 <code>y_j - k_i x_j + 常数</code></td></tr>
+          <tr><td>2</td><td>点坐标 <code>(x_j, y_j)</code>、斜率 <code>k_i</code></td></tr>
+          <tr><td>3</td><td>凸壳方向 + 斜率是否单调</td></tr>
+          <tr><td>4</td><td>边界：<code>dp[0]</code> 与第一个点</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="note good"><b>心法：</b>斜率优化的<b>全部难度都在 Step 1</b>。化错一步，后面全错；代码反而是抄模板。</div>
+</section>
+
+<!-- ═══ 26 凸壳几何 ═══ -->
+<section class="slide" data-title="凸壳几何：查询与弹点">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · GEOMETRY</div><h2>凸壳几何：<em>查询 = 切线，弹点 = 移除废点</em></h2></div>
+    <div class="hint"><b>本页回答：</b>弹点的几何意义？<br>看<b>三点拐向</b>。</div>
+  </div>
+  <div class="cols c2">
+    <div class="card tint-plum"><h3><span class="n p">A</span>查询：直线自下向上"抬升"</h3>
+      <svg viewBox="0 0 470 250" preserveAspectRatio="xMidYMid meet">
+        <rect x="0" y="0" width="470" height="250" fill="url(#pg2)" opacity="0.5"/>
+        <line x1="40" y1="212" x2="450" y2="212" stroke="#C9A57A" stroke-width="1.4"/>
+        <line x1="40" y1="20" x2="40" y2="212" stroke="#C9A57A" stroke-width="1.4"/>
+        <polyline points="70,190 130,160 200,140 280,120 370,96 430,86" fill="none" stroke="#0F7B6C" stroke-width="2.4"/>
+        <circle cx="70" cy="190" r="5.5" fill="#0F7B6C"/><circle cx="130" cy="160" r="5.5" fill="#0F7B6C"/>
+        <circle cx="200" cy="140" r="5.5" fill="#0F7B6C"/><circle cx="280" cy="120" r="5.5" fill="#0F7B6C"/>
+        <circle cx="370" cy="96" r="5.5" fill="#0F7B6C"/><circle cx="430" cy="86" r="5.5" fill="#0F7B6C"/>
+        <g class="slide-run-y">
+          <line x1="40" y1="150" x2="450" y2="82" stroke="#E2612F" stroke-width="2.2" stroke-dasharray="7 6"/>
+        </g>
+        <circle cx="280" cy="120" r="8" fill="#E2612F" class="blink"/>
+        <text x="292" y="112" class="dfnlab r">最优决策点（切点）</text>
+        <text x="60" y="240" class="dfnlab g">x = S[j]　y = dp[j] + S[j]²　斜率 k = 2S[i]</text>
+      </svg>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">B</span>弹点：三点非下凸就删中间点</h3>
+      <svg viewBox="0 0 470 250" preserveAspectRatio="xMidYMid meet">
+        <rect x="0" y="0" width="470" height="250" fill="url(#pg2)" opacity="0.5"/>
+        <line x1="40" y1="212" x2="450" y2="212" stroke="#C9A57A" stroke-width="1.4"/>
+        <line x1="40" y1="20" x2="40" y2="212" stroke="#C9A57A" stroke-width="1.4"/>
+        <polyline points="80,180 200,120 320,96" fill="none" stroke="#0F7B6C" stroke-width="2.4"/>
+        <circle cx="80" cy="180" r="6" fill="#0F7B6C"/><circle cx="200" cy="120" r="6" fill="#0F7B6C"/>
+        <circle cx="320" cy="96" r="6" fill="#0F7B6C"/>
+        <circle cx="260" cy="170" r="7" fill="#E2612F" class="float"/>
+        <text x="272" y="166" class="dfnlab r">新点 C</text>
+        <line x1="200" y1="120" x2="260" y2="170" stroke="#E2612F" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="140" y="100" class="dfnlab g">A</text>
+        <text x="196" y="106" class="dfnlab a">B（将被弹掉）</text>
+        <text x="316" y="82" class="dfnlab g">…</text>
+        <text x="60" y="240" class="dfnlab r">条件：cross(A,B,C) ≤ 0 ⇒ B 永远不会被切到，弹掉</text>
+      </svg>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-plum"><h3>均摊</h3><p class="muted">每个点<b>至多入队出队一次</b> → 全程 O(n)；查询斜率单调时队首指针 O(1)。</p></div>
+    <div class="card tint-amber"><h3>叉积写法</h3><p class="muted">用<b>整数叉积</b>比较，避免浮点：<code>(x_b-x_a)(y_c-y_a) ≥ (y_b-y_a)(x_c-x_a)</code>。</p></div>
+    <div class="card tint-teal"><h3>斜率不单调</h3><p class="muted">凸壳上<b>二分</b>定位切点，复杂度 O(log n)；或用 Li Chao 树。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 27 演示④ CHT ═══ -->
+<section class="slide" data-title="演示④ 斜率优化凸壳">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>DEMO 04 · CONVEX HULL</div><h2>演示：<em>凸壳怎么维护、怎么弹点</em></h2></div>
+    <div class="hint"><b>本页回答：</b>队尾弹点的几何意义？<br>点<b>单步</b>看每次弹了谁。</div>
+  </div>
+  <div class="demo" style="flex:none;height:336px">
+    <div class="demo-head"><b>斜率优化 · 下凸壳维护</b><span class="dim2">dp[i] = min(dp[j] + (S[i]-S[j])²) · S = [0,2,5,9,14,20,27]</span>
+      <div class="dbtns">
+        <button class="dbtn" data-demo="cht" data-act="play">播放</button>
+        <button class="dbtn" data-demo="cht" data-act="step">单步</button>
+        <button class="dbtn" data-demo="cht" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div style="flex:1 1 auto;min-height:0;display:flex;gap:12px">
+        <svg id="chtSvg" viewBox="0 0 470 240" preserveAspectRatio="xMidYMid meet" style="flex:1 1 auto"></svg>
+        <div style="width:252px;display:flex;flex-direction:column;gap:8px">
+          <div class="dchips" id="chtHull"></div>
+          <div class="dlog" id="chtLog" style="flex:1 1 auto;min-height:80px"></div>
+          <div class="legend">
+            <span><i style="background:#0F7B6C"></i>凸壳上的点</span>
+            <span><i style="background:#E2612F"></i>选中 / 新点</span>
+            <span><i style="background:#D9B48C"></i>已被弹掉</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-plum"><h3>几何意义</h3><p class="muted">查询 = 斜率 <code>2S[i]</code> 的直线抬升，<b>最先碰到的凸壳点</b>就是最优决策。</p></div>
+    <div class="card tint-amber"><h3>弹点条件</h3><p class="muted">加入新点时，若<b>最后两点与新点</b>构成非下凸（叉积 ≤ 0），中间点<b>永不再被选中</b>。</p></div>
+    <div class="card tint-teal"><h3>复杂度</h3><p class="muted">每点入队出队各一次 → <b>均摊 O(1)</b>；查询斜率单调用队首指针，否则二分。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 28 方向判定 ═══ -->
+<section class="slide" data-title="斜率优化方向判定">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · DIRECTION</div><h2>方向判定：<em>min/max × 斜率单调性</em></h2></div>
+    <div class="hint"><b>本页回答：</b>凸壳方向怎么选？<br>四种组合一张表。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <table>
+        <tr><th>目标</th><th>斜率 k_i</th><th>凸壳</th><th>查询方式</th></tr>
+        <tr><td><b>求最小截距</b></td><td>单调递增</td><td class="yes">下凸壳</td><td>队首弹出 O(1)</td></tr>
+        <tr><td><b>求最小截距</b></td><td>任意</td><td class="yes">下凸壳</td><td>凸壳二分 O(log n)</td></tr>
+        <tr><td><b>求最大截距</b></td><td>单调递增</td><td class="yes">上凸壳</td><td>队首弹出 O(1)</td></tr>
+        <tr><td><b>求最大截距</b></td><td>任意</td><td class="yes">上凸壳</td><td>凸壳二分 / Li Chao</td></tr>
+        <tr><td><b>x_j 不单调</b></td><td>任意</td><td class="mid">无法维护凸壳</td><td>Li Chao 线段树</td></tr>
+      </table>
+      <div class="note warn"><b>高危：</b>求最小却维护上凸壳 / 求最大却维护下凸壳 → 答案<b>完全错误且不报错</b>。写完先手推 3 个点。</div>
+    </div>
+    <div>
+      <div class="card tint-plum"><h3>常见变形的斜率</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 形如 dp[j] + (S[i]-S[j])²</span> → k_i = <span class="hl">2S[i]</span><br>
+          <span class="dim"># 形如 dp[j] + (S[i]-S[j]+C)²</span> → k_i = <span class="hl">2(S[i]+C)</span><br>
+          <span class="dim"># 形如 dp[j] + S[i]·S[j]</span> → k_i = <span class="hl">S[i]</span><br>
+          <span class="dim"># 形如 dp[j] - S[i]·T[j]</span> → k_i = <span class="hl">-T[j]</span>（注意方向）
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>边界自查</h3>
+        <ul class="tick ok">
+          <li><code>dp[0]</code> 是否先入壳？</li>
+          <li>第一个查询时壳里有没有点？</li>
+          <li>答案是否会<b>溢出 / 需要高精度</b>？</li>
+          <li>需要<b>输出方案</b>时，壳里要存下标</li>
+        </ul>
+      </div>
+      <div class="note good"><b>记住：</b><strong>求最小 → 下凸；求最大 → 上凸。</strong> 交叉记忆法："最小的点在下方"。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 29 CHT 模板 ═══ -->
+<section class="slide" data-title="斜率优化模板">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · TEMPLATE</div><h2>可抄模板：<em>队首版 / 二分版 / Li Chao</em></h2></div>
+    <div class="hint"><b>本页回答：</b>代码怎么写？<br>叉积用<b>整数</b>，避免精度。</div>
+  </div>
+  <div class="cols c2">
+    <div class="codewrap">
+      <div class="code-head"><span class="dot g"></span><span class="dot r"></span><em>cht_min.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def dp_cht(S):
+    """dp[i] = min(dp[j] + (S[i]-S[j])^2), dp[0]=0"""
+    n = len(S)
+    dp = [0] * n
+    hull = []                      # 存下标 j
+
+    def X(j): return S[j]
+    def Y(j): return dp[j] + S[j] * S[j]
+    def val(j, i): return dp[j] + (S[i] - S[j]) ** 2
+
+    def bad(a, b, c):
+        """(a,b,c) 非下凸 → 弹掉 b"""
+        return ((X(b) - X(a)) * (Y(c) - Y(a))
+                &gt;= (Y(b) - Y(a)) * (X(c) - X(a)))
+
+    for i in range(1, n):
+        # ① 查询：斜率 2*S[i] 单调递增 → 队首弹出
+        while len(hull) &gt;= 2 and val(hull[1], i) &lt;= val(hull[0], i):
+            hull.pop(0)
+        dp[i] = val(hull[0], i)
+
+        # ② 加点：弹掉破坏凸性的点
+        while len(hull) &gt;= 2 and bad(hull[-2], hull[-1], i):
+            hull.pop()
+        hull.append(i)
+    return dp[-1]
+
+def dp_cht_binary(S):
+    """查询斜率不单调：凸壳 + 二分"""
+    n = len(S)
+    dp = [0] * n
+    hull = []
+    def val(j, i): return dp[j] + (S[i] - S[j]) ** 2
+    for i in range(1, n):
+        lo, hi = 0, len(hull) - 1
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if val(hull[mid + 1], i) &lt;= val(hull[mid], i):
+                lo = mid + 1
+            else:
+                hi = mid
+        dp[i] = val(hull[lo], i)
+        # 同样用 bad() 弹点后 append(i)
+        hull.append(i)
+    return dp[-1]</code></pre>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot a"></span><span class="dot p"></span><em>lichao.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">class LiChao:
+    """通用：插入直线、查询最大截距（x 离散）"""
+    def __init__(self, xs):
+        self.xs = sorted(set(xs))
+        self.n = len(self.xs)
+        self.line = [None] * (4 * self.n)
+
+    @staticmethod
+    def f(line, x):
+        k, b = line
+        return k * x + b
+
+    def _add(self, node, l, r, nw):
+        if self.line[node] is None:
+            self.line[node] = nw
+            return
+        mid = (l + r) // 2
+        cur = self.line[node]
+        if self.f(nw, self.xs[mid]) &gt; self.f(cur, self.xs[mid]):
+            self.line[node], nw = nw, cur
+            cur = self.line[node]
+        if l == r:
+            return
+        if self.f(nw, self.xs[l]) &gt; self.f(cur, self.xs[l]):
+            self._add(node * 2, l, mid, nw)
+        else:
+            self._add(node * 2 + 1, mid + 1, r, nw)
+
+    def add(self, k, b):
+        self._add(1, 0, self.n - 1, (k, b))
+
+    def query(self, x):
+        idx = self.xs.index(x)
+        node, l, r, res = 1, 0, self.n - 1, -10 ** 30
+        while True:
+            if self.line[node]:
+                res = max(res, self.f(self.line[node], x))
+            if l == r:
+                break
+            mid = (l + r) // 2
+            if idx &lt;= mid:
+                node, r = node * 2, mid
+            else:
+                node, l = node * 2 + 1, mid + 1
+        return res</code></pre>
+    </div>
+  </div>
+  <div class="note warn"><b>三条红线：</b>① 叉积用<b>整数</b>或高精度，浮点易翻车；② 加点顺序必须 <b>x 递增</b>（否则换 Li Chao）；③ <code>dp[0]</code> 与第一个点先入壳，<b>查询前判空</b>。</div>
+</section>
+
+<!-- ═══ 30 斜率优化题单 ═══ -->
+<section class="slide" data-title="斜率优化题单">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>05 · PROBLEMS</div><h2>斜率优化 <em>题单 · 带思路</em></h2></div>
+    <div class="hint"><b>本页回答：</b>变形有哪些？<br>全部先做 <b>Step 1 展开</b>。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3195" target="_blank">P3195 [HNOI2008]玩具装箱</a></td>
+      <td>入门模板</td><td>展开 <code>(S[i]-S[j]+常数)²</code>，点 <code>(S[j], dp[j]+S[j]²)</code>，斜率 <code>2(S[i]+常数)</code> 递增。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2365" target="_blank">P2365 任务安排</a></td>
+      <td>基础</td><td>状态含"已完成任务数 × 后续时间"，当作 <code>i</code> 相关项提出去，即可化成 y=kx+b。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P5785" target="_blank">P5785 [SDOI2012]任务安排</a></td>
+      <td>进阶</td><td>与 P2365 同构但数据大；<b>斜率可能为负</b>，凸壳与查询顺序重新核对。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2120" target="_blank">P2120 [ZJOI2007]仓库建设</a></td>
+      <td>经典</td><td>设前缀和 S、成本函数分离；把"距离 × 数量"拆成 <code>S[i]·(j) - …</code> 形式。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3628" target="_blank">P3628 [APIO2010]特别行动队</a></td>
+      <td>二次函数</td><td>收益是 <code>a x² + b x + c</code>；<code>S[i]²</code> 只与 i 有关，可提出来。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4072" target="_blank">P4072 [SDOI2016]征途</a></td>
+      <td>方差 → 平方</td><td>方差展开成 <code>Σ 段和²</code>，化成斜率优化；注意最后乘的常数系数。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2900" target="_blank">P2900 Land Acquisition G</a></td>
+      <td>凸壳 + 预处理</td><td>先<b>按宽高排序</b>剔除被支配的土地，再斜率优化，否则点不单调。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3648" target="_blank">P3648 [APIO2014]序列分割</a></td>
+      <td>输出方案</td><td>除 dp 值还要记录<b>决策点</b>；凸壳里存下标，回溯即可。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1912" target="_blank">P1912 [NOI2009]诗人小G</a></td>
+      <td>精度</td><td>答案极大，用<b>取对数比较</b>或 Python 大整数；别用 double 直接比。</td></tr>
+  </table>
+  <div class="note good"><b>练法：</b>每题先在纸上写出 <strong>点坐标 + 斜率表达式 + 凸壳方向</strong> 三样，再动键盘。<b>Step 1 错，后面全部白写。</b></div>
+</section>
+
+<!-- ═══ 31 决策单调性 ═══ -->
+<section class="slide" data-title="决策单调性">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>06 · MONOTONE DECISION</div><h2>决策单调性：<em>opt[i] 不降</em></h2></div>
+    <div class="hint"><b>本页回答：</b>不能化成 y=kx+b 时怎么办？<br>看<b>决策点是否单调</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>核心性质</h3>
+        <div class="formula" style="font-size:11px">
+          dp[i] = min<sub>j&lt;i</sub> { dp[j] + <span class="hl">w(j, i)</span> }<br>
+          若 <span class="ok">opt[i] ≤ opt[i+1]</span> 对所有 i 成立<br>
+          <span class="dim">→ 决策点右移，不回头</span>
+        </div>
+        <ul class="tick arr" style="margin-top:6px">
+          <li><b>来源</b>：w 满足<b>四边形不等式</b> / w 对 (j,i) 凸</li>
+          <li><b>证法</b>：反证 + 交换法，或二阶差分</li>
+        </ul>
+      </div>
+      <div class="card tint-teal"><h3>三种求法</h3>
+        <table style="margin-top:2px">
+          <tr><th>方法</th><th>做法</th><th>复杂度</th></tr>
+          <tr><td><b>双指针</b></td><td>起点从 <code>opt[i-1]</code> 扫</td><td class="mono">O(n) 均摊</td></tr>
+          <tr><td><b>队列 + 二分</b></td><td>维护"候选 → 最优区间"</td><td class="mono">O(n log n)</td></tr>
+          <tr><td><b>分治</b></td><td>分层 DP（前一层已知）</td><td class="mono">O(n log n)</td></tr>
+        </table>
+      </div>
+      <div class="note warn"><b>易错：</b>只凭"看起来单调"就用 → 静默错误；<b>必须验证 w 的凸性</b>。<code>opt[i]=i-1</code> 这类边界单独处理。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot a"></span><span class="dot g"></span><em>monotone.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def dp_monotone_pointer(S):
+    """dp[i] = min(dp[j] + (S[i]-S[j])^2)，双指针版"""
+    n = len(S)
+    dp = [0] * n
+    opt = [0] * n
+    for i in range(1, n):
+        best, bj = float('inf'), max(0, opt[i - 1])
+        for j in range(bj, i):               # 起点右移！
+            v = dp[j] + (S[i] - S[j]) ** 2
+            if v &lt; best:
+                best, bj = v, j
+        dp[i], opt[i] = best, bj
+    return dp[-1]
+
+def dp_monotone_deque(S):
+    """队列 + 二分：候选点维护最优区间"""
+    n = len(S)
+    dp = [0] * n
+    cand = []              # (j, start)：j 从 start 开始最优
+
+    def cost(j, i):
+        return dp[j] + (S[i] - S[j]) ** 2
+
+    def better(j1, j2, i):
+        return cost(j1, i) &lt;= cost(j2, i)
+
+    for i in range(1, n):
+        while len(cand) &gt; 1 and better(cand[1][0], cand[0][0], i):
+            cand.pop(0)
+        j = cand[0][0] if cand else 0
+        dp[i] = cost(j, i)
+
+        pos = i + 1
+        while cand and better(i, cand[-1][0], cand[-1][1]):
+            pos = cand[-1][1]
+            cand.pop()
+        if cand:
+            lo, hi = cand[-1][1], pos
+            while lo &lt; hi:
+                mid = (lo + hi) // 2
+                if better(i, cand[-1][0], mid):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            pos = lo
+        cand.append((i, pos))
+    return dp[-1]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 32 演示⑤ 决策单调 ═══ -->
+<section class="slide" data-title="演示⑤ 决策单调">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>DEMO 05 · MONOTONE OPT</div><h2>演示：<em>opt[i] 单调能省多少次比较</em></h2></div>
+    <div class="hint"><b>本页回答：</b>双指针为什么快？<br>对比<b>朴素 / 优化</b>次数。</div>
+  </div>
+  <div class="demo" style="flex:none;height:312px">
+    <div class="demo-head"><b>决策单调性 · 扫描范围压缩</b><span class="dim2">dp[i] = min(dp[j] + (S[i]-S[j])²) · S = [0,1,3,6,10,15,21,28,36]</span>
+      <div class="dbtns">
+        <button class="dbtn" data-demo="mono" data-act="play">播放</button>
+        <button class="dbtn" data-demo="mono" data-act="step">单步</button>
+        <button class="dbtn" data-demo="mono" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div class="dtab" id="monoRow"></div>
+      <div class="dchips" id="monoOpt"></div>
+      <div class="dlog" id="monoLog"></div>
+      <div class="pill-row" id="monoStat">
+        <span class="pill">朴素比较次数：0</span>
+        <span class="pill tq">优化比较次数：0</span>
+        <span class="pill am">节省：0%</span>
+      </div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-amber"><h3>性质</h3><p class="muted">演示中 <code>opt[i]</code> 一路向右不回头——<b>决策单调性</b>的可视化。</p></div>
+    <div class="card tint-teal"><h3>收益</h3><p class="muted">朴素 <code>O(n²)</code> 次比较；双指针起点右移后总比较降到 <b>O(n) 均摊</b>（严格版队列 + 二分）。</p></div>
+    <div class="card tint-rose"><h3>前提</h3><p class="muted">只有 <code>w(j,i)</code> 满足<b>凸性 / 四边形不等式</b>时才成立，否则这个动画会给你错答案。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 33 四边形不等式 ═══ -->
+<section class="slide" data-title="四边形不等式">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>06 · QUADRANGLE</div><h2>四边形不等式：<em>定义 + 交换法直觉</em></h2></div>
+    <div class="hint"><b>本页回答：</b>四边形不等式说什么？<br>看<b>两个区间交换</b>的动画。</div>
+  </div>
+  <div class="cols c2">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>定义</h3>
+        <div class="formula" style="font-size:11.2px">
+          <span class="dim"># 四边形不等式</span><br>
+          w[a][c] + w[b][d] <span class="hl">≤</span> w[a][d] + w[b][c]<br>
+          <span class="dim">（a ≤ b ≤ c ≤ d）</span><br><br>
+          <span class="dim"># 直觉：交叉的两个区间 ≤ 包含的两个区间</span><br>
+          <span class="ok">⇒ 合并时"集中"比"分散"更便宜</span>
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>交换法证明（直觉）</h3>
+        <ul class="tick ok">
+          <li>设最优解里决策点<b>逆序</b>（i 的决策比 i+1 的更靠右）</li>
+          <li>交换两个决策点 → 由四边形不等式，代价<b>不增</b></li>
+          <li>于是总存在一个<b>决策单调</b>的最优解</li>
+        </ul>
+      </div>
+      <div class="note warn"><b>注意：</b>四边形不等式 ⇒ 决策单调；但 <b>Knuth 优化还需要"区间单调"</b>（下一页）。</div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto">
+        <svg viewBox="0 0 470 300" preserveAspectRatio="xMidYMid meet">
+          <defs><pattern id="pg3" width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#EFDCC0" stroke-width="0.7"/></pattern></defs>
+          <rect x="0" y="0" width="470" height="300" fill="url(#pg3)" opacity="0.5"/>
+          <text x="235" y="26" text-anchor="middle" class="dfnlab a">交叉：[a,c] 与 [b,d]</text>
+          <rect x="40" y="40" width="220" height="26" rx="10" fill="#E2612F" opacity=".75"/>
+          <rect x="130" y="76" width="250" height="26" rx="10" fill="#0F7B6C" opacity=".75"/>
+          <g font-family="monospace" font-size="11" fill="#5B4429">
+            <text x="36" y="34">a</text><text x="256" y="34">c</text>
+            <text x="126" y="112">b</text><text x="376" y="112">d</text>
+          </g>
+          <text x="235" y="152" text-anchor="middle" class="dfnlab r">≤</text>
+          <text x="235" y="180" text-anchor="middle" class="dfnlab a">包含：[a,d] 与 [b,c]</text>
+          <rect x="40" y="192" width="340" height="26" rx="10" fill="#E2612F" opacity=".75" class="grow" style="transform-origin:40px 0"/>
+          <rect x="130" y="228" width="130" height="26" rx="10" fill="#0F7B6C" opacity=".75"/>
+          <g font-family="monospace" font-size="11" fill="#5B4429">
+            <text x="36" y="188">a</text><text x="376" y="188">d</text>
+            <text x="126" y="264">b</text><text x="256" y="264">c</text>
+          </g>
+          <text x="235" y="286" text-anchor="middle" class="dfnlab g">w[a][c] + w[b][d] ≤ w[a][d] + w[b][c]</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 34 Knuth 优化 ═══ -->
+<section class="slide" data-title="Knuth 优化">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>06 · KNUTH</div><h2>Knuth 优化：<em>枚举范围被夹住</em></h2></div>
+    <div class="hint"><b>本页回答：</b>区间 DP 从 O(n³) 到 O(n²)？<br>两个前提 + 循环顺序。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-amber"><h3><span class="n a">1</span>两个前提（缺一不可）</h3>
+        <div class="formula" style="font-size:11px">
+          ① 四边形不等式：<span class="hl">w[a][c]+w[b][d] ≤ w[a][d]+w[b][c]</span><br>
+          ② 区间单调：<span class="ok">w[a][d] ≥ w[b][c]</span><br><br>
+          <span class="dim">⇒ 决策范围被夹成</span><br>
+          <span class="hl">opt[l][r-1] ≤ opt[l][r] ≤ opt[l+1][r]</span>
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>优化后与朴素对比</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 朴素</span><br>for k in range(l, r):　<span class="dim">O(n³)</span><br><br>
+          <span class="dim"># Knuth</span><br>for k in range(<span class="hl">opt[l][r-1]</span>, <span class="hl">opt[l+1][r]</span>+1):<br>
+          <span class="dim">总枚举量 O(n²)</span>
+        </div>
+        <p class="muted"><b>关键</b>：必须<b>先枚举区间长度</b>，否则 <code>opt[l+1][r]</code> 还没算。</p>
+      </div>
+      <div class="note warn"><b>易错：</b>只有四边形不等式、缺单调性 → 不能用 Knuth，只能用<b>决策单调分治</b>；<code>opt</code> 初值要设成 <code>l</code>。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot a"></span><span class="dot p"></span><em>knuth.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def knuth_interval_dp(w):
+    """满足四边形不等式 + 单调性的区间 DP：O(n^2)"""
+    n = len(w)
+    f = [[0] * n for _ in range(n)]
+    opt = [[0] * n for _ in range(n)]
+
+    for i in range(n):
+        opt[i][i] = i                    # 边界：区间长度 1
+
+    for length in range(2, n + 1):       # 先枚举长度！
+        for l in range(n - length + 1):
+            r = l + length - 1
+            f[l][r] = float('inf')
+            lo, hi = opt[l][r - 1], opt[l + 1][r]
+            for k in range(lo, hi + 1):
+                cur = f[l][k] + f[k + 1][r] + w[l][r]
+                if cur &lt; f[l][r]:
+                    f[l][r] = cur
+                    opt[l][r] = k
+    return f[0][n - 1]
+
+def verify_quadrangle(w):
+    """对拍用：暴力验证四边形不等式"""
+    n = len(w)
+    for a in range(n):
+        for b in range(a + 1, n):
+            for c in range(b + 1, n):
+                for d in range(c + 1, n):
+                    if w[a][c] + w[b][d] &gt; w[a][d] + w[b][c]:
+                        return False, (a, b, c, d)
+    return True, None
+
+def stone_merge_knuth(a):
+    """石子合并（环形先断环为链）"""
+    n = len(a)
+    pre = [0] * (n + 1)
+    for i in range(n):
+        pre[i + 1] = pre[i] + a[i]
+    f = [[0] * n for _ in range(n)]
+    opt = [[i for i in range(n)] for _ in range(n)]
+    for length in range(2, n + 1):
+        for l in range(n - length + 1):
+            r = l + length - 1
+            f[l][r] = min(f[l][k] + f[k + 1][r]
+                          for k in range(opt[l][r - 1],
+                                         opt[l + 1][r] + 1)) \
+                      + pre[r + 1] - pre[l]
+    return f[0][n - 1]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 35 决策单调题单 ═══ -->
+<section class="slide" data-title="决策单调 & 四边形题单">
+  <div class="sl-head">
+    <div><div class="kicker amber"><i></i>06 · PROBLEMS</div><h2>决策单调 &amp; 四边形不等式 <em>题单</em></h2></div>
+    <div class="hint"><b>本页回答：</b>哪些题真能优化？<br>先验证凸性 / 四边形。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3515" target="_blank">P3515 [POI2011]Lightning Conductor</a></td>
+      <td>决策单调入门</td><td>把 <code>|i-j|^0.5</code> 的比较化成单调判定，<b>队列 + 二分</b>维护候选区间。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1912" target="_blank">P1912 [NOI2009]诗人小G</a></td>
+      <td>决策单调 + 精度</td><td>答案极大用<b>取对数比较</b>；队列二分维护"谁在哪个区间最优"。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4767" target="_blank">P4767 [IOI2000]邮局</a></td>
+      <td>四边形不等式</td><td>先排序；<code>w[l][r]</code> 是到中位数距离和，满足四边形 → Knuth 或分治。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1880" target="_blank">P1880 石子合并</a></td>
+      <td>Knuth 模板</td><td>代价 <code>sum(l,r)</code> 满足四边形 + 单调；<code>opt</code> 范围夹逼即可。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1220" target="_blank">P1220 关路灯</a></td>
+      <td>区间 + 位置</td><td>先写 <code>O(n³)</code>，再用<b>决策单调</b>压到 <code>O(n²)</code>；关键是证 w 满足四边形。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/allocate-mailboxes/" target="_blank">1478 安排邮筒</a></td>
+      <td>区间代价 + 分治</td><td>预处理 <code>cost[l][r]</code>（中位数距离），再用<b>决策单调分治</b>优化分 k 段。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/partition-array-for-maximum-sum/" target="_blank">1043 分隔数组以得到最大和</a></td>
+      <td>观察单调</td><td>先 <code>O(nk)</code>，再判断决策点是否单调；练"证单调性"的好题。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4072" target="_blank">P4072 [SDOI2016]征途</a></td>
+      <td>两种优化对照</td><td>既可<b>斜率优化</b>也可<b>决策单调</b>；写两版互相对拍。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2564" target="_blank">P2564 [SCOI2009]生日礼物</a></td>
+      <td>双指针</td><td>窗口端点单调移动的典型；与单调队列配合使用。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/minimum-difference-in-sums-after-removal-of-elements/" target="_blank">2163 删元素后的最小差</a></td>
+      <td>前后缀结构</td><td>维护前后缀最值结构（堆 / 单调结构），"数据结构分担转移"练手题。</td></tr>
+  </table>
+  <div class="note good"><b>练法：</b>每个优化都写<b>朴素版 + 优化版</b>两份，随机数据对拍。<b>没有对拍过的优化，等于没优化。</b></div>
+</section>
+
+<!-- ═══ 36 矩阵快速幂识别与构造 ═══ -->
+<section class="slide" data-title="线性递推与矩阵构造">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>07 · MATRIX</div><h2>线性递推：<em>怎么把递推写成矩阵</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候想到矩阵？<br><b>常系数线性递推 + 巨大 n</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-plum"><h3><span class="n p">1</span>识别信号</h3>
+        <ul class="tick arr">
+          <li><b>n 极大</b>（10⁹ ~ 10¹⁸），无法线性递推</li>
+          <li>递推式是<b>常系数线性</b>：只与前 k 项有关</li>
+          <li>状态可写成<b>向量</b>，转移是<b>线性变换</b></li>
+        </ul>
+      </div>
+      <div class="card tint-amber"><h3>构造三步</h3>
+        <div class="step"><div class="idx">1</div><div>列出递推 <code>f(n)=a₁f(n-1)+…+aₖf(n-k)</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div>定状态向量 <code>[f(n), f(n-1), …, f(n-k+1)]ᵀ</code></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div>填矩阵：<b>第一行放系数</b>，下面整体下移一行</div></div>
+      </div>
+      <div class="note warn"><b>三个坑：</b>① 累加器初值是<b>单位矩阵</b>不是全 0；② 乘法<b>每步取模</b>；③ <code>f(0)/f(1)</code> 基准与幂次对应关系要核对。</div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto">
+        <svg viewBox="0 0 470 320" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="470" height="320" fill="url(#pg2)" opacity="0.5"/>
+          <rect x="14" y="18" width="200" height="60" rx="12" fill="#FDF1F5" stroke="#EFCBD8"/>
+          <text x="114" y="42" text-anchor="middle" class="dfnlab p">f(n) = f(n-1) + f(n-3)</text>
+          <text x="114" y="64" text-anchor="middle" class="dfnlab g">k = 3 阶线性递推</text>
+
+          <rect x="256" y="18" width="200" height="60" rx="12" fill="#FFF7E6" stroke="#F4DCAC"/>
+          <text x="356" y="42" text-anchor="middle" class="dfnlab a">状态向量</text>
+          <text x="356" y="64" text-anchor="middle" class="dfnlab g">[f(n), f(n-1), f(n-2)]ᵀ</text>
+
+          <g class="flow" stroke="#A33A64" stroke-width="2" fill="none">
+            <path d="M214 48 L252 48"/></g>
+
+          <rect x="14" y="104" width="442" height="120" rx="14" fill="#2E2118"/>
+          <text x="235" y="130" text-anchor="middle" fill="#FFD9A8" font-family="monospace" font-size="12">转移矩阵 M</text>
+          <g class="float">
+            <rect x="60" y="146" width="66" height="34" rx="8" fill="#E2612F"/><text x="93" y="168" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">1</text>
+            <rect x="136" y="146" width="66" height="34" rx="8" fill="#E2612F"/><text x="169" y="168" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">0</text>
+            <rect x="212" y="146" width="66" height="34" rx="8" fill="#E2612F"/><text x="245" y="168" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">1</text>
+            <text x="300" y="170" fill="#FFB169" font-family="monospace" font-size="11">← 第一行 = 系数</text>
+            <rect x="60" y="188" width="66" height="30" rx="8" fill="#0F7B6C"/><text x="93" y="208" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">1</text>
+            <rect x="136" y="188" width="66" height="30" rx="8" fill="#0F7B6C"/><text x="169" y="208" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12">0</text>
+            <rect x="212" y="188" width="66" height="30" rx="8" fill="#3A2A1C"/><text x="245" y="208" text-anchor="middle" fill="#A8846A" font-family="monospace" font-size="12">0</text>
+          </g>
+          <text x="300" y="208" fill="#7FE0C2" font-family="monospace" font-size="11">← 下面 = I 下移一行</text>
+
+          <rect x="14" y="244" width="442" height="58" rx="12" fill="#EFF9F5" stroke="#BEE6D8"/>
+          <text x="235" y="268" text-anchor="middle" class="dfnlab">[f(n+1), f(n), f(n-1)]ᵀ = Mⁿ · [f(1), f(0), f(-1)]ᵀ</text>
+          <text x="235" y="290" text-anchor="middle" class="dfnlab g">复杂度 O(k³ log n) · n=10¹⁸ 也只要 ~60 次乘法</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 37 矩阵快速幂模板 ═══ -->
+<section class="slide" data-title="矩阵快速幂模板">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>07 · TEMPLATE</div><h2>矩阵快速幂：<em>可抄模板 + 通用递推</em></h2></div>
+    <div class="hint"><b>本页回答：</b>代码怎么写？<br>注意<b>循环顺序</b>与<b>取模</b>。</div>
+  </div>
+  <div class="cols c2">
+    <div class="codewrap">
+      <div class="code-head"><span class="dot p"></span><span class="dot a"></span><em>matrix_pow.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">MOD = 10 ** 9 + 7
+
+def mat_mul(A, B):
+    n, m, p = len(A), len(B), len(B[0])
+    C = [[0] * p for _ in range(n)]
+    for i in range(n):
+        for k in range(m):                 # 交换循环顺序：cache 友好
+            if A[i][k] == 0:
+                continue
+            aik = A[i][k]
+            for j in range(p):
+                C[i][j] = (C[i][j] + aik * B[k][j]) % MOD
+    return C
+
+def mat_pow(M, e):
+    n = len(M)
+    res = [[1 if i == j else 0 for j in range(n)] for i in range(n)]  # 单位矩阵
+    while e:
+        if e &amp; 1:
+            res = mat_mul(res, M)
+        M = mat_mul(M, M)
+        e &gt;&gt;= 1
+    return res
+
+def fib(n):
+    """f(0)=1, f(1)=1"""
+    if n &lt;= 1:
+        return 1
+    M = mat_pow([[1, 1], [1, 0]], n - 1)
+    return (M[0][0] + M[0][1]) % MOD
+
+def kth_linear(n, coeff, init):
+    """通用 k 阶线性递推：coeff=[a1..ak]，init=[f(0)..f(k-1)]"""
+    k = len(coeff)
+    M = [[0] * k for _ in range(k)]
+    for j in range(k):
+        M[0][j] = coeff[j]
+    for i in range(1, k):
+        M[i][i - 1] = 1
+    P = mat_pow(M, n)
+    return sum(P[0][j] * init[j] for j in range(k)) % MOD</code></pre>
+    </div>
+    <div>
+      <div class="card tint-plum"><h3>常见构造速查</h3>
+        <table style="margin-top:2px">
+          <tr><th>递推</th><th>矩阵第一行</th></tr>
+          <tr><td class="mono">f(n)=f(n-1)+f(n-2)</td><td class="mono">[1,1]</td></tr>
+          <tr><td class="mono">f(n)=f(n-1)+f(n-3)</td><td class="mono">[1,0,1]</td></tr>
+          <tr><td class="mono">f(n)=a·f(n-1)+b·f(n-2)</td><td class="mono">[a,b]</td></tr>
+          <tr><td class="mono">f(n)=Σ aᵢf(n-i)</td><td class="mono">[a₁,…,aₖ]</td></tr>
+          <tr><td class="mono">状态机转移</td><td class="mono">邻接矩阵</td></tr>
+        </table>
+      </div>
+      <div class="card tint-amber"><h3>什么时候<b>不</b>用它</h3>
+        <ul class="tick arr">
+          <li><code>n ≤ 10⁶</code>：直接递推更快（矩阵乘法常数大）</li>
+          <li><code>k</code> 很大：考虑<b>多项式 / Bostan-Mori</b></li>
+          <li>递推<b>带下取整 / 取模</b>：不是线性，矩阵无效</li>
+        </ul>
+      </div>
+      <div class="note good"><b>对拍建议：</b>先写<b>朴素递推</b>拿小数据，再上矩阵；两者不一致时九成是<b>第一行写错</b>或<b>基准 f(0)/f(1) 不匹配</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 38 演示⑥ 矩阵快速幂 ═══ -->
+<section class="slide" data-title="演示⑥ 矩阵快速幂">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>DEMO 06 · MAT POW</div><h2>演示：<em>log n 次乘法是怎么来的</em></h2></div>
+    <div class="hint"><b>本页回答：</b>二进制分解 + 反复平方法。<br>看矩阵<b>逐位推进</b>。</div>
+  </div>
+  <div class="demo" style="flex:none;height:332px">
+    <div class="demo-head"><b>矩阵快速幂 · 求 f(47)</b><span class="dim2">M = [[1,1],[1,0]] · 取模 10⁹+7</span>
+      <div class="dbtns">
+        <button class="dbtn" data-demo="mat" data-act="play">播放</button>
+        <button class="dbtn" data-demo="mat" data-act="step">单步</button>
+        <button class="dbtn" data-demo="mat" data-act="reset">重置</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div style="display:flex;gap:18px;align-items:flex-start">
+        <div style="flex:none">
+          <div class="legend" style="margin-bottom:6px"><span>指数二进制（低位 → 高位）</span></div>
+          <div class="bitrow" id="matBits"></div>
+          <div class="legend" style="margin:10px 0 6px"><span>累加器 acc（结果）</span></div>
+          <div class="mat" id="matAcc"></div>
+        </div>
+        <div style="flex:none">
+          <div class="legend" style="margin-bottom:6px"><span>底数 base（反复平方）</span></div>
+          <div class="mat" id="matBase"></div>
+          <div class="legend" style="margin:12px 0 6px"><span>统计</span></div>
+          <div class="pill-row" id="matStat">
+            <span class="pill">乘法次数：0</span>
+            <span class="pill tq">朴素需要：46 次</span>
+            <span class="pill am">加速比：—</span>
+          </div>
+        </div>
+        <div style="flex:1 1 auto;display:flex;flex-direction:column;gap:8px">
+          <div class="dlog" id="matLog" style="min-height:110px"></div>
+          <div class="note"><b>观察：</b>47 的二进制是 <code>101111</code>，只有 5 个 1，因此约 <code>11</code> 次矩阵乘法（6 次平方 + 5 次累乘）。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-plum"><h3>为什么快</h3><p class="muted">幂次按二进制分解：<code>M⁴⁷ = M³²·M⁸·M⁴·M²·M¹</code>，平方次数 = 二进制位数，累乘次数 = 1 的个数。</p></div>
+    <div class="card tint-amber"><h3>工程细节</h3><p class="muted">累加器初值是<b>单位矩阵</b>；乘法<b>先判 0 再乘</b>省常数；取模用整型中间量防溢出。</p></div>
+    <div class="card tint-teal"><h3>延伸</h3><p class="muted">同样的"分治幂"思想可用于<b>倍增 LCA</b>、<b>min-plus 半环最短路</b>（恰好 k 条边）。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 39 矩阵快速幂题单 ═══ -->
+<section class="slide" data-title="矩阵快速幂题单">
+  <div class="sl-head">
+    <div><div class="kicker plum"><i></i>07 · PROBLEMS</div><h2>矩阵快速幂 <em>题单 · 带思路</em></h2></div>
+    <div class="hint"><b>本页回答：</b>变形有哪些？<br>重点是<b>怎么构造矩阵</b>。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3390" target="_blank">P3390 【模板】矩阵快速幂</a></td>
+      <td>模板</td><td>先写好 <code>mat_mul / mat_pow</code>；n 是<b>幂次</b>，矩阵维度是给定的 k。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1962" target="_blank">P1962 斐波那契数列</a></td>
+      <td>n ≤ 2⁶³</td><td>用 <code>[[1,1],[1,0]]^(n-1)</code>；n=0/1 特判，别把基准算错。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1939" target="_blank">P1939 【模板】矩阵加速（数列）</a></td>
+      <td>三阶递推</td><td><code>f(n)=f(n-1)+f(n-3)</code> → 第一行 <code>[1,0,1]</code>，其余下移一行。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1349" target="_blank">P1349 广义斐波那契数列</a></td>
+      <td>带系数</td><td>递推 <code>f(n)=p·f(n-1)+q·f(n-2)</code>；矩阵填 p、q，注意取模。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2044" target="_blank">P2044 [NOI2012]随机数生成器</a></td>
+      <td>加速递推</td><td>把递推写成 <code>2×2</code> 矩阵；注意 <b>取模</b> 与 <code>a=0</code> 特例。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2886" target="_blank">P2886 [USACO07NOV]Cow Relays G</a></td>
+      <td>矩阵 + 最短路</td><td>"恰好 k 条边最短路" = 矩阵乘法（min-plus 半环），幂次是边数。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4159" target="_blank">P4159 [SCOI2009]迷路</a></td>
+      <td>拆点 + 矩阵</td><td>把"经过 t 秒"拆成 t 个点，构造大矩阵再快速幂；维度 = n × t。</td></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/count-vowels-permutation/" target="_blank">1220 统计元音字母序列的数目</a></td>
+      <td>转移矩阵</td><td>5 个状态构成 <code>5×5</code> 转移矩阵，答案 = 矩阵幂求和。</td></tr>
+    <tr><td><span class="bid hd">LeetCode</span><a class="pl" href="https://leetcode.cn/problems/student-attendance-record-ii/" target="_blank">552 学生出勤记录 II</a></td>
+      <td>状态机矩阵</td><td>把"A 个数 / L 连续数"作为状态维度，构造 <code>6×6</code> 矩阵快速幂。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4318" target="_blank">P4318 综合练习</a></td>
+      <td>综合</td><td>需要先识别"这是线性递推"，再补矩阵优化；适合综合检验。</td></tr>
+  </table>
+  <div class="note good"><b>练法：</b>先写<b>朴素递推</b>拿小数据，再上矩阵；不一致时九成是<b>第一行写错</b>或<b>基准不匹配</b>。</div>
+</section>
+
+<!-- ═══ 40 数据结构选型 ═══ -->
+<section class="slide" data-title="BIT / 线段树选型">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>08 · DATA STRUCTURE</div><h2>数据结构优化：<em>让转移变成查询</em></h2></div>
+    <div class="hint"><b>本页回答：</b>什么时候上数据结构？<br>转移是<b>区间最值 / 计数</b>时。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-rose"><h3><span class="n">1</span>三种常见搭配</h3>
+        <ul class="tick arr">
+          <li><b>LIS 变体</b>：<code>dp[i]=1+max{dp[j]|a[j]&lt;a[i]}</code> → 值域 BIT</li>
+          <li><b>逆序对 / 排名</b>：BIT 统计比它小的个数</li>
+          <li><b>区间修改 + 单点查询</b>：差分 BIT；区间加区间求和：两棵树</li>
+        </ul>
+        <div class="split-line"></div>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># LIS with BIT</span><br>
+          离散化：rank[a[i]]<br>
+          dp[i] = <span class="hl">1 + ask(rank-1)</span>　<span class="dim"># 前缀最大</span><br>
+          update(rank, dp[i])
+        </div>
+      </div>
+      <div class="card tint-teal"><h3>选型表</h3>
+        <table style="margin-top:2px">
+          <tr><th>需求</th><th>选择</th></tr>
+          <tr><td>前缀最值 / 前缀和</td><td><b>树状数组</b>（常数小）</td></tr>
+          <tr><td>区间最值 / 区间修改</td><td><b>线段树</b>（功能全）</td></tr>
+          <tr><td>插入 + 全局最值</td><td><b>平衡树 / 堆</b></td></tr>
+          <tr><td>二维偏序</td><td>BIT 套 BIT / CDQ</td></tr>
+          <tr><td>静态区间最值</td><td><b>ST 表</b> O(1)</td></tr>
+        </table>
+      </div>
+      <div class="note warn"><b>易错：</b>离散化<b>相同值保留</b>（下标 1 起）；"严格小于"要 <code>ask(rank-1)</code>；多测不重置。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot g"></span><span class="dot r"></span><em>bit_opt.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">class BIT:
+    def __init__(self, n):
+        self.n = n
+        self.t = [0] * (n + 1)
+
+    def update(self, i, v):
+        while i &lt;= self.n:
+            self.t[i] = max(self.t[i], v)     # 前缀最值
+            i += i &amp; -i
+
+    def query(self, i):
+        r = 0
+        while i:
+            r = max(r, self.t[i])
+            i -= i &amp; -i
+        return r
+
+def lis_with_bit(a):
+    vals = {v: i + 1 for i, v in enumerate(sorted(set(a)))}
+    bit = BIT(len(vals))
+    best = 0
+    for x in a:
+        k = vals[x]
+        cur = 1 + bit.query(k - 1)            # 严格小于
+        bit.update(k, cur)
+        best = max(best, cur)
+    return best
+
+def count_smaller(nums):
+    """LC 315：右侧更小元素个数（离线 + BIT 求和版）"""
+    vals = {v: i + 1 for i, v in enumerate(sorted(set(nums)))}
+    n = len(vals)
+    t = [0] * (n + 1)
+
+    def add(i, v):
+        while i &lt;= n:
+            t[i] += v
+            i += i &amp; -i
+
+    def ask(i):
+        s = 0
+        while i:
+            s += t[i]
+            i -= i &amp; -i
+        return s
+
+    out = [0] * len(nums)
+    for i in range(len(nums) - 1, -1, -1):
+        r = vals[nums[i]]
+        out[i] = ask(r - 1)
+        add(r, 1)
+    return out
+
+def three_rising(a):
+    """P1637：枚举中间元素，左右各用 BIT 统计"""
+    n = len(a)
+    vals = {v: i + 1 for i, v in enumerate(sorted(set(a)))}
+    left = [0] * n
+    right = [0] * n
+    bit = BIT(len(vals))
+    for i in range(n):
+        left[i] = bit.query(vals[a[i]] - 1)
+        bit.update(vals[a[i]], 1)
+    bit = BIT(len(vals))
+    for i in range(n - 1, -1, -1):
+        right[i] = (n - 1 - i) - bit.query(vals[a[i]])
+        bit.update(vals[a[i]], 1)
+    return sum(left[i] * right[i] for i in range(n))</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 41 CDQ 分治 ═══ -->
+<section class="slide" data-title="CDQ 分治：三维偏序">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>08 · CDQ</div><h2>CDQ 分治：<em>三维偏序的降维打击</em></h2></div>
+    <div class="hint"><b>本页回答：</b>CDQ 在做什么？<br><b>一维排序、一维分治、一维树状数组</b>。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-rose"><h3><span class="n">1</span>三维偏序套路</h3>
+        <ul class="tick arr">
+          <li><b>① 按第一维排序</b>（含去重处理）</li>
+          <li><b>② CDQ 分治第二维</b>：左半对右半贡献</li>
+          <li><b>③ 树状数组</b>维护第三维</li>
+        </ul>
+        <div class="split-line"></div>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 统计 (a,b,c) 三维偏序对数</span><br>
+          排序 a → 分治 b → BIT 统计 c<br>
+          复杂度 <span class="ok">O(n log² n)</span>
+        </div>
+      </div>
+      <div class="card tint-amber"><h3>关键细节</h3>
+        <ul class="tick no">
+          <li>合并时<b>左半先加入 BIT</b>，再扫右半查询</li>
+          <li><b>相等元素</b>定义清楚"是否严格小于"</li>
+          <li>算完 <b>清空 BIT</b>（用过的下标逐一清）</li>
+          <li>分治时<b>归并排序</b>顺便把第二维排好</li>
+        </ul>
+      </div>
+      <div class="note good"><b>优点：</b>把在线数据结构问题转成<b>离线</b>问题，常数小、好写；适合"求每个元素的排名 / 前驱统计"。</div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto">
+        <svg viewBox="0 0 470 320" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="470" height="320" fill="url(#pg3)" opacity="0.5"/>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <rect x="150" y="18" width="170" height="36" rx="10" fill="#E2612F"/><text x="235" y="41" fill="#fff">solve(l, r)</text>
+            <rect x="60" y="94" width="150" height="36" rx="10" fill="#0F7B6C"/><text x="135" y="117" fill="#fff">solve(l, mid)</text>
+            <rect x="260" y="94" width="150" height="36" rx="10" fill="#0F7B6C"/><text x="335" y="117" fill="#fff">solve(mid+1, r)</text>
+            <rect x="150" y="176" width="170" height="36" rx="10" fill="#C9830F"/><text x="235" y="199" fill="#fff">贡献：左半 → 右半</text>
+            <rect x="120" y="252" width="230" height="36" rx="10" fill="#A33A64"/><text x="235" y="275" fill="#fff">BIT 统计第三维 + 归并按 b 排序</text>
+          </g>
+          <g stroke="#B9471B" stroke-width="2" fill="none" class="flow">
+            <path d="M235 54 L135 92"/><path d="M235 54 L335 92"/>
+            <path d="M135 130 L235 174"/><path d="M335 130 L235 174"/>
+            <path d="M235 212 L235 250"/></g>
+          <g class="float">
+            <circle cx="60" cy="200" r="7" fill="#E2612F"/><circle cx="90" cy="216" r="7" fill="#E2612F"/>
+            <circle cx="380" cy="200" r="7" fill="#0F7B6C"/><circle cx="410" cy="216" r="7" fill="#0F7B6C"/>
+          </g>
+          <text x="75" y="238" class="dfnlab r">左半（b 小）</text>
+          <text x="380" y="238" class="dfnlab">右半（b 大）</text>
+          <text x="235" y="306" text-anchor="middle" class="dfnlab g">左半元素一定满足 b 更小 → 对右半的贡献可用 BIT 一次性统计</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 42 CDQ 模板 ═══ -->
+<section class="slide" data-title="CDQ 模板">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>08 · TEMPLATE</div><h2>CDQ 分治：<em>三维偏序可抄模板</em></h2></div>
+    <div class="hint"><b>本页回答：</b>代码怎么组织？<br>分治 + 归并 + BIT 三合一。</div>
+  </div>
+  <div class="cols c2">
+    <div class="codewrap">
+      <div class="code-head"><span class="dot r"></span><span class="dot g"></span><em>cdq.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def cdq_3d(points):
+    """三维偏序计数：a_j &lt;= a_i, b_j &lt;= b_i, c_j &lt;= c_i"""
+    points.sort()                      # 先按 a 排序
+    n = len(points)
+    tmp = [None] * n
+    bit = [0] * (n + 2)
+
+    def add(i, v):
+        while i &lt;= n + 1:
+            bit[i] += v
+            i += i &amp; -i
+
+    def ask(i):
+        s = 0
+        while i:
+            s += bit[i]
+            i -= i &amp; -i
+        return s
+
+    def solve(l, r):
+        if l &gt;= r:
+            return 0
+        mid = (l + r) // 2
+        res = solve(l, mid) + solve(mid + 1, r)
+
+        i, j = l, mid + 1
+        while j &lt;= r:                   # 归并 + 贡献
+            while i &lt;= mid and points[i][1] &lt;= points[j][1]:
+                add(points[i][2], 1)
+                i += 1
+            res += ask(points[j][2])
+            j += 1
+        for t in range(l, i):           # 清空 BIT
+            add(points[t][2], -1)
+
+        # 归并按 b 排序
+        i, j, k = l, mid + 1, l
+        while i &lt;= mid and j &lt;= r:
+            if points[i][1] &lt;= points[j][1]:
+                tmp[k] = points[i]; i += 1
+            else:
+                tmp[k] = points[j]; j += 1
+            k += 1
+        while i &lt;= mid:
+            tmp[k] = points[i]; i += 1; k += 1
+        while j &lt;= r:
+            tmp[k] = points[j]; j += 1; k += 1
+        points[l:r + 1] = tmp[l:r + 1]
+        return res
+
+    cs = sorted({p[2] for p in points})
+    rank = {v: i + 1 for i, v in enumerate(cs)}
+    points = [(a, b, rank[c]) for a, b, c in points]
+    return solve(0, n - 1)</code></pre>
+    </div>
+    <div>
+      <div class="card tint-rose"><h3>拆解看每一块</h3>
+        <table style="margin-top:2px">
+          <tr><th>代码块</th><th>作用</th></tr>
+          <tr><td class="mono">points.sort()</td><td>第一维 a 已有序</td></tr>
+          <tr><td class="mono">while j &lt;= r</td><td>右半按 b 顺序扫描</td></tr>
+          <tr><td class="mono">add(points[i][2],1)</td><td>左半按 b 顺序进 BIT</td></tr>
+          <tr><td class="mono">ask(points[j][2])</td><td>统计第三维 c 的贡献</td></tr>
+          <tr><td class="mono">for t in range(l,i)</td><td>清空 BIT（关键）</td></tr>
+          <tr><td class="mono">归并</td><td>让上层拿到按 b 排好的区间</td></tr>
+        </table>
+      </div>
+      <div class="card tint-amber"><h3>变体方向</h3>
+        <ul class="tick arr">
+          <li><b>动态逆序对</b>：时间作为一维</li>
+          <li><b>带修查询</b>：操作序列离线后 CDQ</li>
+          <li><b>最长链</b>：正反各跑一次求前后贡献</li>
+        </ul>
+      </div>
+      <div class="note good"><b>记忆口诀：</b><strong>排序一维、分治一维、树状数组一维</strong>；清空 BIT 不做，答案就错。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 43 数据结构 & CDQ 题单 ═══ -->
+<section class="slide" data-title="数据结构 & CDQ 题单">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>08 · PROBLEMS</div><h2>数据结构优化 &amp; CDQ <em>题单</em></h2></div>
+    <div class="hint"><b>本页回答：</b>练什么？<br>重点是<b>把转移改写成查询</b>。</div>
+  </div>
+  <table>
+    <tr><th style="width:212px">题目（点链接跳转）</th><th style="width:124px">考点</th><th>思路指导</th></tr>
+    <tr><td><span class="bid lc">LC</span><a class="pl" href="https://leetcode.cn/problems/count-of-smaller-numbers-after-self/" target="_blank">315 计算右侧小于当前元素的个数</a></td>
+      <td>BIT / CDQ</td><td>离线倒序 + BIT 是 O(n log n)；再用 CDQ 写一版作对照，理解降维过程。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1908" target="_blank">P1908 逆序对</a></td>
+      <td>BIT 入门</td><td>离散化后从右往左统计"比它小的已出现个数"；相等不算逆序。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P1637" target="_blank">P1637 三元上升子序列</a></td>
+      <td>枚举中间</td><td>左边比它小的个数 × 右边比它大的个数，两侧各一次 BIT 扫描。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3810" target="_blank">P3810 【模板】三维偏序</a></td>
+      <td>CDQ 模板</td><td>排序 a、分治 b、BIT 统计 c；<b>相同元素</b>按"计数合并"处理。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3157" target="_blank">P3157 [CQOI2011]动态逆序对</a></td>
+      <td>CDQ + 时间维</td><td>把"删除时刻"作为一维，问题变三维偏序；注意时间方向。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P4390" target="_blank">P4390 [BOI2007]Mokia</a></td>
+      <td>CDQ 三维</td><td>操作离线，按时间分治，BIT 维护 x，查询 y 区间和。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2605" target="_blank">P2605 [ZJOI2010]基站选址</a></td>
+      <td>线段树优化</td><td>朴素 <code>O(nk)</code>；线段树维护"建站代价 + 覆盖收益"的区间修改与最值。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3287" target="_blank">P3287 [SCOI2014]方伯伯的玉米田</a></td>
+      <td>二维 BIT</td><td>状态带"提升次数"，用<b>二维树状数组</b>维护 (高度, 次数) 上的最值。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P2487" target="_blank">P2487 [SDOI2011]拦截导弹</a></td>
+      <td>CDQ 求最长链</td><td>二维偏序求正反最长链，得到每个元素的前后贡献，再合并答案。</td></tr>
+    <tr><td><span class="bid">洛谷</span><a class="pl" href="https://www.luogu.com.cn/problem/P3605" target="_blank">P3605 推销员（综合）</a></td>
+      <td>结构维护</td><td>用堆 / BIT 维护"前 i 户最优组合"，检验结构选型能力。</td></tr>
+  </table>
+  <div class="note good"><b>练法：</b>每题先写<b>暴力 O(n²)</b> 拿分，再写优化版；<b>两版对拍通过才提交</b>，否则极易 WA 且难调试。</div>
+</section>
+
+<!-- ═══ 44 二进制拆分 ═══ -->
+<section class="slide" data-title="多重背包：二进制拆分">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>09 · PACKING</div><h2>多重背包：<em>二进制拆分（含动画）</em></h2></div>
+    <div class="hint"><b>本页回答：</b>为什么 13 件能拆成 4 件？<br>看<b>1+2+4+6</b> 的覆盖。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-olive"><h3><span class="n o">1</span>拆分原理（动画）</h3>
+        <svg viewBox="0 0 430 220" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="430" height="220" fill="url(#pg3)" opacity="0.5"/>
+          <text x="215" y="26" text-anchor="middle" class="dfnlab a">c = 13 件 → 拆成 1, 2, 4, 6</text>
+          <g class="float">
+            <rect x="30" y="52" width="60" height="42" rx="10" fill="#E2612F"/><text x="60" y="79" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13">1</text>
+            <rect x="104" y="52" width="60" height="42" rx="10" fill="#F2A63B"/><text x="134" y="79" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13">2</text>
+            <rect x="178" y="52" width="60" height="42" rx="10" fill="#0F7B6C"/><text x="208" y="79" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13">4</text>
+            <rect x="252" y="52" width="60" height="42" rx="10" fill="#A33A64"/><text x="282" y="79" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13">6</text>
+          </g>
+          <text x="336" y="79" class="dfnlab g">1+2+4+6 = 13</text>
+          <text x="215" y="126" text-anchor="middle" class="dfnlab r">任意 k ∈ [0,13] 都能由这些数凑出</text>
+          <g font-family="monospace" font-size="11" fill="#5B4429">
+            <text x="40" y="156">k=3 → 1+2</text>
+            <text x="160" y="156">k=5 → 1+4</text>
+            <text x="280" y="156">k=11 → 1+4+6</text>
+          </g>
+          <rect x="40" y="172" width="350" height="30" rx="10" fill="#EFF9F5" stroke="#BEE6D8"/>
+          <text x="215" y="192" text-anchor="middle" class="dfnlab">复杂度：O(nW log c) ≈ 从 O(nWc) 降下来</text>
+        </svg>
+      </div>
+      <div class="card tint-amber"><h3>什么时候用</h3>
+        <ul class="tick arr">
+          <li><b>c 较小</b>（≤ 几十）→ 二进制拆分最省事</li>
+          <li><b>c 很大、W 也大</b> → 单调队列 O(nW)</li>
+          <li>只要"能否装满" → <b>bitset</b> 更快</li>
+        </ul>
+      </div>
+      <div class="note warn"><b>易错：</b>拆分后<b>必须做 0/1 背包</b>（逆序）；把拆出的物品当完全背包就错了。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot o"></span><span class="dot p"></span><em>packing.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl"># ① 二进制拆分
+def multi_binary(w, v, c, m):
+    items = []
+    for wi, vi, ci in zip(w, v, c):
+        k = 1
+        while k &lt;= ci:
+            items.append((wi * k, vi * k))
+            ci -= k
+            k *= 2
+        if ci:
+            items.append((wi * ci, vi * ci))
+    f = [0] * (m + 1)
+    for wi, vi in items:
+        for j in range(m, wi - 1, -1):        # 0/1：逆序
+            f[j] = max(f[j], f[j - wi] + vi)
+    return f[m]
+
+# ② 多重背包单调队列（按余数分组）
+from collections import deque
+def multi_deque(w, v, c, m):
+    f = [0] * (m + 1)
+    for wi, vi, ci in zip(w, v, c):
+        for r in range(wi):                 # 每组 j ≡ r (mod wi)
+            dq = deque()
+            for k in range((m - r) // wi + 1):
+                j = r + k * wi
+                cur = f[j] - k * vi         # 平移成队列最值问题
+                while dq and dq[-1][1] &lt;= cur:
+                    dq.pop()
+                dq.append((k, cur))
+                while dq and dq[0][0] &lt; k - ci:
+                    dq.popleft()
+                f[j] = dq[0][1] + k * vi
+    return f[m]
+
+# ③ 只问可行性：bitset
+def can_fill(nums, target):
+    bits = 1
+    for x in nums:
+        bits |= bits &lt;&lt; x
+    return (bits &gt;&gt; target) &amp; 1 == 1</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 45 WQS 二分 ═══ -->
+<section class="slide" data-title="WQS 二分（凸优化）">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>09 · WQS</div><h2>WQS 二分：<em>用罚参数 λ 买掉"恰好 k 个"的限制</em></h2></div>
+    <div class="hint"><b>本页回答：</b>WQS 在做什么？<br>看<b>λ 与选择个数</b>的关系图。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-olive"><h3><span class="n o">1</span>思路三步</h3>
+        <div class="step"><div class="idx">1</div><div>问题：从 n 个里<b>恰好选 k 个</b>，代价有<b>凸性</b></div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">2</div><div>给"每选一个"加罚 <code>λ</code>，<b>不带数量约束</b>求最优</div></div>
+        <div class="split-line"></div>
+        <div class="step"><div class="idx">3</div><div>二分 <code>λ</code>，让选的个数<b>恰好为 k</b></div></div>
+      </div>
+      <div class="card tint-amber"><h3>前提与复杂度</h3>
+        <ul class="tick arr">
+          <li><b>前提</b>：边际收益递减（凸），否则答案错</li>
+          <li>复杂度：<code>O(n log n log V)</code>（外层二分 + 内层 O(n)）</li>
+          <li>λ 的范围要够大（1e12 量级看题目）</li>
+        </ul>
+      </div>
+      <div class="note warn"><b>易错：</b>内层 DP 里的"选或不选"要<b>能从 DP 结果反推个数</b>；只记最值不记个数就二分不了。</div>
+    </div>
+    <div>
+      <div class="card" style="flex:1 1 auto">
+        <svg viewBox="0 0 470 300" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="470" height="300" fill="url(#pg2)" opacity="0.5"/>
+          <line x1="50" y1="250" x2="440" y2="250" stroke="#C9A57A" stroke-width="1.5"/>
+          <line x1="50" y1="30" x2="50" y2="250" stroke="#C9A57A" stroke-width="1.5"/>
+          <text x="430" y="272" class="dfnlab g">λ（罚参数）</text>
+          <text x="24" y="34" class="dfnlab g">选的个数</text>
+          <path d="M60 60 C 160 100, 260 170, 430 220" fill="none" stroke="#0F7B6C" stroke-width="2.6" class="dash"/>
+          <line x1="50" y1="140" x2="440" y2="140" stroke="#E2612F" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <text x="380" y="132" class="dfnlab r">目标 k</text>
+          <g class="slide-run-y">
+            <line x1="250" y1="30" x2="250" y2="250" stroke="#C9830F" stroke-width="2"/>
+            <circle cx="250" cy="164" r="8" fill="#C9830F"/>
+          </g>
+          <text x="150" y="286" class="dfnlab a">λ 越大 → 选得越少；二分找到"恰好 k"的 λ</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 46 WQS 代码 + NTT ═══ -->
+<section class="slide" data-title="WQS 代码 + 卷积优化">
+  <div class="sl-head">
+    <div><div class="kicker olive"><i></i>09 · CODE</div><h2>WQS 代码骨架 <em>与卷积优化简介</em></h2></div>
+    <div class="hint"><b>本页回答：</b>代码怎么组织？<br>内层 DP 要返回<b>最值 + 个数</b>。</div>
+  </div>
+  <div class="cols c2">
+    <div class="codewrap">
+      <div class="code-head"><span class="dot o"></span><span class="dot a"></span><em>wqs.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">def wqs_select(VALUE, n, k):
+    """选恰好 k 段，代价凸：返回最优值"""
+    def solve(lam):
+        """不带数量限制的 DP，返回 (最优值, 选的个数)"""
+        best, cnt = 0, 0
+        cur = 0
+        for i in range(n):
+            cur = max(0, cur) + VALUE[i] - lam   # 占位：按题意替换
+            if cur &gt; 0:
+                best += cur
+                cnt += 1
+                cur = 0
+        return best, cnt
+
+    lo, hi = -1e12, 1e12
+    for _ in range(70):
+        mid = (lo + hi) / 2
+        val, cnt = solve(mid)
+        if cnt &gt;= k:                 # 选多了 → 增大罚参数
+            lo = mid
+        else:
+            hi = mid
+    val, cnt = solve(lo)
+    return val + lo * k              # 补回罚项
+
+# 通用骨架
+# 1) solve(lam) 返回 (dp值, 选择数)
+# 2) 二分 lam 使选择数 == k
+# 3) 最后答案要 + lam * k</code></pre>
+    </div>
+    <div>
+      <div class="card tint-olive"><h3><span class="n o">1</span>卷积优化（NTT / FFT）</h3>
+        <div class="formula" style="font-size:11px">
+          <span class="dim"># 转移是卷积形式</span><br>
+          dp[i] = <span class="hl">Σ dp[j] · g[i-j]</span><br><br>
+          <span class="dim"># 做法</span><br>
+          把 dp 与 g 看成多项式<br>
+          NTT 乘法 <span class="ok">O(n log n)</span><br>
+          <span class="dim"># 常见：生成函数 / 计数 / 分段</span>
+        </div>
+        <p class="muted">入门模板：<a class="pl" href="https://www.luogu.com.cn/problem/P3803" target="_blank">P3803 多项式乘法（FFT）</a>；
+          高精度乘法版：<a class="pl" href="https://www.luogu.com.cn/problem/P1919" target="_blank">P1919 高精度乘法（FFT）</a>。</p>
+      </div>
+      <div class="card tint-amber"><h3>WQS 题单</h3>
+        <ul class="tick arr">
+          <li><a class="pl" href="https://www.luogu.com.cn/problem/P4383" target="_blank">P4383 [八省联考 2018]林克卡特树</a>（WQS 入门）</li>
+          <li><a class="pl" href="https://www.luogu.com.cn/problem/P2619" target="_blank">P2619 Tree I</a>（最小生成树 + 度数限制）</li>
+          <li><a class="pl" href="https://www.luogu.com.cn/problem/P5633" target="_blank">P5633 最小度限制生成树</a>（进阶）</li>
+        </ul>
+      </div>
+      <div class="note good"><b>判断：</b>题目问"<strong>恰好 / 至少 k 个</strong>"且代价<b>边际递减</b> → 考虑 WQS；否则就是普通 DP。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 47 优化选型决策树 ═══ -->
+<section class="slide" data-title="优化选型决策树">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>10 · SELECT</div><h2>选型决策树：<em>30 秒定武器</em></h2></div>
+    <div class="hint"><b>本页回答：</b>考试/比赛时怎么快速选？<br>走这棵树。</div>
+  </div>
+  <div class="card" style="flex:1 1 auto;padding:6px 10px">
+    <svg viewBox="0 0 1180 520" preserveAspectRatio="xMidYMid meet">
+      <defs><pattern id="ngrid2" width="26" height="26" patternUnits="userSpaceOnUse">
+        <path d="M 26 0 L 0 0 0 26" fill="none" stroke="#EFDCC0" stroke-width="0.7"/></pattern></defs>
+      <rect x="0" y="0" width="1180" height="520" fill="url(#ngrid2)" opacity="0.5"/>
+      <rect x="450" y="18" width="280" height="52" rx="14" fill="#2E2118"/>
+      <text x="590" y="50" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="16" font-weight="900">超时的朴素 DP</text>
+
+      <g stroke="#B9471B" stroke-width="2" fill="none" class="flow">
+        <path d="M590 70 L230 132"/><path d="M590 70 L590 132"/><path d="M590 70 L950 132"/></g>
+
+      <rect x="90" y="132" width="280" height="50" rx="13" fill="#E2612F"/>
+      <text x="230" y="163" text-anchor="middle" fill="#fff" font-family="serif" font-size="13.5" font-weight="700">瓶颈：空间 / 常数</text>
+      <rect x="450" y="132" width="280" height="50" rx="13" fill="#0F7B6C"/>
+      <text x="590" y="163" text-anchor="middle" fill="#fff" font-family="serif" font-size="13.5" font-weight="700">瓶颈：转移枚举</text>
+      <rect x="810" y="132" width="280" height="50" rx="13" fill="#A33A64"/>
+      <text x="950" y="163" text-anchor="middle" fill="#fff" font-family="serif" font-size="13.5" font-weight="700">瓶颈：规模 / 维度</text>
+
+      <g stroke="#B9471B" stroke-width="2" fill="none" class="flow">
+        <path d="M230 182 L120 236"/><path d="M230 182 L340 236"/>
+        <path d="M590 182 L470 236"/><path d="M590 182 L710 236"/>
+        <path d="M950 182 L840 236"/><path d="M950 182 L1060 236"/></g>
+
+      <rect x="30" y="236" width="180" height="46" rx="12" fill="#B9471B"/><text x="120" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">滚动数组</text>
+      <rect x="250" y="236" width="180" height="46" rx="12" fill="#B9471B"/><text x="340" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">前缀和 / 差分</text>
+      <rect x="380" y="236" width="180" height="46" rx="12" fill="#0F7B6C"/><text x="470" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">窗口连续 → 单调队列</text>
+      <rect x="620" y="236" width="180" height="46" rx="12" fill="#0F7B6C"/><text x="710" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">最近更优 → 单调栈</text>
+      <rect x="750" y="236" width="180" height="46" rx="12" fill="#A33A64"/><text x="840" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">n 巨大 → 矩阵快速幂</text>
+      <rect x="970" y="236" width="180" height="46" rx="12" fill="#A33A64"/><text x="1060" y="264" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">多维偏序 → BIT / CDQ</text>
+
+      <g stroke="#C9830F" stroke-width="2" fill="none" class="flow">
+        <path d="M470 282 L470 330"/><path d="M710 282 L710 330"/></g>
+      <rect x="380" y="330" width="360" height="52" rx="13" fill="#FFF7E6" stroke="#F4DCAC"/>
+      <text x="560" y="352" text-anchor="middle" class="dfnlab a">转移可化成 y = kx + b？</text>
+      <text x="560" y="372" text-anchor="middle" class="dfnlab g">能 → 斜率优化；不能 → 决策单调 / 四边形</text>
+
+      <rect x="30" y="420" width="330" height="46" rx="12" fill="#C9830F"/><text x="195" y="448" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">凸性 + 选 k 段 → WQS 二分</text>
+      <rect x="390" y="420" width="330" height="46" rx="12" fill="#6E7B2F"/><text x="555" y="448" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">卷积形式 → FFT / NTT</text>
+      <rect x="750" y="420" width="330" height="46" rx="12" fill="#7A4A22"/><text x="915" y="448" text-anchor="middle" fill="#fff" font-family="serif" font-size="12.5" font-weight="700">区间最值 → 线段树 / ST 表</text>
+
+      <text x="590" y="500" text-anchor="middle" class="dfnlab g">口诀：先看瓶颈 → 再看转移形状 → 最后验前提</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ═══ 48 易错清单 ═══ -->
+<section class="slide" data-title="易错清单">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>10 · PITFALLS</div><h2>易错清单：<em>逐条自查再交</em></h2></div>
+    <div class="hint"><b>本页回答：</b>优化写完怎么自查？<br>三类错误一张表。</div>
+  </div>
+  <div class="cols c3">
+    <div class="card tint-rose"><h3><span class="n">1</span>前提没验证就用</h3>
+      <ul class="tick no">
+        <li>CHT 用在<b>非凸</b>转移上</li>
+        <li>决策单调只凭"感觉"</li>
+        <li>Knuth 缺"单调性"条件</li>
+        <li>WQS 用在非凸问题</li>
+      </ul>
+      <div class="split-line"></div>
+      <p class="muted"><b>对策</b>：先写朴素版，用随机数据验证凸性 / 单调性。</p>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">2</span>实现细节</h3>
+      <ul class="tick no">
+        <li>矩阵快速幂累加器<b>忘了单位矩阵</b></li>
+        <li>CHT 叉积用浮点 → 精度炸</li>
+        <li>单调队列<b>边界差 1</b>（<code>≤ i-k</code>）</li>
+        <li>BIT 离散化<b>相等值</b>处理错</li>
+        <li>滚动数组方向写反（静默错误）</li>
+        <li>CDQ 忘清空 BIT</li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">3</span>工程与测试</h3>
+      <ul class="tick no">
+        <li>多测不重置（数组 / 缓存）</li>
+        <li>取模在<b>减法</b>处出负数</li>
+        <li>没写 <code>n=0</code> / <code>n=1</code> 边界</li>
+        <li>只测大数据、不测小数据</li>
+        <li>优化版 WA 时没回头对拍朴素版</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="card"><h3>交题前 60 秒清单</h3>
+      <div class="pill-row">
+        <span class="pill hot">前提已验证</span><span class="pill tq">边界已手推</span>
+        <span class="pill pl">取模无负数</span><span class="pill am">多测已重置</span>
+        <span class="pill">朴素版对拍通过</span><span class="pill">复杂度能过</span>
+      </div>
+    </div>
+    <div class="card tint-amber"><h3>什么时候"不优化"是对的</h3>
+      <p class="muted"><code>n ≤ 3000</code> 时 <code>O(n²)</code> 就够；<b>优化会引入新 bug</b>。
+      写题解、面试、比赛开局，都<b>先写朴素再优化</b>——省下的时间比优化省下的时间多。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 49 对拍工程 ═══ -->
+<section class="slide" data-title="对拍工程">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>10 · VERIFICATION</div><h2>对拍工程：<em>优化必须可验证</em></h2></div>
+    <div class="hint"><b>本页回答：</b>优化版怎么证明对？<br>三层验证 + 脚本。</div>
+  </div>
+  <div class="cols c2b">
+    <div>
+      <div class="card tint-teal"><h3><span class="n t">1</span>三层验证</h3>
+        <div class="step"><div class="idx">1</div><div><b>小数据暴力</b>：指数 / O(n²) 基准</div></div>
+        <div class="split-line t"></div>
+        <div class="step"><div class="idx">2</div><div><b>朴素 DP</b>：未优化版本</div></div>
+        <div class="split-line t"></div>
+        <div class="step"><div class="idx">3</div><div><b>优化 DP</b>：与前两者随机对拍</div></div>
+      </div>
+      <div class="card tint-amber"><h3>对拍要点</h3>
+        <ul class="tick arr">
+          <li>随机数据要<b>覆盖边界</b>（空、单元素、相等、极值）</li>
+          <li>失败样本<b>立刻保存并最小化</b></li>
+          <li>固定随机种子，可复现</li>
+          <li>再跑一次<b>大数据测时限</b></li>
+        </ul>
+      </div>
+      <div class="note good"><b>心法：</b>优化不是"写完就信"，而是"<strong>对拍过才信</strong>"。没有对拍的优化，等价于运气。</div>
+    </div>
+    <div class="codewrap">
+      <div class="code-head"><span class="dot g"></span><span class="dot r"></span><em>stress_opt.py</em><span class="lang">PYTHON</span></div>
+      <pre class="code"><code class="hl">import random, time
+
+random.seed(20240518)
+
+def dp_brute(S):
+    """O(n^2) 基准"""
+    n = len(S)
+    dp = [0] * n
+    for i in range(1, n):
+        dp[i] = min(dp[j] + (S[i] - S[j]) ** 2 for j in range(i))
+    return dp[-1]
+
+def dp_opt(S):
+    """斜率优化版"""
+    return dp_cht(S)          # 用前面的模板
+
+# ① 随机对拍
+for _ in range(20000):
+    n = random.randint(2, 12)
+    S = [0]
+    for _ in range(n - 1):
+        S.append(S[-1] + random.randint(1, 9))
+    a, b = dp_brute(S), dp_opt(S)
+    assert a == b, (S, a, b)
+
+# ② 极端数据
+edge = [
+    [0, 1],                       # n=2
+    [0, 1, 2, 3, 4, 5],           # 等差
+    [0, 100, 200, 300],           # 大间距
+    [0, 1, 1000],                 # 跳跃
+]
+for S in edge:
+    assert dp_brute(S) == dp_opt(S), S
+
+# ③ 时限测试
+big = [0]
+for _ in range(200000):
+    big.append(big[-1] + random.randint(1, 9))
+
+t = time.time()
+dp_opt(big)
+print("time:", time.time() - t)   # 必须远小于时限</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 50 30 天路线 ═══ -->
+<section class="slide" data-title="30 天训练路线">
+  <div class="sl-head">
+    <div><div class="kicker"><i></i>10 · ROADMAP</div><h2>30 天优化训练：<em>照着走即可</em></h2></div>
+    <div class="hint"><b>本页回答：</b>每天做什么？<br>每题都要<b>写朴素版对拍</b>。</div>
+  </div>
+  <div class="cols c4">
+    <div class="card tint-rose"><h3><span class="n">W1</span>空间 / 单调结构</h3>
+      <ul class="tick">
+        <li>D1-D2：滚动数组 + 前缀和差分</li>
+        <li>D3：LC 239 / P1886</li>
+        <li>D4：LC 1696 / 1425</li>
+        <li>D5：P2216 二维滑窗</li>
+        <li>D6：LC 84 / 85</li>
+        <li>D7：P1901 + 复盘</li>
+      </ul>
+    </div>
+    <div class="card tint-teal"><h3><span class="n t">W2</span>二分 / 斜率优化</h3>
+      <ul class="tick ok">
+        <li>D8-D9：LIS tails + 二分答案</li>
+        <li>D10：P3195（CHT 入门）</li>
+        <li>D11：P2365 任务安排</li>
+        <li>D12：P2120 仓库建设</li>
+        <li>D13：P3628 特别行动队</li>
+        <li>D14：两版 CHT 对拍</li>
+      </ul>
+    </div>
+    <div class="card tint-amber"><h3><span class="n a">W3</span>决策单调 / 矩阵</h3>
+      <ul class="tick arr">
+        <li>D15：P3515 Lightning</li>
+        <li>D16：P4767 邮局（四边形）</li>
+        <li>D17：P1880 + Knuth 优化</li>
+        <li>D18：P3390 矩阵模板</li>
+        <li>D19：P1939 / P1349</li>
+        <li>D20：P2886 / P4159</li>
+        <li>D21：复盘 + 默写模板</li>
+      </ul>
+    </div>
+    <div class="card tint-plum"><h3><span class="n p">W4</span>结构 / 进阶</h3>
+      <ul class="tick no">
+        <li>D22：LC 315 / P1908</li>
+        <li>D23：P1637 三元上升</li>
+        <li>D24：P3810 三维偏序</li>
+        <li>D25：P2605 基站选址</li>
+        <li>D26：P1776 多重背包</li>
+        <li>D27：P4383 WQS 二分</li>
+        <li>D28：综合模拟 3 题</li>
+        <li>D29：12 个模板默写</li>
+        <li>D30：整理<b>自己的</b>笔记</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols c3">
+    <div class="card"><h3>每天的固定动作</h3><p class="muted"><b>①</b> 说清"转移长什么样"；<b>②</b> 说清"为什么能优化"（前提）；<b>③</b> 朴素 + 优化两版对拍；<b>④</b> 记一次复杂度。</p></div>
+    <div class="card tint-amber"><h3>每周自检</h3><p class="muted">能否<b>不看笔记</b>默写：单调队列、CHT 叉积、矩阵快速幂、BIT 四件套？能否说出<b>每种优化的前提条件</b>？</p></div>
+    <div class="card tint-teal"><h3>卡住怎么办</h3><p class="muted">先想 15 分钟 → 看<b>「优化四问」</b>定武器 → 看题解的<b>推导过程</b>（不看代码）→ 抄一遍，两天后重写。</p></div>
+  </div>
+</section>
+
+<!-- ═══ 51 收尾 ═══ -->
+<section class="slide" data-title="心法收尾" style="background:linear-gradient(150deg,#FFF3E0,#FFE0BC)">
+  <div class="cols c2a" style="align-items:center">
+    <div style="justify-content:center;gap:14px">
+      <div class="kicker"><i></i>TAKEAWAY</div>
+      <div style="font-family:var(--serif);font-size:36px;font-weight:900;line-height:1.18">
+        一句话：<em style="color:var(--accent)">优化 = 找到转移里的"可利用结构"</em>
+      </div>
+      <p class="lead">窗口连续 → 单调队列；最近更优 → 单调栈；可化 <code>y=kx+b</code> → 斜率优化；<br>
+        决策单调 → 双指针 / 队列二分；四边形 → Knuth；线性递推 → 矩阵快速幂；偏序 → BIT / CDQ。</p>
+      <div class="pill-row">
+        <span class="pill hot">先写朴素</span><span class="pill tq">再验前提</span>
+        <span class="pill pl">然后优化</span><span class="pill am">最后对拍</span>
+      </div>
+    </div>
+    <div>
+      <svg viewBox="0 0 380 300" preserveAspectRatio="xMidYMid meet" style="height:270px">
+        <defs><pattern id="g2" width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#E2B98A" stroke-width="0.7"/></pattern></defs>
+        <rect x="0" y="0" width="380" height="300" fill="url(#g2)" opacity="0.5"/>
+        <circle cx="190" cy="150" r="86" fill="#E2612F" class="pulse" opacity=".22"/>
+        <circle cx="190" cy="150" r="70" fill="#2E2118" class="float"/>
+        <text x="190" y="140" text-anchor="middle" fill="#FFD9A8" font-family="serif" font-size="19" font-weight="900">优化</text>
+        <text x="190" y="166" text-anchor="middle" fill="#FFB169" font-family="monospace" font-size="9.5">前提 · 推导 · 对拍</text>
+        <g stroke="#E2612F" stroke-width="2" class="flow" fill="none">
+          <path d="M190 80 L190 34"/><path d="M250 122 L322 88"/><path d="M258 178 L326 212"/>
+          <path d="M130 122 L58 88"/><path d="M122 178 L54 212"/><path d="M190 220 L190 266"/></g>
+        <g font-family="serif" font-size="11.5" font-weight="700" text-anchor="middle">
+          <rect x="146" y="14" width="88" height="28" rx="10" fill="#B9471B"/><text x="190" y="33" fill="#fff">先写朴素</text>
+          <rect x="292" y="72" width="82" height="28" rx="10" fill="#0F7B6C"/><text x="333" y="91" fill="#fff">验证前提</text>
+          <rect x="296" y="196" width="82" height="28" rx="10" fill="#A33A64"/><text x="337" y="215" fill="#fff">选择武器</text>
+          <rect x="6" y="72" width="82" height="28" rx="10" fill="#C9830F"/><text x="47" y="91" fill="#fff">实现模板</text>
+          <rect x="2" y="196" width="82" height="28" rx="10" fill="#7A4A22"/><text x="43" y="215" fill="#fff">随机对拍</text>
+          <rect x="146" y="256" width="88" height="28" rx="10" fill="#6E7B2F"/><text x="190" y="275" fill="#fff">记录复杂度</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+</div><!-- /deck -->
+</div><!-- /stage -->
+
+<div class="brand">DP OPTIMIZATION HANDBOOK · 51 SLIDES · 60+ PROBLEMS</div>
+<div class="hud">
+  <button id="prev" title="上一页">上一页</button>
+  <div class="pgn" id="pgn">1 / 51</div>
+  <button id="next" title="下一页">下一页</button>
+  <button id="tocBtn" title="目录 (T)">目录</button>
+</div>
+
+<div class="toc" id="toc">
+  <h4>目录 · 点击跳转</h4>
+  <div class="grid" id="tocGrid"></div>
+</div>
+
+<script>
+(function () {
+  /* ================= 极简语法高亮 ================= */
+  var esc = function (s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  };
+  var TOKEN = /(?<ent>&(?:amp|lt|gt|quot|#\d+);)|(?<str>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(?<com>#[^\n]*)|(?<kw>\b(?:def|return|for|in|if|else|elif|while|import|from|class|lambda|not|and|or|None|True|False|assert|with|as|global|break|continue|range|len|max|min|sum|int|float|str|zip|enumerate|sorted|set|list|append|self|abs|pow)\b)|(?<fn>\b[A-Za-z_]\w*(?=\s*\())|(?<num>\b\d+(?:\.\d+)?\b)|(?<op>[+\-*\/%=<>!&|^~:]+)/g;
+
+  document.querySelectorAll("code.hl").forEach(function (block) {
+    var raw = esc(block.textContent);
+    block.innerHTML = raw.replace(TOKEN, function (m) {
+      var g = arguments[arguments.length - 1];
+      if (g.ent) return m;
+      if (g.str) return '<span class="token string">' + m + '</span>';
+      if (g.com) return '<span class="token comment">' + m + '</span>';
+      if (g.kw) return '<span class="token keyword">' + m + '</span>';
+      if (g.fn) return '<span class="token function">' + m + '</span>';
+      if (g.num) return '<span class="token number">' + m + '</span>';
+      return '<span class="token operator">' + m + '</span>';
+    });
+  });
+
+  /* ================= 导航 ================= */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var prog = document.getElementById("prog");
+  var pgn = document.getElementById("pgn");
+  var cur = 0;
+  var demos = {};
+
+  function pauseAll() {
+    Object.keys(demos).forEach(function (k) {
+      if (demos[k].pause) demos[k].pause();
+    });
+    document.querySelectorAll('.dbtn[data-act="play"]').forEach(function (b) {
+      b.textContent = "播放";
+    });
+  }
+
+  function go(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle("on", k === cur); });
+    prog.style.width = ((cur + 1) / slides.length * 100) + "%";
+    pgn.textContent = (cur + 1) + " / " + slides.length;
+    pauseAll();
+    if (history.replaceState) history.replaceState(null, "", "#" + (cur + 1));
+  }
+
+  document.getElementById("next").addEventListener("click", function () { go(cur + 1); });
+  document.getElementById("prev").addEventListener("click", function () { go(cur - 1); });
+
+  var toc = document.getElementById("toc");
+  var grid = document.getElementById("tocGrid");
+  slides.forEach(function (s, i) {
+    var a = document.createElement("a");
+    a.innerHTML = "<b>" + String(i + 1).padStart(2, "0") + "</b>" + (s.getAttribute("data-title") || "未命名");
+    a.addEventListener("click", function () { go(i); toc.classList.remove("on"); });
+    grid.appendChild(a);
+  });
+  document.getElementById("tocBtn").addEventListener("click", function () {
+    toc.classList.toggle("on");
+  });
+  toc.addEventListener("click", function (e) {
+    if (e.target === toc) toc.classList.remove("on");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " " || e.key === "PageDown") {
+      e.preventDefault(); go(cur + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
+      e.preventDefault(); go(cur - 1);
+    } else if (e.key === "Home") {
+      go(0);
+    } else if (e.key === "End") {
+      go(slides.length - 1);
+    } else if (e.key === "t" || e.key === "T") {
+      toc.classList.toggle("on");
+    } else if (e.key === "Escape") {
+      toc.classList.remove("on");
+    }
+  });
+
+  var deck = document.getElementById("deck");
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    deck.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  /* ================= 演示 ①：单调队列 ================= */
+  demos.dq = (function () {
+    var A = [2, 1, 5, 3, 4, 8, 2, 6, 7, 1], K = 4;
+    var i = 0, deq = [], out = [], mode = "max", timer = null;
+    var bars = document.getElementById("dqBars");
+    var deqEl = document.getElementById("dqDeque");
+    var log = document.getElementById("dqLog");
+
+    function render(msg) {
+      bars.innerHTML = "";
+      A.forEach(function (v, k) {
+        var cls = "bar";
+        if (k === i) cls += " cur";
+        else if (deq.length && k === deq[0]) cls += " head";
+        else if (k > i) cls += " future";
+        else if (k >= i - K + 1) cls += " win";
+        else cls += " out";
+        var d = document.createElement("div");
+        d.className = cls;
+        d.innerHTML = '<div class="col" style="height:' + (22 + 72 * v / 9) + '%"></div><div class="v">' + v + '</div>';
+        bars.appendChild(d);
+      });
+
+      deqEl.innerHTML = "";
+      if (!deq.length) {
+        var e0 = document.createElement("div");
+        e0.className = "chip ghost";
+        e0.textContent = "队列为空";
+        deqEl.appendChild(e0);
+      }
+      deq.forEach(function (idx, pos) {
+        var c = document.createElement("div");
+        c.className = "chip" + (pos === 0 ? " upd" : "");
+        c.textContent = "idx=" + idx + " val=" + A[idx];
+        deqEl.appendChild(c);
+      });
+      var o = document.createElement("div");
+      o.className = "chip cur";
+      o.textContent = "答案序列: [" + out.join(", ") + "]";
+      deqEl.appendChild(o);
+      log.innerHTML = msg;
+    }
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function reset() {
+      stop();
+      i = 0; deq = []; out = [];
+      render('点"播放"或"单步"：<span class="dim">先弹过期队首，再弹被压制的队尾，最后入队。</span>');
+    }
+
+    function step() {
+      if (i >= A.length) {
+        stop();
+        render('<span class="ok">完成</span>：答案 = [' + out.join(", ") + ']，共 ' + out.length + ' 个窗口。每个下标只入队出队各一次。');
+        return;
+      }
+      var frontPop = [], backPop = [];
+      while (deq.length && deq[0] <= i - K) frontPop.push(deq.shift());
+      while (deq.length && (mode === "max" ? A[deq[deq.length - 1]] <= A[i] : A[deq[deq.length - 1]] >= A[i])) {
+        backPop.push(deq.pop());
+      }
+      deq.push(i);
+      if (i >= K - 1) out.push(A[deq[0]]);
+
+      var m1 = frontPop.length
+        ? ' <span class="hl">弹队首</span> ' + frontPop.map(function (x) { return "idx=" + x; }).join(",") + "（出窗口）"
+        : "";
+      var m2 = backPop.length
+        ? ' <span class="hl">弹队尾</span> ' + backPop.map(function (x) { return "idx=" + x + "(" + A[x] + ")"; }).join(",") + "（被 a[i]=" + A[i] + " 压制）"
+        : "";
+      render('i=' + i + '，a[i]=' + A[i] + m1 + m2 + ' → <span class="ok">入队</span> idx=' + i +
+        (i >= K - 1 ? '，窗口答案 = <span class="hl">' + A[deq[0]] + '</span>' : '，<span class="dim">窗口未满</span>'));
+      i++;
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 700); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop,
+      setMode: function (m) { mode = m; reset(); }
+    };
+  })();
+
+  /* ================= 演示 ②：单调栈（柱状图） ================= */
+  demos.st = (function () {
+    var H = [2, 1, 5, 6, 2, 3];
+    var idx = 0, stack = [], best = 0, bestRect = null, timer = null;
+    var bars = document.getElementById("stBars");
+    var rect = document.getElementById("stRect");
+    var stackEl = document.getElementById("stStack");
+    var log = document.getElementById("stLog");
+    var maxH = 6;
+
+    function render(msg) {
+      bars.innerHTML = "";
+      H.forEach(function (v, k) {
+        var cls = "hbar";
+        if (k === idx) cls += " cur";
+        else if (stack.indexOf(k) >= 0) cls += " instack";
+        var d = document.createElement("div");
+        d.className = cls;
+        d.innerHTML = '<div class="col" style="height:' + (18 + 72 * v / maxH) + '%"></div><div class="v">' + v + '</div>';
+        bars.appendChild(d);
+      });
+
+      if (bestRect) {
+        rect.style.display = "block";
+        var n = H.length;
+        rect.style.left = (bestRect.j / n * 100) + "%";
+        rect.style.width = (bestRect.w / n * 100) + "%";
+        rect.style.bottom = "0";
+        rect.style.height = (bestRect.h / maxH * 72 + 6) + "%";
+      } else {
+        rect.style.display = "none";
+      }
+
+      stackEl.innerHTML = "";
+      if (!stack.length) {
+        var e0 = document.createElement("div");
+        e0.className = "chip ghost";
+        e0.textContent = "栈为空";
+        stackEl.appendChild(e0);
+      }
+      stack.forEach(function (j, pos) {
+        var c = document.createElement("div");
+        c.className = "chip" + (pos === stack.length - 1 ? " upd" : "");
+        c.textContent = "idx=" + j + " h=" + H[j];
+        stackEl.appendChild(c);
+      });
+      var b = document.createElement("div");
+      b.className = "chip cur";
+      b.textContent = "当前最大矩形 = " + best;
+      stackEl.appendChild(b);
+      log.innerHTML = msg;
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function reset() {
+      stop();
+      idx = 0; stack = []; best = 0; bestRect = null;
+      render('点"播放"或"单步"：<span class="dim">被弹出的柱子，它作为高度的矩形宽度到此为止。</span>');
+    }
+
+    function step() {
+      if (idx >= H.length) {
+        stop();
+        render('<span class="ok">完成</span>：最大矩形面积 = <span class="hl">' + best +
+          '</span>（' + bestRect.h + ' × ' + bestRect.w + '），每个柱子最多入栈出栈各一次。');
+        return;
+      }
+      var i = idx, popped = [], msg = "";
+      while (stack.length && H[stack[stack.length - 1]] > H[i]) {
+        var j = stack.pop();
+        var width = stack.length ? (i - stack[stack.length - 1] - 1) : i;
+        var area = H[j] * width;
+        if (area > best) {
+          best = area;
+          bestRect = { j: (stack.length ? stack[stack.length - 1] + 1 : 0), w: width, h: H[j] };
+        }
+        popped.push("idx=" + j + " → 面积 " + H[j] + "×" + width + "=" + area);
+      }
+      stack.push(i);
+      idx++;
+      msg = '扫描 i=' + i + '，h=' + H[i] + (popped.length
+        ? '，<span class="hl">弹出</span> ' + popped.join("；")
+        : '，<span class="dim">栈内单调，无需弹出</span>') +
+        ' → <span class="ok">入栈</span> idx=' + i + '，当前最大 = ' + best;
+      render(msg);
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 850); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop
+    };
+  })();
+
+  /* ================= 演示 ③：LIS tails ================= */
+  demos.tls = (function () {
+    var A = [3, 1, 4, 1, 5, 9, 2, 6, 5];
+    var i = 0, tails = [], timer = null;
+    var seqEl = document.getElementById("tlsSeq");
+    var arrEl = document.getElementById("tlsArr");
+    var log = document.getElementById("tlsLog");
+
+    function render(msg) {
+      seqEl.innerHTML = "";
+      A.forEach(function (v, k) {
+        var cls = "dcell";
+        if (k === i) cls += " cur";
+        else if (k < i) cls += " done";
+        var d = document.createElement("div");
+        d.className = cls;
+        d.innerHTML = '<span class="cap">i=' + k + '</span><span class="v">' + v + '</span>';
+        seqEl.appendChild(d);
+      });
+      arrEl.innerHTML = "";
+      tails.forEach(function (v, k) {
+        var c = document.createElement("div");
+        c.className = "chip upd";
+        c.textContent = "tails[" + k + "] = " + v;
+        arrEl.appendChild(c);
+      });
+      var len = document.createElement("div");
+      len.className = "chip cur";
+      len.textContent = "LIS 长度 = " + tails.length;
+      arrEl.appendChild(len);
+      log.innerHTML = msg;
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function reset() {
+      stop();
+      i = 0; tails = [];
+      render('点"播放"或"单步"：<span class="dim">对每个 x 做二分：小于所有 → 追加；否则替换某个位置。</span>');
+    }
+
+    function step() {
+      if (i >= A.length) {
+        stop();
+        render('<span class="ok">完成</span>：tails = [' + tails.join(", ") + ']，<span class="hl">长度 ' + tails.length +
+          '</span> 就是 LIS 长度；注意 tails 本身<b>不是</b>一条合法 LIS。');
+        return;
+      }
+      var x = A[i];
+      var lo = 0, hi = tails.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (tails[mid] < x) lo = mid + 1;
+        else hi = mid;
+      }
+      var action;
+      if (lo === tails.length) {
+        tails.push(x);
+        action = '<span class="ok">追加</span> 到 tails[' + lo + ']，LIS 长度 +1';
+      } else {
+        var old = tails[lo];
+        tails[lo] = x;
+        action = '<span class="hl">替换</span> tails[' + lo + ']：' + old + ' → ' + x + '（长度不变，但"更有前途"）';
+      }
+      i++;
+      render('x = ' + x + '，bisect_left 得到位置 <span class="hl">' + lo + '</span> → ' + action);
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 750); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop
+    };
+  })();
+
+  /* ================= 演示 ④：斜率优化凸壳 ================= */
+  demos.cht = (function () {
+    var S = [0, 2, 5, 9, 14, 20, 27];
+    var dp = [], hull = [], acts = [], k = 0, timer = null;
+    var svg = document.getElementById("chtSvg");
+    var hullEl = document.getElementById("chtHull");
+    var log = document.getElementById("chtLog");
+
+    function X(j) { return S[j]; }
+    function Y(j) { return dp[j] + S[j] * S[j]; }
+    function val(j, i) { return dp[j] + (S[i] - S[j]) * (S[i] - S[j]); }
+    function bad(a, b, c) {
+      return (X(b) - X(a)) * (Y(c) - Y(a)) >= (Y(b) - Y(a)) * (X(c) - X(a));
+    }
+
+    function prep() {
+      dp = [0];
+      for (var i = 1; i < S.length; i++) {
+        var best = Infinity, bj = 0;
+        for (var j = 0; j < i; j++) {
+          var v = val(j, i);
+          if (v < best) { best = v; bj = j; }
+        }
+        dp[i] = best;
+      }
+      hull = [0]; acts = [];
+      for (var i2 = 1; i2 < S.length; i2++) {
+        acts.push({ t: "q", i: i2 });
+        acts.push({ t: "a", i: i2 });
+      }
+      k = 0;
+    }
+
+    function render(state, msg) {
+      var maxX = S[S.length - 1], minY = Infinity, maxY = -Infinity;
+      for (var j = 0; j < S.length; j++) {
+        minY = Math.min(minY, Y(j));
+        maxY = Math.max(maxY, Y(j));
+      }
+      var pad = (maxY - minY) * 0.15 + 1;
+      minY -= pad; maxY += pad;
+      function PX(x) { return 34 + (x / maxX) * 410; }
+      function PY(y) { return 212 - ((y - minY) / (maxY - minY)) * 180; }
+
+      var out = [];
+      out.push('<line x1="34" y1="212" x2="450" y2="212" stroke="#C9A57A" stroke-width="1.4"/>');
+      out.push('<line x1="34" y1="16" x2="34" y2="212" stroke="#C9A57A" stroke-width="1.4"/>');
+      out.push('<text x="446" y="228" font-family="monospace" font-size="10" fill="#8A6A45">x = S[j]</text>');
+
+      var pts = hull.map(function (j) { return PX(X(j)) + "," + PY(Y(j)); }).join(" ");
+      if (hull.length > 1) {
+        out.push('<polyline points="' + pts + '" fill="none" stroke="#0F7B6C" stroke-width="2.2"/>');
+      }
+
+      if (state && state.t === "q") {
+        var m = 2 * S[state.i];
+        var b = Y(state.j) - m * X(state.j);
+        out.push('<line x1="' + PX(0) + '" y1="' + PY(m * 0 + b) + '" x2="' + PX(maxX) +
+          '" y2="' + PY(m * maxX + b) + '" stroke="#E2612F" stroke-width="1.8" stroke-dasharray="6 5"/>');
+      }
+
+      for (var j2 = 0; j2 < S.length; j2++) {
+        var inHull = hull.indexOf(j2) >= 0;
+        var isCur = state && (state.j === j2 || state.i === j2);
+        var fill = isCur ? "#E2612F" : (inHull ? "#0F7B6C" : "#D9B48C");
+        var r = isCur ? 6.5 : 5;
+        out.push('<circle cx="' + PX(X(j2)) + '" cy="' + PY(Y(j2)) + '" r="' + r + '" fill="' + fill + '"/>');
+        out.push('<text x="' + (PX(X(j2)) + 8) + '" y="' + (PY(Y(j2)) - 6) +
+          '" font-family="monospace" font-size="9.5" fill="#7A4A22">P' + j2 + '</text>');
+      }
+      svg.innerHTML = out.join("");
+
+      hullEl.innerHTML = hull.map(function (j, idx) {
+        return '<div class="chip' + (idx === 0 ? " upd" : "") + '">P' + j + '(' + X(j) + ',' + Y(j) + ')</div>';
+      }).join("");
+      log.innerHTML = msg;
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function reset() {
+      stop();
+      prep();
+      render(null, '点"播放"或"单步"：<span class="dim">查询（切线斜率 2S[i]）→ 加点（弹掉破坏凸性的点）。</span>');
+    }
+
+    function step() {
+      if (k >= acts.length) {
+        stop();
+        render(null, '<span class="ok">完成</span>：dp = [' + dp.join(", ") + ']，凸壳保留 ' + hull.length + ' 个点。');
+        return;
+      }
+      var a = acts[k++];
+      if (a.t === "q") {
+        while (hull.length >= 2 && val(hull[1], a.i) <= val(hull[0], a.i)) hull.shift();
+        var j = hull[0];
+        render({ t: "q", i: a.i, j: j },
+          '查询 i=' + a.i + '：切线斜率 <span class="hl">2S[i] = ' + (2 * S[a.i]) + '</span>，选中 <span class="hl">P' +
+          j + '</span>，dp[' + a.i + '] = ' + val(j, a.i));
+      } else {
+        var popped = [];
+        while (hull.length >= 2 && bad(hull[hull.length - 2], hull[hull.length - 1], a.i)) popped.push(hull.pop());
+        hull.push(a.i);
+        render({ t: "a", i: a.i },
+          '加入 <span class="hl">P' + a.i + '</span>' +
+          (popped.length
+            ? '，弹掉 ' + popped.map(function (x) { return "P" + x; }).join(",") + '（三点非下凸，<span class="rd">永远不会再被选</span>）'
+            : '，<span class="dim">凸壳仍满足下凸</span>'));
+      }
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 850); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop
+    };
+  })();
+
+  /* ================= 演示 ⑤：决策单调性 ================= */
+  demos.mono = (function () {
+    var S = [0, 1, 3, 6, 10, 15, 21, 28, 36];
+    var dp = [], opt = [], cur = 1, cmpFast = 0, cmpSlow = 0, timer = null;
+    var rowEl = document.getElementById("monoRow");
+    var optEl = document.getElementById("monoOpt");
+    var log = document.getElementById("monoLog");
+    var stat = document.getElementById("monoStat");
+
+    function cost(j, i) { var d = S[i] - S[j]; return d * d; }
+
+    function build() {
+      dp = [0]; opt = [0]; cur = 1; cmpFast = 0; cmpSlow = 0;
+      render('点"播放"或"单步"：<span class="dim">灰色 = 因 opt 单调而被跳过的比较。</span>');
+    }
+
+    function render(msg) {
+      rowEl.innerHTML = "";
+      for (var i = 0; i < S.length; i++) {
+        var d = document.createElement("div");
+        d.className = "dcell" + (i === cur ? " cur" : (i < cur ? " done" : " cand"));
+        d.innerHTML = '<span class="cap">i=' + i + '</span><span class="v">' +
+          (dp[i] === undefined ? "?" : dp[i]) + '</span>';
+        rowEl.appendChild(d);
+      }
+      optEl.innerHTML = "";
+      for (var i2 = 0; i2 < S.length; i2++) {
+        var c = document.createElement("div");
+        c.className = "chip" + (i2 === cur ? " cur" : (i2 < cur ? " upd" : ""));
+        c.textContent = "opt[" + i2 + "]=" + (opt[i2] === undefined ? "?" : opt[i2]);
+        optEl.appendChild(c);
+      }
+      var save = cmpSlow ? Math.round((1 - cmpFast / cmpSlow) * 100) : 0;
+      stat.children[0].innerHTML = "朴素比较次数：" + cmpSlow;
+      stat.children[1].innerHTML = "优化比较次数：" + cmpFast;
+      stat.children[2].innerHTML = "节省：" + save + "%";
+      log.innerHTML = msg;
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function reset() { stop(); build(); }
+
+    function step() {
+      if (cur >= S.length) {
+        stop();
+        render('<span class="ok">完成</span>：opt = [' + opt.join(", ") + '] <span class="hl">一路向右不回头</span>；朴素 ' +
+          cmpSlow + ' 次比较，优化 ' + cmpFast + ' 次。');
+        return;
+      }
+      var i = cur;
+      var start = (i === 1 ? 0 : opt[i - 1]);
+      cmpSlow += i;
+      var best = Infinity, bj = 0, scanned = 0;
+      for (var j = start; j < i; j++) {
+        scanned++; cmpFast++;
+        var v = dp[j] + cost(j, i);
+        if (v < best) { best = v; bj = j; }
+      }
+      dp[i] = best; opt[i] = bj; cur++;
+      render('i=' + i + '：朴素需扫 <span class="dim">' + i + '</span> 个 j，优化只扫 <span class="hl">' + scanned +
+        '</span> 个（从 opt[' + (i - 1) + ']=' + start + ' 开始）→ opt[' + i + '] = <span class="hl">' + bj + '</span>');
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 640); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop
+    };
+  })();
+
+  /* ================= 演示 ⑥：矩阵快速幂 ================= */
+  demos.mat = (function () {
+    var MOD = 1000000007, E = 47;
+    var bits = [], idx = 0, mults = 0, timer = null;
+    var base = [[1, 1], [1, 0]], acc = [[1, 0], [0, 1]];
+    var bitsEl = document.getElementById("matBits");
+    var accEl = document.getElementById("matAcc");
+    var baseEl = document.getElementById("matBase");
+    var stat = document.getElementById("matStat");
+    var log = document.getElementById("matLog");
+
+    function mul(A, B) {
+      return [
+        [(A[0][0] * B[0][0] + A[0][1] * B[1][0]) % MOD, (A[0][0] * B[0][1] + A[0][1] * B[1][1]) % MOD],
+        [(A[1][0] * B[0][0] + A[1][1] * B[1][0]) % MOD, (A[1][0] * B[0][1] + A[1][1] * B[1][1]) % MOD]
+      ];
+    }
+
+    function fill(el, M, flash) {
+      el.innerHTML = "";
+      for (var i = 0; i < 2; i++)
+        for (var j = 0; j < 2; j++) {
+          var d = document.createElement("div");
+          d.className = "mcell" + (flash ? " upd" : "");
+          d.textContent = M[i][j];
+          el.appendChild(d);
+        }
+    }
+
+    function build() {
+      base = [[1, 1], [1, 0]]; acc = [[1, 0], [0, 1]]; idx = 0; mults = 0;
+      bits = [];
+      var t = E;
+      while (t > 0) { bits.unshift(t & 1); t = Math.floor(t / 2); }
+      render('点"播放"或"单步"：<span class="dim">二进制位为 1 时 acc 乘 base；每一步 base 自乘。</span>', false);
+    }
+
+    function render(msg, flash) {
+      bitsEl.innerHTML = "";
+      bits.forEach(function (b, pos) {
+        var d = document.createElement("div");
+        d.className = "bit" + (pos === idx ? " cur" : (pos < idx ? " used" : ""));
+        d.textContent = b;
+        bitsEl.appendChild(d);
+      });
+      fill(accEl, acc, flash);
+      fill(baseEl, base, false);
+      stat.children[0].innerHTML = "乘法次数：" + mults;
+      stat.children[1].innerHTML = "朴素需要：" + (E - 1) + " 次";
+      stat.children[2].innerHTML = "加速比：" + (mults ? ((E - 1) / mults).toFixed(1) + "×" : "—");
+      log.innerHTML = msg;
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function reset() { stop(); build(); }
+
+    function step() {
+      if (idx >= bits.length) {
+        stop();
+        render('<span class="ok">完成</span>：M^' + E + ' 的 (0,0) = <span class="hl">' + acc[0][0] +
+          '</span>，(0,1) = ' + acc[0][1] + ' → f(' + E + ') = ' + ((acc[0][0] + acc[0][1]) % MOD) +
+          '。共 ' + mults + ' 次矩阵乘法（朴素需 ' + (E - 1) + ' 次）。', true);
+        return;
+      }
+      var b = bits[idx], note = "";
+      if (b) {
+        acc = mul(acc, base); mults++;
+        note = '，位=1 → <span class="hl">acc × base</span>';
+      }
+      base = mul(base, base); mults++;
+      idx++;
+      render('第 ' + idx + ' 位 = ' + b + note + '，<span class="ok">base 自乘</span>（base[0][0] = ' +
+        base[0][0] + '）', b === 1);
+    }
+
+    return {
+      play: function () {
+        if (timer) { stop(); return false; }
+        timer = setInterval(step, 620); step(); return true;
+      },
+      step: step,
+      reset: reset,
+      pause: stop
+    };
+  })();
+
+  /* ================= 按钮绑定 ================= */
+  document.querySelectorAll(".dbtn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var name = btn.getAttribute("data-demo");
+      var act = btn.getAttribute("data-act");
+      var d = demos[name];
+      if (!d) return;
+
+      if (act === "play") {
+        var playing = d.play();
+        btn.textContent = playing ? "暂停" : "播放";
+      } else if (act === "step") {
+        d.step();
+        var pb = btn.parentNode.querySelector('.dbtn[data-act="play"]');
+        if (pb) pb.textContent = "播放";
+      } else if (act === "reset") {
+        d.reset();
+        var pb2 = btn.parentNode.querySelector('.dbtn[data-act="play"]');
+        if (pb2) pb2.textContent = "播放";
+      } else if (act === "modeMax" || act === "modeMin") {
+        d.setMode(act === "modeMax" ? "max" : "min");
+        btn.parentNode.querySelectorAll(".dbtn").forEach(function (b) {
+          var a2 = b.getAttribute("data-act");
+          if (a2 === "modeMax") b.classList.toggle("on", act === "modeMax");
+          if (a2 === "modeMin") b.classList.toggle("on", act === "modeMin");
+          if (a2 === "play") b.textContent = "播放";
+        });
+      }
+    });
+  });
+
+  /* 初始化所有演示 */
+  Object.keys(demos).forEach(function (k) { demos[k].reset(); });
+
+  var h = (location.hash || "").replace("#", "");
+  if (h && !isNaN(parseInt(h, 10))) go(parseInt(h, 10) - 1);
+  else go(0);
+})();
+</script>
+</body>
+</html>
