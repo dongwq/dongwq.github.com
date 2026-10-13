@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>Dilworth 定理可视化</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 30px 20px;
+    min-height: 100vh;
+    line-height: 1.7;
+  }
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    padding: 40px;
+  }
+  h1 { color: #2c3e50; text-align: center; font-size: 28px; }
+  .subtitle {
+    text-align: center; color: #7f8c8d;
+    margin-bottom: 30px; font-size: 14px;
+  }
+  h2 {
+    color: #34495e; margin-top: 35px; margin-bottom: 15px;
+    border-left: 4px solid #4a90d9; padding-left: 12px; font-size: 20px;
+  }
+  .chart {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 14px; padding: 30px 20px 45px;
+    background: #fafbfc; border-radius: 12px;
+    border: 1px solid #e1e8ed; margin: 15px 0;
+    height: 400px; position: relative;
+  }
+  .missile {
+    width: 64px; border-radius: 6px 6px 0 0;
+    position: relative; display: flex; justify-content: center;
+    color: #fff; font-weight: bold; font-size: 14px;
+    transition: all 0.4s ease;
+  }
+  .missile .value {
+    position: absolute; top: 6px; width: 100%;
+    text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+  .missile .order {
+    position: absolute; bottom: -30px; width: 100%;
+    text-align: center; color: #95a5a6;
+    font-size: 12px; font-weight: normal;
+  }
+  .s1 { background: linear-gradient(180deg, #4a90d9, #357abd); }
+  .s2 { background: linear-gradient(180deg, #e07b39, #c9642a); }
+
+  .lis-highlight {
+    outline: 3px solid #e74c3c; outline-offset: 3px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 25px rgba(231, 76, 60, 0.6); }
+    50%      { box-shadow: 0 0 40px rgba(231, 76, 60, 0.9); }
+  }
+
+  .legend {
+    display: flex; gap: 30px; justify-content: center;
+    margin: 15px 0 25px; font-size: 14px; color: #555;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-swatch { width: 22px; height: 22px; border-radius: 4px; }
+
+  .explanation {
+    background: #fff9e6; border-left: 4px solid #f39c12;
+    padding: 18px 22px; margin: 20px 0; border-radius: 6px; color: #444;
+  }
+  .explanation strong { color: #d35400; }
+
+  .success-box {
+    background: #e8f8f5; border-left: 4px solid #1abc9c;
+    padding: 18px 22px; margin: 20px 0; border-radius: 6px; color: #444;
+  }
+  .success-box strong { color: #16a085; }
+
+  .final-formula {
+    text-align: center; font-size: 18px; padding: 20px;
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+    border-radius: 8px; color: #333; font-weight: bold; margin: 25px 0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Dilworth 定理可视化</h1>
+  <p class="subtitle">最少系统数 = 最长严格上升子序列长度</p>
+
+  <h2>① 原始导弹序列</h2>
+  <div class="chart" id="chart1"></div>
+
+  <h2>② 划分成 2 套系统（每条同色链 = 一套系统）</h2>
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-swatch s1"></div><span>系统 1（高度不上升）</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch s2"></div><span>系统 2（高度不上升）</span>
+    </div>
+  </div>
+  <div class="chart" id="chart2"></div>
+
+  <h2>③ 最长严格上升子序列（反链）</h2>
+  <div class="chart" id="chart3"></div>
+
+  <div class="explanation">
+    <strong>为什么至少要 LIS 套系统？</strong><br>
+    看红色高亮的 155 → 170，它们严格递增：后面的导弹比前面高。<br>
+    但一套系统必须满足「后一枚不高于前一枚」，所以这两枚<b>绝对不能在同一套系统里</b>。<br>
+    推广到长度为 k 的严格上升子序列，就需要 ≥ k 套系统。<br>
+    ➜ 这就是<b>下界</b>：系统数 ≥ LIS。
+  </div>
+
+  <div class="success-box">
+    <strong>为什么 LIS 套系统就够用？</strong><br>
+    用贪心策略：每来一枚导弹，把它接到「末尾高度 ≥ 它」且末尾高度最小的那套系统后面；<br>
+    若没有系统能接，就新建一套。<br>
+    可以证明：这种贪心产生的系统数恰好等于 LIS 长度。<br>
+    ➜ 这就是<b>上界</b>：系统数 ≤ LIS。
+  </div>
+
+  <div class="final-formula">
+    下界 = 上界 =&gt; 最少系统数 = 最长严格上升子序列长度
+  </div>
+</div>
+
+<script>
+  const missiles = [389, 207, 155, 300, 299, 170, 158, 65];
+  const systems  = [1,   2,   2,   1,   1,   1,   1,   1];
+  // LIS 取 #3(155) 与 #6(170)
+  const lisSet   = [false, false, true, false, false, true, false, false];
+
+  const maxVal = Math.max(...missiles);
+  const maxHeight = 280;
+
+  function renderChart(id, colorBySystem, highlightLIS) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    missiles.forEach((h, i) => {
+      const bar = document.createElement('div');
+      bar.className = 'missile';
+      bar.style.height = (h / maxVal) * maxHeight + 'px';
+      bar.classList.add(colorBySystem ? (systems[i] === 1 ? 's1' : 's2') : 's1');
+      if (highlightLIS && lisSet[i]) bar.classList.add('lis-highlight');
+
+      const val = document.createElement('div');
+      val.className = 'value';
+      val.textContent = h;
+      bar.appendChild(val);
+
+      const ord = document.createElement('div');
+      ord.className = 'order';
+      ord.textContent = '#' + (i + 1);
+      bar.appendChild(ord);
+
+      el.appendChild(bar);
+    });
+  }
+
+  renderChart('chart1', false, false);
+  renderChart('chart2', true,  false);
+  renderChart('chart3', false, true);
+</script>
+</body>
+</html>
