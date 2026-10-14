@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学不等式：概念、解法与综合应用全解析</title>
+<style>
+    :root {
+        --bg-main: #f4f7f9;
+        --text-dark: #1e293b;
+        --text-normal: #334155;
+        --text-light: #64748b;
+        
+        /* 卡片主题色 */
+        --c1-bg: #f0f7ff; --c1-bd: #3b82f6; --c1-tt: #1d4ed8;
+        --c2-bg: #f0fdf4; --c2-bd: #22c55e; --c2-tt: #15803d;
+        --c3-bg: #fff7ed; --c3-bd: #f97316; --c3-tt: #c2410c;
+        --c4-bg: #faf5ff; --c4-bd: #a855f7; --c4-tt: #7e22ce;
+        --c5-bg: #f0fdfa; --c5-bd: #14b8a6; --c5-tt: #0f766e;
+        --c6-bg: #fff1f2; --c6-bd: #f43f5e; --c6-tt: #be123c;
+        --c7-bg: #f8fafc; --c7-bd: #64748b; --c7-tt: #334155;
+        --c8-bg: #fefce8; --c8-bd: #eab308; --c8-tt: #854d0e;
+        --c9-bg: #eff6ff; --c9-bd: #60a5fa; --c9-tt: #1e40af;
+        --c10-bg: #f3f4f6; --c10-bd: #6b7280; --c10-tt: #374151;
+    }
+
+    body {
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-normal);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        max-width: 1650px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-sizing: border-box;
+        overflow-x: auto;
+    }
+
+    /* 头部 */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+        gap: 20px;
+        min-width: 1200px;
+    }
+    .header-left { flex: 1; }
+    .header h1 { margin: 0 0 10px 0; font-size: 30px; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+    .header h1 span { font-size: 20px; font-weight: normal; color: var(--text-light); }
+    .header p { margin: 0; font-size: 15px; color: var(--text-light); line-height: 1.6; }
+    .header p strong { color: #2563eb; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+
+    .header-right {
+        background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 12px;
+        padding: 15px 25px; font-size: 14px; color: #92400e; flex-shrink: 0; min-width: 280px;
+    }
+    .header-right h4 { margin: 0 0 10px 0; font-size: 16px; color: #b45309; display: flex; align-items: center; gap: 5px; }
+    .header-right p { margin: 5px 0; display: flex; align-items: center; gap: 8px; }
+    .header-right p::before { content: "✔"; color: #d97706; font-weight: bold; }
+
+    /* 网格布局 */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        min-width: 1200px;
+    }
+
+    /* 卡片通用 */
+    .card {
+        border-radius: 14px; padding: 18px; border: 2px solid;
+        display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        background: #fff;
+    }
+    .card-title {
+        display: flex; align-items: center; font-size: 16px; font-weight: bold;
+        margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed rgba(0, 0, 0, 0.1);
+    }
+    .card-title .num {
+        display: inline-flex; justify-content: center; align-items: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        color: #fff; font-size: 15px; margin-right: 10px; flex-shrink: 0;
+    }
+    .card-content { font-size: 13px; line-height: 1.65; flex: 1; }
+    .card-content p { margin: 0 0 10px 0; }
+    .card-content strong { color: var(--text-dark); }
+    .formula {
+        background: rgba(0, 0, 0, 0.04); padding: 8px 12px; border-radius: 6px;
+        font-family: 'Courier New', Courier, monospace; font-size: 13px;
+        color: #0f172a; margin: 8px 0; border-left: 3px solid rgba(0, 0, 0, 0.1);
+        overflow-x: auto; white-space: nowrap; display: block;
+    }
+
+    /* 颜色绑定 */
+    .c1 { background: var(--c1-bg); border-color: var(--c1-bd); } .c1 .card-title { color: var(--c1-tt); border-bottom-color: rgba(59, 130, 246, 0.2); } .c1 .num { background: var(--c1-tt); }
+    .c2 { background: var(--c2-bg); border-color: var(--c2-bd); } .c2 .card-title { color: var(--c2-tt); border-bottom-color: rgba(34, 197, 94, 0.2); } .c2 .num { background: var(--c2-tt); }
+    .c3 { background: var(--c3-bg); border-color: var(--c3-bd); } .c3 .card-title { color: var(--c3-tt); border-bottom-color: rgba(249, 115, 22, 0.2); } .c3 .num { background: var(--c3-tt); }
+    .c4 { background: var(--c4-bg); border-color: var(--c4-bd); } .c4 .card-title { color: var(--c4-tt); border-bottom-color: rgba(168, 85, 247, 0.2); } .c4 .num { background: var(--c4-tt); }
+    .c5 { background: var(--c5-bg); border-color: var(--c5-bd); } .c5 .card-title { color: var(--c5-tt); border-bottom-color: rgba(20, 184, 166, 0.2); } .c5 .num { background: var(--c5-tt); }
+    .c6 { background: var(--c6-bg); border-color: var(--c6-bd); } .c6 .card-title { color: var(--c6-tt); border-bottom-color: rgba(244, 63, 94, 0.2); } .c6 .num { background: var(--c6-tt); }
+    .c7 { background: var(--c7-bg); border-color: var(--c7-bd); } .c7 .card-title { color: var(--c7-tt); border-bottom-color: rgba(100, 116, 139, 0.2); } .c7 .num { background: var(--c7-tt); }
+    .c8 { background: var(--c8-bg); border-color: var(--c8-bd); } .c8 .card-title { color: var(--c8-tt); border-bottom-color: rgba(234, 179, 8, 0.2); } .c8 .num { background: var(--c8-tt); }
+    .c9 { background: var(--c9-bg); border-color: var(--c9-bd); grid-column: span 2; } .c9 .card-title { color: var(--c9-tt); border-bottom-color: rgba(96, 165, 250, 0.2); } .c9 .num { background: var(--c9-tt); }
+    .c10 { background: var(--c10-bg); border-color: var(--c10-bd); grid-column: span 2; } .c10 .card-title { color: var(--c10-tt); border-bottom-color: rgba(107, 114, 128, 0.2); } .c10 .num { background: var(--c10-tt); }
+
+    /* --- 精准图形区还原 --- */
+    .svg-wrap { margin-top: 10px; display: flex; justify-content: center; }
+    .mini-svg { width: 100%; height: 85px; }
+
+    /* 表格样式 */
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: center; }
+    .mini-table th, .mini-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+    .mini-table th { background: #f1f5f9; font-weight: normal; color: #475569; }
+    .mini-table td { background: #fff; font-weight: bold; color: #1e293b; }
+
+    /* 应用列表 */
+    .app-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-item { display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fef08a; }
+    .app-num { width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .app-text { font-size: 12.5px; }
+
+    /* 底部布局 */
+    .bottom-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; height: 100%; }
+    .train-path { display: flex; flex-direction: column; gap: 10px; }
+    .train-level { background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .train-level strong { display: block; margin-bottom: 6px; color: #1e3a8a; font-size: 13px; }
+    .train-level span { font-size: 12px; color: #475569; line-height: 1.6; display: block; }
+    .tips-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; border: 1.5px dashed #93c5fd; font-size: 12.5px; color: #1e40af; }
+    .tips-box h4 { margin: 0 0 8px 0; font-size: 14px; }
+    .tips-box ul { margin: 0; padding-left: 18px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    .summary-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .summary-list li { display: flex; gap: 10px; background: rgba(255,255,255,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; align-items: flex-start; }
+    .summary-list li span { background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+
+    .footer-banner { grid-column: 1 / -1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%); border-radius: 12px; padding: 18px 20px; margin-top: 15px; text-align: center; font-size: 15px; font-weight: bold; color: #0f172a; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h1>📊 初中数学不等式：概念、解法与综合应用全解析 <span>(数形结合，化归思想)</span></h1>
+            <p>不等式是初中数学“数形结合”与“化归思想”的重要载体，是后续学习函数、方程与不等式组的基础。<br>
+            <strong>核心思想：</strong> 1. 类比方程（解法步骤类似，但注意变号）； 2. 数轴表示（直观体现解集）； 3. 函数思想（图像法解不等式）。</p>
+        </div>
+        <div class="header-right">
+            <h4>📌 不等式学习关键：</h4>
+            <p>掌握不等式的基本性质</p>
+            <p>熟练解一元一次不等式（组）</p>
+            <p>理解数轴表示解集</p>
+            <p>注意乘除负数变号问题</p>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 基本概念与性质 -->
+        <div class="card c1">
+            <div class="card-title"><span class="num">1</span>基本概念与性质</div>
+            <div class="card-content">
+                <p><strong>1.1 定义</strong><br>用不等号（&lt;, &gt;, ≤, ≥, ≠）连接的式子叫做不等式。</p>
+                <p><strong>1.2 不等式的基本性质（核心）</strong></p>
+                <div class="formula">
+                    ① 若 a &gt; b，则 a±c &gt; b±c<br>
+                    ② 若 a &gt; b，c &gt; 0，则 ac &gt; bc<br>
+                    ③ 若 a &gt; b，c &lt; 0，则 ac &lt; bc (变号)
+                </div>
+                <p><strong>1.3 数轴表示解集</strong></p>
+                <p>• 空心圆：不包含端点（&lt; 或 &gt;）<br>• 实心圆：包含端点（≤ 或 ≥）</p>
+                
+                <!-- 数轴表示SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 数轴主线 -->
+                        <line x1="20" y1="40" x2="300" y2="40" stroke="#94a3b8" stroke-width="2"/>
+                        <polygon points="300,40 290,35 290,45" fill="#94a3b8"/>
+                        
+                        <!-- x > 2 空心圆向右 -->
+                        <circle cx="120" cy="40" r="5" fill="#fff" stroke="#3b82f6" stroke-width="2"/>
+                        <line x1="120" y1="40" x2="280" y2="40" stroke="#3b82f6" stroke-width="3"/>
+                        <text x="200" y="30" font-size="11" fill="#3b82f6" text-anchor="middle">x &gt; 2</text>
+                        
+                        <!-- x ≤ -1 实心圆向左 -->
+                        <circle cx="80" cy="60" r="5" fill="#ef4444"/>
+                        <line x1="80" y1="60" x2="20" y2="60" stroke="#ef4444" stroke-width="3"/>
+                        <text x="120" y="70" font-size="11" fill="#ef4444" text-anchor="middle">x ≤ -1</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 一元一次不等式及其解法 -->
+        <div class="card c2">
+            <div class="card-title"><span class="num">2</span>一元一次不等式及其解法</div>
+            <div class="card-content">
+                <p><strong>2.1 标准形式</strong><br>ax + b &gt; 0 或 ax + b &lt; 0 (a ≠ 0)</p>
+                <p><strong>2.2 解法步骤</strong><br>① 去分母（注意乘负数变号）<br>② 去括号<br>③ 移项<br>④ 合并同类项<br>⑤ 系数化为1（注意变号）</p>
+                <p><strong>2.3 示例：解不等式 2(x-1) &lt; 3x + 1</strong></p>
+                <div class="formula">
+                    2x - 2 &lt; 3x + 1<br>
+                    2x - 3x &lt; 1 + 2<br>
+                    -x &lt; 3<br>
+                    <strong style="color:#dc2626;">x &gt; -3</strong> (系数化为1，变号)
+                </div>
+                <p><strong>易错点：</strong>当不等式两边乘或除以同一个负数时，不等号方向必须改变。</p>
+            </div>
+        </div>
+
+        <!-- 3. 一元一次不等式组 -->
+        <div class="card c3">
+            <div class="card-title"><span class="num">3</span>一元一次不等式组与解集</div>
+            <div class="card-content">
+                <p><strong>3.1 解集口诀</strong><br>大大取大，小小取小，<br>大小小大中间找，大大小小无处找（无解）。</p>
+                
+                <!-- 四种情况SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 340 120">
+                        <!-- 第一种：同大取大 x>2 -->
+                        <line x1="10" y1="15" x2="150" y2="15" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="80" cy="15" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <line x1="80" y1="15" x2="150" y2="15" stroke="#f97316" stroke-width="3"/>
+                        <text x="160" y="19" font-size="10" fill="#f97316">x &gt; 2</text>
+
+                        <!-- 第二种：同小取小 x<-1 -->
+                        <line x1="10" y1="40" x2="150" y2="40" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="80" cy="40" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <line x1="10" y1="40" x2="80" y2="40" stroke="#f97316" stroke-width="3"/>
+                        <text x="160" y="44" font-size="10" fill="#f97316">x &lt; -1</text>
+
+                        <!-- 第三种：大小小大中间找 -1<x<2 -->
+                        <line x1="10" y1="65" x2="150" y2="65" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="40" cy="65" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <circle cx="110" cy="65" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <line x1="40" y1="65" x2="110" y2="65" stroke="#f97316" stroke-width="3"/>
+                        <text x="160" y="69" font-size="10" fill="#f97316">-1 &lt; x &lt; 2</text>
+
+                        <!-- 第四种：大大小小无处找 无解 -->
+                        <line x1="10" y1="90" x2="150" y2="90" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="40" cy="90" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <circle cx="110" cy="90" r="4" fill="#fff" stroke="#f97316" stroke-width="1.5"/>
+                        <line x1="10" y1="90" x2="40" y2="90" stroke="#f97316" stroke-width="3"/>
+                        <line x1="110" y1="90" x2="150" y2="90" stroke="#f97316" stroke-width="3"/>
+                        <text x="160" y="94" font-size="10" fill="#f97316">无解</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 含参数的不等式（组） -->
+        <div class="card c4">
+            <div class="card-title"><span class="num">4</span>含参数的不等式（组）</div>
+            <div class="card-content">
+                <p><strong>4.1 已知解集求参数</strong><br>利用数轴，将已知解集与不等式组对比，注意端点值的取舍。</p>
+                <p><strong>示例：</strong>若不等式组 <br>{ x &gt; 2, x &lt; a } 的解集为 2 &lt; x &lt; 3，求 a 的值。</p>
+                <div class="formula">由数轴可知：a = 3</div>
+                <p><strong>4.2 不等式与分式方程</strong><br>先解分式方程，再根据解的正负性或范围列不等式。</p>
+                <p><strong>4.3 不等式与一次函数</strong><br>转化为函数图像交点问题。</p>
+                <p><strong>4.4 整数解问题</strong><br>先求不等式组的解集，再在解集范围内找整数。</p>
+            </div>
+        </div>
+
+        <!-- 5. 不等式与一次函数 -->
+        <div class="card c5">
+            <div class="card-title"><span class="num">5</span>不等式与一次函数</div>
+            <div class="card-content">
+                <p><strong>5.1 图像法解不等式</strong><br>kx + b &gt; 0 的解集 ⇔ 函数 y = kx + b 图像在 x 轴上方的部分对应的 x 取值范围。</p>
+                
+                <!-- 一次函数图像SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 90">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="60" x2="300" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="80" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 直线 y = x - 2 -->
+                        <line x1="80" y1="80" x2="240" y2="10" stroke="#14b8a6" stroke-width="2.5"/>
+                        <!-- 交点 -->
+                        <circle cx="160" cy="60" r="4" fill="#14b8a6"/>
+                        <text x="170" y="55" font-size="10" fill="#14b8a6">(2,0)</text>
+                        <!-- 标注 -->
+                        <text x="200" y="75" font-size="10" fill="#14b8a6">y = kx + b</text>
+                        <text x="40" y="75" font-size="10" fill="#ef4444">y &lt; 0 (x &lt; 2)</text>
+                        <text x="210" y="30" font-size="10" fill="#3b82f6">y &gt; 0 (x &gt; 2)</text>
+                    </svg>
+                </div>
+                <p><strong>5.2 函数、方程、不等式的关系</strong><br>令 y = 0，函数变为方程；令 y &gt; 0 或 y &lt; 0，函数变为不等式。</p>
+                <p><strong>5.3 图像交点与不等式</strong><br>比较两个函数图像的高低，即可得出对应不等式的解集。</p>
+            </div>
+        </div>
+
+        <!-- 6. 一元二次不等式（初高衔接） -->
+        <div class="card c6">
+            <div class="card-title"><span class="num">6</span>一元二次不等式（初高衔接）</div>
+            <div class="card-content">
+                <p><strong>6.1 图像法</strong><br>ax² + bx + c &gt; 0 (a &gt; 0) 的解集，对应抛物线在 x 轴上方部分的 x 取值范围。</p>
+                
+                <!-- 二次函数图像SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 90">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="70" x2="300" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="80" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 抛物线 y = x^2 - 4 -->
+                        <path d="M 60 20 Q 160 120 260 20" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+                        <!-- 交点 -->
+                        <circle cx="100" cy="70" r="4" fill="#f43f5e"/>
+                        <circle cx="220" cy="70" r="4" fill="#f43f5e"/>
+                        <text x="90" y="85" font-size="10" fill="#f43f5e">-2</text>
+                        <text x="215" y="85" font-size="10" fill="#f43f5e">2</text>
+                        <!-- 标注 -->
+                        <text x="160" y="30" font-size="10" fill="#f43f5e" text-anchor="middle">y = ax² + bx + c</text>
+                        <text x="40" y="30" font-size="10" fill="#3b82f6">x &lt; -2</text>
+                        <text x="230" y="30" font-size="10" fill="#3b82f6">x &gt; 2</text>
+                    </svg>
+                </div>
+                <p><strong>6.2 口诀</strong><br>“大于取两边，小于取中间”（前提：a &gt; 0 且 Δ &gt; 0）。</p>
+                <p><strong>6.3 三种情况</strong><br>Δ &gt; 0（两交点），Δ = 0（一交点），Δ &lt; 0（无交点）。</p>
+            </div>
+        </div>
+
+        <!-- 7. 实际应用 -->
+        <div class="card c7">
+            <div class="card-title"><span class="num">7</span>不等式的实际应用</div>
+            <div class="card-content">
+                <div class="app-list">
+                    <div class="app-item"><div class="app-num">1</div><div class="app-text">方案设计（最优化）：如租车、购买方案</div></div>
+                    <div class="app-item"><div class="app-num">2</div><div class="app-text">利润与费用问题：利润 = (售价-进价)×销量</div></div>
+                    <div class="app-item"><div class="app-num">3</div><div class="app-text">分配问题：如分组、分物，注意人数取整</div></div>
+                    <div class="app-item"><div class="app-num">4</div><div class="app-text">工程问题：工作效率与时间限制</div></div>
+                    <div class="app-item"><div class="app-num">5</div><div class="app-text">浓度问题：混合前后溶质质量不变</div></div>
+                </div>
+                <p style="margin-top:10px;"><strong>解题步骤：</strong><br>① 审题设未知数；② 找不等关系列不等式（组）；③ 解不等式（组）；④ 根据实际意义取舍（如人数必须为正整数）。</p>
+            </div>
+        </div>
+
+        <!-- 8. 经典题型与易错点 -->
+        <div class="card c8">
+            <div class="card-title"><span class="num">8</span>经典题型与避坑指南</div>
+            <div class="card-content">
+                <p><strong>8.1 经典题型</strong></p>
+                <ul>
+                    <li>• 解不等式并在数轴上表示</li>
+                    <li>• 求不等式组的整数解</li>
+                    <li>• 含参不等式（组）求参数范围</li>
+                    <li>• 一次函数与不等式综合</li>
+                    <li>• 实际方案设计题</li>
+                </ul>
+                <p style="margin-top:10px;"><strong>8.2 避坑指南（易错点）</strong></p>
+                <ul>
+                    <li>❌ 乘除负数时忘记变号</li>
+                    <li>❌ 数轴上空心圆与实心圆混淆</li>
+                    <li>❌ 去分母时漏乘不含分母的项</li>
+                    <li>❌ 实际问题中忽略取值范围（如人数为整数）</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 9. 经典题型与训练路径 -->
+        <div class="card c9">
+            <div class="card-title"><span class="num">9</span>训练路径与学习建议</div>
+            <div class="card-content">
+                <div class="bottom-layout">
+                    <div class="train-path">
+                        <div class="train-level">
+                            <strong>基础入门（掌握性质与解法）</strong>
+                            <span>1. 不等式性质辨析 &nbsp;|&nbsp; 2. 解一元一次不等式 &nbsp;|&nbsp; 3. 解一元一次不等式组并在数轴表示</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #f59e0b;">
+                            <strong>进阶提升（含参与综合）</strong>
+                            <span>4. 含参不等式求参数 &nbsp;|&nbsp; 5. 不等式与一次函数图像 &nbsp;|&nbsp; 6. 不等式与分式方程综合</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #ef4444;">
+                            <strong>压轴挑战（实际应用与初高衔接）</strong>
+                            <span>7. 方案设计最优化问题 &nbsp;|&nbsp; 8. 一元二次不等式初步 &nbsp;|&nbsp; 9. 不等式与二次函数综合</span>
+                        </div>
+                    </div>
+                    <div class="tips-box">
+                        <h4>💡 学习建议与思想方法</h4>
+                        <ul>
+                            <li>✔ <strong>类比思想</strong>：解不等式与解方程步骤类似，但注意变号。</li>
+                            <li>✔ <strong>数形结合</strong>：利用数轴直观表示解集，利用函数图像解不等式。</li>
+                            <li>✔ <strong>分类讨论</strong>：含参不等式，根据参数正负讨论。</li>
+                            <li>✔ <strong>化归思想</strong>：将复杂不等式转化为一元一次不等式（组）。</li>
+                            <li>✔ <strong>实际检验</strong>：求出解集后，代入实际背景检验是否合理。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 重点总结 -->
+        <div class="card c10">
+            <div class="card-title"><span class="num">10</span>重点总结</div>
+            <div class="card-content">
+                <ul class="summary-list">
+                    <li><span>1</span>三个性质：加减不变号，乘除正数不变号，乘除负数变号。</li>
+                    <li><span>2</span>一个口诀：大大取大，小小取小，大小小大中间找，大大小小无解。</li>
+                    <li><span>3</span>两种表示：代数表示（解集），几何表示（数轴）。</li>
+                    <li><span>4</span>三个思想：类比、数形结合、分类讨论。</li>
+                    <li><span>5</span>实际应用：列不等式（组）解应用题，注意取值范围取舍。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 底部横幅 -->
+        <div class="footer-banner">
+            <span>🏔️</span>
+            不等式是初中数学从“等式”走向“范围”的重要一步。掌握它，就掌握了数形结合与分类讨论的金钥匙！ —— 加油！你可以的！ <span>⭐</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

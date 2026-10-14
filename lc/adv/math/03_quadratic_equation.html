@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学一元二次方程：概念、解法与综合应用全解析</title>
+<style>
+    :root {
+        --bg-main: #f4f7f9;
+        --text-dark: #1e293b;
+        --text-normal: #334155;
+        --text-light: #64748b;
+        
+        /* 卡片主题色 */
+        --c1-bg: #f0f7ff; --c1-bd: #3b82f6; --c1-tt: #1d4ed8;
+        --c2-bg: #f0fdf4; --c2-bd: #22c55e; --c2-tt: #15803d;
+        --c3-bg: #fff7ed; --c3-bd: #f97316; --c3-tt: #c2410c;
+        --c4-bg: #faf5ff; --c4-bd: #a855f7; --c4-tt: #7e22ce;
+        --c5-bg: #f0fdfa; --c5-bd: #14b8a6; --c5-tt: #0f766e;
+        --c6-bg: #fff1f2; --c6-bd: #f43f5e; --c6-tt: #be123c;
+        --c7-bg: #f8fafc; --c7-bd: #64748b; --c7-tt: #334155;
+        --c8-bg: #fefce8; --c8-bd: #eab308; --c8-tt: #854d0e;
+        --c9-bg: #eff6ff; --c9-bd: #60a5fa; --c9-tt: #1e40af;
+        --c10-bg: #f3f4f6; --c10-bd: #6b7280; --c10-tt: #374151;
+    }
+
+    body {
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-normal);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        max-width: 1650px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-sizing: border-box;
+        overflow-x: auto;
+    }
+
+    /* 头部 */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+        gap: 20px;
+        min-width: 1200px;
+    }
+    .header-left { flex: 1; }
+    .header h1 { margin: 0 0 10px 0; font-size: 30px; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+    .header h1 span { font-size: 20px; font-weight: normal; color: var(--text-light); }
+    .header p { margin: 0; font-size: 15px; color: var(--text-light); line-height: 1.6; }
+    .header p strong { color: #2563eb; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+
+    .header-right {
+        background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 12px;
+        padding: 15px 25px; font-size: 14px; color: #92400e; flex-shrink: 0; min-width: 280px;
+    }
+    .header-right h4 { margin: 0 0 10px 0; font-size: 16px; color: #b45309; display: flex; align-items: center; gap: 5px; }
+    .header-right p { margin: 5px 0; display: flex; align-items: center; gap: 8px; }
+    .header-right p::before { content: "✔"; color: #d97706; font-weight: bold; }
+
+    /* 网格布局 */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        min-width: 1200px;
+    }
+
+    /* 卡片通用 */
+    .card {
+        border-radius: 14px; padding: 18px; border: 2px solid;
+        display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        background: #fff;
+    }
+    .card-title {
+        display: flex; align-items: center; font-size: 16px; font-weight: bold;
+        margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed rgba(0, 0, 0, 0.1);
+    }
+    .card-title .num {
+        display: inline-flex; justify-content: center; align-items: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        color: #fff; font-size: 15px; margin-right: 10px; flex-shrink: 0;
+    }
+    .card-content { font-size: 13px; line-height: 1.65; flex: 1; }
+    .card-content p { margin: 0 0 10px 0; }
+    .card-content strong { color: var(--text-dark); }
+    .formula {
+        background: rgba(0, 0, 0, 0.04); padding: 8px 12px; border-radius: 6px;
+        font-family: 'Courier New', Courier, monospace; font-size: 13px;
+        color: #0f172a; margin: 8px 0; border-left: 3px solid rgba(0, 0, 0, 0.1);
+        overflow-x: auto; white-space: nowrap; display: block;
+    }
+
+    /* 颜色绑定 */
+    .c1 { background: var(--c1-bg); border-color: var(--c1-bd); } .c1 .card-title { color: var(--c1-tt); border-bottom-color: rgba(59, 130, 246, 0.2); } .c1 .num { background: var(--c1-tt); }
+    .c2 { background: var(--c2-bg); border-color: var(--c2-bd); } .c2 .card-title { color: var(--c2-tt); border-bottom-color: rgba(34, 197, 94, 0.2); } .c2 .num { background: var(--c2-tt); }
+    .c3 { background: var(--c3-bg); border-color: var(--c3-bd); } .c3 .card-title { color: var(--c3-tt); border-bottom-color: rgba(249, 115, 22, 0.2); } .c3 .num { background: var(--c3-tt); }
+    .c4 { background: var(--c4-bg); border-color: var(--c4-bd); } .c4 .card-title { color: var(--c4-tt); border-bottom-color: rgba(168, 85, 247, 0.2); } .c4 .num { background: var(--c4-tt); }
+    .c5 { background: var(--c5-bg); border-color: var(--c5-bd); } .c5 .card-title { color: var(--c5-tt); border-bottom-color: rgba(20, 184, 166, 0.2); } .c5 .num { background: var(--c5-tt); }
+    .c6 { background: var(--c6-bg); border-color: var(--c6-bd); } .c6 .card-title { color: var(--c6-tt); border-bottom-color: rgba(244, 63, 94, 0.2); } .c6 .num { background: var(--c6-tt); }
+    .c7 { background: var(--c7-bg); border-color: var(--c7-bd); } .c7 .card-title { color: var(--c7-tt); border-bottom-color: rgba(100, 116, 139, 0.2); } .c7 .num { background: var(--c7-tt); }
+    .c8 { background: var(--c8-bg); border-color: var(--c8-bd); } .c8 .card-title { color: var(--c8-tt); border-bottom-color: rgba(234, 179, 8, 0.2); } .c8 .num { background: var(--c8-tt); }
+    .c9 { background: var(--c9-bg); border-color: var(--c9-bd); grid-column: span 2; } .c9 .card-title { color: var(--c9-tt); border-bottom-color: rgba(96, 165, 250, 0.2); } .c9 .num { background: var(--c9-tt); }
+    .c10 { background: var(--c10-bg); border-color: var(--c10-bd); grid-column: span 2; } .c10 .card-title { color: var(--c10-tt); border-bottom-color: rgba(107, 114, 128, 0.2); } .c10 .num { background: var(--c10-tt); }
+
+    /* --- 精准图形区还原 --- */
+    .svg-wrap { margin-top: 10px; display: flex; justify-content: center; }
+    .mini-svg { width: 100%; height: 85px; }
+
+    /* 表格样式 */
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: center; }
+    .mini-table th, .mini-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+    .mini-table th { background: #f1f5f9; font-weight: normal; color: #475569; }
+    .mini-table td { background: #fff; font-weight: bold; color: #1e293b; }
+
+    /* 应用列表 */
+    .app-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-item { display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fef08a; }
+    .app-num { width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .app-text { font-size: 12.5px; }
+
+    /* 底部布局 */
+    .bottom-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; height: 100%; }
+    .train-path { display: flex; flex-direction: column; gap: 10px; }
+    .train-level { background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .train-level strong { display: block; margin-bottom: 6px; color: #1e3a8a; font-size: 13px; }
+    .train-level span { font-size: 12px; color: #475569; line-height: 1.6; display: block; }
+    .tips-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; border: 1.5px dashed #93c5fd; font-size: 12.5px; color: #1e40af; }
+    .tips-box h4 { margin: 0 0 8px 0; font-size: 14px; }
+    .tips-box ul { margin: 0; padding-left: 18px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    .summary-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .summary-list li { display: flex; gap: 10px; background: rgba(255,255,255,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; align-items: flex-start; }
+    .summary-list li span { background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+
+    .footer-banner { grid-column: 1 / -1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%); border-radius: 12px; padding: 18px 20px; margin-top: 15px; text-align: center; font-size: 15px; font-weight: bold; color: #0f172a; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h1>📈 初中数学一元二次方程：概念、解法与综合应用全解析 <span>(降次化归，数形结合)</span></h1>
+            <p>一元二次方程是初中数学“方程与不等式”板块的核心，也是连接二次函数的桥梁。<br>
+            <strong>核心思想：</strong> 1. 降次思想（将二次转化为一次）； 2. 化归思想（配方法、公式法）； 3. 数形结合（方程根 ⇔ 抛物线与x轴交点）。</p>
+        </div>
+        <div class="header-right">
+            <h4>📌 一元二次方程学习关键：</h4>
+            <p>理解一般形式及 a≠0</p>
+            <p>熟练掌握四种解法</p>
+            <p>活用判别式 Δ</p>
+            <p>掌握韦达定理及变形</p>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 基本概念与一般形式 -->
+        <div class="card c1">
+            <div class="card-title"><span class="num">1</span>基本概念与一般形式</div>
+            <div class="card-content">
+                <p><strong>1.1 定义</strong><br>只含有一个未知数，且未知数的最高次数是2的整式方程，叫做一元二次方程。</p>
+                <p><strong>1.2 一般形式</strong></p>
+                <div class="formula">ax² + bx + c = 0 (a ≠ 0)</div>
+                <p>• a：二次项系数（<strong style="color:#dc2626;">a ≠ 0 是核心前提</strong>）<br>• b：一次项系数<br>• c：常数项</p>
+                <p><strong>1.3 方程的解（根）</strong><br>使方程左右两边相等的未知数的值，叫做方程的根。</p>
+                
+                <!-- 结构剖析SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 方框 -->
+                        <rect x="20" y="20" width="280" height="40" rx="6" fill="#fff" stroke="#3b82f6" stroke-width="1.5"/>
+                        <!-- 文本 -->
+                        <text x="40" y="45" font-size="16" font-weight="bold" fill="#1e40af" text-anchor="middle">a</text>
+                        <text x="60" y="45" font-size="16" font-weight="bold" fill="#1e40af">x²</text>
+                        <text x="90" y="45" font-size="16" font-weight="bold" fill="#3b82f6">+</text>
+                        <text x="115" y="45" font-size="16" font-weight="bold" fill="#1e40af" text-anchor="middle">b</text>
+                        <text x="135" y="45" font-size="16" font-weight="bold" fill="#1e40af">x</text>
+                        <text x="160" y="45" font-size="16" font-weight="bold" fill="#3b82f6">+</text>
+                        <text x="185" y="45" font-size="16" font-weight="bold" fill="#1e40af" text-anchor="middle">c</text>
+                        <text x="215" y="45" font-size="16" font-weight="bold" fill="#3b82f6">=</text>
+                        <text x="240" y="45" font-size="16" font-weight="bold" fill="#1e40af">0</text>
+                        <!-- 标注 -->
+                        <text x="40" y="70" font-size="10" fill="#64748b" text-anchor="middle">二次项</text>
+                        <text x="125" y="70" font-size="10" fill="#64748b" text-anchor="middle">一次项</text>
+                        <text x="200" y="70" font-size="10" fill="#64748b" text-anchor="middle">常数项</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 解法一：直接开平方法与配方法 -->
+        <div class="card c2">
+            <div class="card-title"><span class="num">2</span>解法一：直接开平方法与配方法</div>
+            <div class="card-content">
+                <p><strong>2.1 直接开平方法</strong><br>适用：形如 (x+m)² = n (n ≥ 0) 的方程。<br>解法：x+m = ±√n ⇒ x = -m ± √n</p>
+                <p><strong>2.2 配方法（核心通法）</strong><br>将方程转化为 (x+m)² = n 的形式。</p>
+                <p><strong>步骤：</strong><br>① 二次项系数化为1；<br>② 移项（常数项移到右边）；<br>③ 配方（两边加上一次项系数一半的平方）；<br>④ 化为完全平方式；<br>⑤ 开平方求解。</p>
+                <div class="formula">
+                    例：x² + 4x - 5 = 0<br>
+                    x² + 4x = 5<br>
+                    x² + 4x + 2² = 5 + 2²<br>
+                    (x+2)² = 9 ⇒ x+2 = ±3<br>
+                    <strong>x₁ = 1, x₂ = -5</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 解法二：公式法与因式分解法 -->
+        <div class="card c3">
+            <div class="card-title"><span class="num">3</span>解法二：公式法与因式分解法</div>
+            <div class="card-content">
+                <p><strong>3.1 公式法（万能法）</strong></p>
+                <div class="formula">x = [-b ± √(b² - 4ac)] / 2a</div>
+                <p>适用：所有一元二次方程（需先化为一般形式，确定 a, b, c）。</p>
+                <p><strong>3.2 因式分解法（最简便）</strong><br>将方程化为 A·B = 0 的形式，则 A=0 或 B=0。</p>
+                <p><strong>常用方法：</strong><br>• 提公因式法：x(x-3) = 0<br>• 平方差公式：x² - 4 = 0<br>• 完全平方公式：x² - 6x + 9 = 0<br>• 十字相乘法：x² - 5x + 6 = 0 ⇒ (x-2)(x-3) = 0</p>
+                <p><strong>口诀：</strong>能分解就分解，不能分解用公式。</p>
+            </div>
+        </div>
+
+        <!-- 4. 根的判别式（Δ） -->
+        <div class="card c4">
+            <div class="card-title"><span class="num">4</span>根的判别式（Δ）</div>
+            <div class="card-content">
+                <p><strong>Δ = b² - 4ac</strong>（决定方程根的情况）</p>
+                
+                <!-- 三种情况抛物线SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 340 90">
+                        <!-- 情况1：Δ > 0 -->
+                        <line x1="10" y1="70" x2="100" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 25 20 Q 55 90 85 20" fill="none" stroke="#a855f7" stroke-width="2"/>
+                        <circle cx="40" cy="70" r="3" fill="#a855f7"/>
+                        <circle cx="70" cy="70" r="3" fill="#a855f7"/>
+                        <text x="55" y="85" font-size="10" fill="#a855f7" text-anchor="middle">Δ &gt; 0 (两不等实根)</text>
+
+                        <!-- 情况2：Δ = 0 -->
+                        <line x1="120" y1="70" x2="210" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 135 20 Q 165 90 195 20" fill="none" stroke="#14b8a6" stroke-width="2"/>
+                        <circle cx="165" cy="70" r="3" fill="#14b8a6"/>
+                        <text x="165" y="85" font-size="10" fill="#14b8a6" text-anchor="middle">Δ = 0 (两相等实根)</text>
+
+                        <!-- 情况3：Δ < 0 -->
+                        <line x1="230" y1="70" x2="320" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 245 20 Q 275 20 305 20" fill="none" stroke="#ef4444" stroke-width="2"/>
+                        <text x="275" y="85" font-size="10" fill="#ef4444" text-anchor="middle">Δ &lt; 0 (无实根)</text>
+                    </svg>
+                </div>
+                <p><strong>易错点：</strong>若题目说“方程有实数根”，则必须包含 Δ = 0 的情况！</p>
+            </div>
+        </div>
+
+        <!-- 5. 根与系数的关系（韦达定理） -->
+        <div class="card c5">
+            <div class="card-title"><span class="num">5</span>根与系数的关系（韦达定理）</div>
+            <div class="card-content">
+                <p><strong>前提：</strong>Δ ≥ 0（方程有实数根）</p>
+                <div class="formula">x₁ + x₂ = -b/a<br>x₁ · x₂ = c/a</div>
+                <p><strong>常用变形（考试必考）：</strong></p>
+                
+                <table class="mini-table">
+                    <tr><th>表达式</th><th>变形结果</th></tr>
+                    <tr><td>x₁² + x₂²</td><td>(x₁+x₂)² - 2x₁x₂</td></tr>
+                    <tr><td>1/x₁ + 1/x₂</td><td>(x₁+x₂) / (x₁x₂)</td></tr>
+                    <tr><td>(x₁ - x₂)²</td><td>(x₁+x₂)² - 4x₁x₂</td></tr>
+                    <tr><td>|x₁ - x₂|</td><td>√[(x₁+x₂)² - 4x₁x₂]</td></tr>
+                </table>
+                <p><strong>应用：</strong>不解方程，求关于两根的代数式的值；构造新方程。</p>
+            </div>
+        </div>
+
+        <!-- 6. 与二次函数的综合（数形结合） -->
+        <div class="card c6">
+            <div class="card-title"><span class="num">6</span>与二次函数的综合（数形结合）</div>
+            <div class="card-content">
+                <p><strong>6.1 方程根 ⇔ 图像交点</strong><br>ax² + bx + c = 0 的根 ⇔ 抛物线 y = ax² + bx + c 与 x 轴交点的横坐标。</p>
+                
+                <!-- 抛物线与直线交点SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 90">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="70" x2="300" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="80" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 抛物线 -->
+                        <path d="M 60 20 Q 160 110 260 20" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+                        <!-- 直线 -->
+                        <line x1="60" y1="80" x2="260" y2="20" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,2"/>
+                        <!-- 交点 -->
+                        <circle cx="100" cy="60" r="4" fill="#f43f5e"/>
+                        <circle cx="220" cy="35" r="4" fill="#f43f5e"/>
+                        <!-- 标注 -->
+                        <text x="100" y="78" font-size="10" fill="#f43f5e" text-anchor="middle">x₁</text>
+                        <text x="220" y="78" font-size="10" fill="#f43f5e" text-anchor="middle">x₂</text>
+                    </svg>
+                </div>
+                <p><strong>6.2 函数、方程、不等式的关系</strong><br>令 y=0 → 方程；令 y>0 或 y<0 → 不等式。</p>
+                <p><strong>6.3 图像法解方程</strong><br>将方程两边分别看作两个函数，画图像找交点。</p>
+            </div>
+        </div>
+
+        <!-- 7. 实际应用 -->
+        <div class="card c7">
+            <div class="card-title"><span class="num">7</span>一元二次方程的实际应用</div>
+            <div class="card-content">
+                <div class="app-list">
+                    <div class="app-item"><div class="app-num">1</div><div class="app-text">增长率/降低率：a(1±x)² = b</div></div>
+                    <div class="app-item"><div class="app-num">2</div><div class="app-text">利润问题：总利润 = (售价 - 进价) × 销量</div></div>
+                    <div class="app-item"><div class="app-num">3</div><div class="app-text">几何面积：矩形、三角形面积，结合勾股定理</div></div>
+                    <div class="app-item"><div class="app-num">4</div><div class="app-text">传播问题：x(x+1) = 总人数（握手、送礼）</div></div>
+                    <div class="app-item"><div class="app-num">5</div><div class="app-text">动点问题：利用时间 t 表示线段长，列方程</div></div>
+                </div>
+                <p style="margin-top:10px;"><strong>解题步骤：</strong><br>① 审题设未知数；② 找等量关系列方程；③ 解方程；④ <strong style="color:#dc2626;">检验取舍（舍去不合题意的根，如负长度、负人数）</strong>。</p>
+            </div>
+        </div>
+
+        <!-- 8. 经典题型与避坑指南 -->
+        <div class="card c8">
+            <div class="card-title"><span class="num">8</span>经典题型与避坑指南</div>
+            <div class="card-content">
+                <p><strong>8.1 经典题型</strong></p>
+                <ul>
+                    <li>• 解方程（四种方法灵活选择）</li>
+                    <li>• 判别式求参数范围</li>
+                    <li>• 韦达定理求代数式值</li>
+                    <li>• 含参方程整数根问题</li>
+                    <li>• 实际应用题（增长率、利润、几何）</li>
+                </ul>
+                <p style="margin-top:10px;"><strong>8.2 避坑指南（易错点）</strong></p>
+                <ul>
+                    <li>❌ 忽略 a ≠ 0 的前提条件</li>
+                    <li>❌ 用韦达定理时忘记检验 Δ ≥ 0</li>
+                    <li>❌ 实际问题中忘记舍去不合题意的根</li>
+                    <li>❌ 解方程时漏根（如两边同除以含x的式子）</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 9. 训练路径与学习建议 -->
+        <div class="card c9">
+            <div class="card-title"><span class="num">9</span>训练路径与学习建议</div>
+            <div class="card-content">
+                <div class="bottom-layout">
+                    <div class="train-path">
+                        <div class="train-level">
+                            <strong>基础入门（掌握解法）</strong>
+                            <span>1. 直接开平方法 &nbsp;|&nbsp; 2. 配方法 &nbsp;|&nbsp; 3. 公式法 &nbsp;|&nbsp; 4. 因式分解法</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #f59e0b;">
+                            <strong>进阶提升（判别式与韦达定理）</strong>
+                            <span>5. 判别式判断根的情况 &nbsp;|&nbsp; 6. 韦达定理求值 &nbsp;|&nbsp; 7. 含参方程求参数范围</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #ef4444;">
+                            <strong>压轴挑战（综合与应用）</strong>
+                            <span>8. 方程与二次函数综合 &nbsp;|&nbsp; 9. 增长率与利润问题 &nbsp;|&nbsp; 10. 几何动点问题</span>
+                        </div>
+                    </div>
+                    <div class="tips-box">
+                        <h4>💡 学习建议与思想方法</h4>
+                        <ul>
+                            <li>✔ <strong>降次思想</strong>：将二次方程转化为两个一次方程。</li>
+                            <li>✔ <strong>化归思想</strong>：通过配方、因式分解化归为熟悉的形式。</li>
+                            <li>✔ <strong>数形结合</strong>：利用二次函数图像理解方程根的意义。</li>
+                            <li>✔ <strong>分类讨论</strong>：含参方程讨论 a=0 和 a≠0，以及 Δ 的符号。</li>
+                            <li>✔ <strong>整体代入</strong>：韦达定理求值时，常将 x₁+x₂ 和 x₁x₂ 整体代入。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 重点总结 -->
+        <div class="card c10">
+            <div class="card-title"><span class="num">10</span>重点总结</div>
+            <div class="card-content">
+                <ul class="summary-list">
+                    <li><span>1</span>一个前提：ax² + bx + c = 0 中 a ≠ 0。</li>
+                    <li><span>2</span>四种解法：直接开平方法、配方法、公式法、因式分解法。</li>
+                    <li><span>3</span>一个判别式：Δ = b² - 4ac 决定根的情况（Δ>0, Δ=0, Δ<0）。</li>
+                    <li><span>4</span>一个定理：韦达定理 x₁+x₂ = -b/a，x₁x₂ = c/a（需 Δ ≥ 0）。</li>
+                    <li><span>5</span>实际应用：列方程解应用题，注意检验取舍。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 底部横幅 -->
+        <div class="footer-banner">
+            <span>🏔️</span>
+            一元二次方程是初中数学代数部分的一座高峰，掌握它，就掌握了降次、化归与数形结合的核心思想！ —— 加油！你可以的！ <span>⭐</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

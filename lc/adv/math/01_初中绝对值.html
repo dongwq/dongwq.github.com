@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学绝对值：概念、题型与扩展应用全解析</title>
+<style>
+    :root {
+        --bg-main: #f4f7f9;
+        --text-dark: #1e293b;
+        --text-normal: #334155;
+        --text-light: #64748b;
+        
+        /* 卡片主题色 */
+        --c1-bg: #f0f7ff; --c1-bd: #3b82f6; --c1-tt: #1d4ed8;
+        --c2-bg: #f0fdf4; --c2-bd: #22c55e; --c2-tt: #15803d;
+        --c3-bg: #fff7ed; --c3-bd: #f97316; --c3-tt: #c2410c;
+        --c4-bg: #faf5ff; --c4-bd: #a855f7; --c4-tt: #7e22ce;
+        --c5-bg: #f0fdfa; --c5-bd: #14b8a6; --c5-tt: #0f766e;
+        --c6-bg: #fff1f2; --c6-bd: #f43f5e; --c6-tt: #be123c;
+        --c7-bg: #f8fafc; --c7-bd: #64748b; --c7-tt: #334155;
+        --c8-bg: #fefce8; --c8-bd: #eab308; --c8-tt: #854d0e;
+        --c9-bg: #eff6ff; --c9-bd: #60a5fa; --c9-tt: #1e40af;
+        --c10-bg: #f3f4f6; --c10-bd: #6b7280; --c10-tt: #374151;
+    }
+
+    body {
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-normal);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        max-width: 1650px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-sizing: border-box;
+        overflow-x: auto;
+    }
+
+    /* 头部 */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+        gap: 20px;
+        min-width: 1200px;
+    }
+    .header-left { flex: 1; }
+    .header h1 { margin: 0 0 10px 0; font-size: 30px; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+    .header h1 span { font-size: 20px; font-weight: normal; color: var(--text-light); }
+    .header p { margin: 0; font-size: 15px; color: var(--text-light); line-height: 1.6; }
+    .header p strong { color: #2563eb; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+
+    .header-right {
+        background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 12px;
+        padding: 15px 25px; font-size: 14px; color: #92400e; flex-shrink: 0; min-width: 280px;
+    }
+    .header-right h4 { margin: 0 0 10px 0; font-size: 16px; color: #b45309; display: flex; align-items: center; gap: 5px; }
+    .header-right p { margin: 5px 0; display: flex; align-items: center; gap: 8px; }
+    .header-right p::before { content: "✔"; color: #d97706; font-weight: bold; }
+
+    /* 网格布局 */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        min-width: 1200px;
+    }
+
+    /* 卡片通用 */
+    .card {
+        border-radius: 14px; padding: 18px; border: 2px solid;
+        display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        background: #fff;
+    }
+    .card-title {
+        display: flex; align-items: center; font-size: 16px; font-weight: bold;
+        margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed rgba(0, 0, 0, 0.1);
+    }
+    .card-title .num {
+        display: inline-flex; justify-content: center; align-items: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        color: #fff; font-size: 15px; margin-right: 10px; flex-shrink: 0;
+    }
+    .card-content { font-size: 13px; line-height: 1.65; flex: 1; }
+    .card-content p { margin: 0 0 10px 0; }
+    .card-content strong { color: var(--text-dark); }
+    .formula {
+        background: rgba(0, 0, 0, 0.04); padding: 8px 12px; border-radius: 6px;
+        font-family: 'Courier New', Courier, monospace; font-size: 13px;
+        color: #0f172a; margin: 8px 0; border-left: 3px solid rgba(0, 0, 0, 0.1);
+        overflow-x: auto; white-space: nowrap; display: block;
+    }
+
+    /* 颜色绑定 */
+    .c1 { background: var(--c1-bg); border-color: var(--c1-bd); } .c1 .card-title { color: var(--c1-tt); border-bottom-color: rgba(59, 130, 246, 0.2); } .c1 .num { background: var(--c1-tt); }
+    .c2 { background: var(--c2-bg); border-color: var(--c2-bd); } .c2 .card-title { color: var(--c2-tt); border-bottom-color: rgba(34, 197, 94, 0.2); } .c2 .num { background: var(--c2-tt); }
+    .c3 { background: var(--c3-bg); border-color: var(--c3-bd); } .c3 .card-title { color: var(--c3-tt); border-bottom-color: rgba(249, 115, 22, 0.2); } .c3 .num { background: var(--c3-tt); }
+    .c4 { background: var(--c4-bg); border-color: var(--c4-bd); } .c4 .card-title { color: var(--c4-tt); border-bottom-color: rgba(168, 85, 247, 0.2); } .c4 .num { background: var(--c4-tt); }
+    .c5 { background: var(--c5-bg); border-color: var(--c5-bd); } .c5 .card-title { color: var(--c5-tt); border-bottom-color: rgba(20, 184, 166, 0.2); } .c5 .num { background: var(--c5-tt); }
+    .c6 { background: var(--c6-bg); border-color: var(--c6-bd); } .c6 .card-title { color: var(--c6-tt); border-bottom-color: rgba(244, 63, 94, 0.2); } .c6 .num { background: var(--c6-tt); }
+    .c7 { background: var(--c7-bg); border-color: var(--c7-bd); } .c7 .card-title { color: var(--c7-tt); border-bottom-color: rgba(100, 116, 139, 0.2); } .c7 .num { background: var(--c7-tt); }
+    .c8 { background: var(--c8-bg); border-color: var(--c8-bd); } .c8 .card-title { color: var(--c8-tt); border-bottom-color: rgba(234, 179, 8, 0.2); } .c8 .num { background: var(--c8-tt); }
+    .c9 { background: var(--c9-bg); border-color: var(--c9-bd); grid-column: span 2; } .c9 .card-title { color: var(--c9-tt); border-bottom-color: rgba(96, 165, 250, 0.2); } .c9 .num { background: var(--c9-tt); }
+    .c10 { background: var(--c10-bg); border-color: var(--c10-bd); grid-column: span 2; } .c10 .card-title { color: var(--c10-tt); border-bottom-color: rgba(107, 114, 128, 0.2); } .c10 .num { background: var(--c10-tt); }
+
+    /* --- 精准图形区还原 --- */
+    .svg-wrap { margin-top: 10px; display: flex; justify-content: center; }
+    .mini-svg { width: 100%; height: 80px; }
+
+    /* 表格样式 */
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: center; }
+    .mini-table th, .mini-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+    .mini-table th { background: #f1f5f9; font-weight: normal; color: #475569; }
+    .mini-table td { background: #fff; font-weight: bold; color: #1e293b; }
+
+    /* 应用列表 */
+    .app-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-item { display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fef08a; }
+    .app-num { width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .app-text { font-size: 12.5px; }
+
+    /* 底部布局 */
+    .bottom-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; height: 100%; }
+    .train-path { display: flex; flex-direction: column; gap: 10px; }
+    .train-level { background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .train-level strong { display: block; margin-bottom: 6px; color: #1e3a8a; font-size: 13px; }
+    .train-level span { font-size: 12px; color: #475569; line-height: 1.6; display: block; }
+    .tips-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; border: 1.5px dashed #93c5fd; font-size: 12.5px; color: #1e40af; }
+    .tips-box h4 { margin: 0 0 8px 0; font-size: 14px; }
+    .tips-box ul { margin: 0; padding-left: 18px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    .summary-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .summary-list li { display: flex; gap: 10px; background: rgba(255,255,255,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; align-items: flex-start; }
+    .summary-list li span { background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+
+    .footer-banner { grid-column: 1 / -1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%); border-radius: 12px; padding: 18px 20px; margin-top: 15px; text-align: center; font-size: 15px; font-weight: bold; color: #0f172a; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h1>📐 初中数学绝对值：概念、题型与扩展应用全解析 <span>(数形结合，分类讨论)</span></h1>
+            <p>绝对值是初中数学“数形结合”思想的起点，也是后续学习二次根式、方程与不等式的基础。<br>
+            <strong>核心思想：</strong> 1. 几何意义（数轴上点到原点的距离）； 2. 代数意义（非负性，分类讨论）； 3. 去绝对值符号（零点分段法）。</p>
+        </div>
+        <div class="header-right">
+            <h4>📌 绝对值学习关键：</h4>
+            <p>理解几何意义（距离）</p>
+            <p>掌握非负性（|a| ≥ 0）</p>
+            <p>熟练去绝对值符号</p>
+            <p>学会分类讨论与数形结合</p>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 基本概念与几何意义 -->
+        <div class="card c1">
+            <div class="card-title"><span class="num">1</span>基本概念与几何意义</div>
+            <div class="card-content">
+                <p><strong>1.1 几何定义</strong><br>数轴上表示数 a 的点与<strong>原点</strong>的距离，叫做数 a 的绝对值，记作 |a|。</p>
+                <p><strong>1.2 代数定义（分类讨论）</strong></p>
+                <div class="formula">|a| = a (a ≥ 0)<br>|a| = -a (a &lt; 0)</div>
+                <p><strong>1.3 核心性质</strong><br>① 非负性：|a| ≥ 0（任何数的绝对值都不小于0）<br>② 对称性：|-a| = |a|</p>
+                
+                <!-- 数轴精准SVG图示 -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 数轴主线 -->
+                        <line x1="20" y1="50" x2="300" y2="50" stroke="#94a3b8" stroke-width="2"/>
+                        <polygon points="300,50 290,45 290,55" fill="#94a3b8"/>
+                        <!-- 原点 -->
+                        <line x1="160" y1="40" x2="160" y2="60" stroke="#475569" stroke-width="2"/>
+                        <text x="160" y="72" font-size="12" fill="#475569" text-anchor="middle">0</text>
+                        <!-- -3 点 -->
+                        <line x1="70" y1="45" x2="70" y2="55" stroke="#ef4444" stroke-width="2"/>
+                        <text x="70" y="72" font-size="12" fill="#ef4444" text-anchor="middle">-3</text>
+                        <!-- 3 点 -->
+                        <line x1="250" y1="45" x2="250" y2="55" stroke="#3b82f6" stroke-width="2"/>
+                        <text x="250" y="72" font-size="12" fill="#3b82f6" text-anchor="middle">3</text>
+                        <!-- 距离连线 -->
+                        <line x1="70" y1="35" x2="160" y2="35" stroke="#ef4444" stroke-width="2" stroke-dasharray="3,2"/>
+                        <line x1="160" y1="35" x2="250" y2="35" stroke="#3b82f6" stroke-width="2" stroke-dasharray="3,2"/>
+                        <text x="115" y="28" font-size="11" fill="#ef4444" text-anchor="middle">|-3| = 3</text>
+                        <text x="205" y="28" font-size="11" fill="#3b82f6" text-anchor="middle">|3| = 3</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 绝对值的性质 -->
+        <div class="card c2">
+            <div class="card-title"><span class="num">2</span>绝对值的性质与运算</div>
+            <div class="card-content">
+                <p><strong>2.1 非负性应用</strong><br>若 |a| + |b| = 0，则 a = 0 且 b = 0。（常考“几个非负数之和为0”题型）</p>
+                <p><strong>2.2 积与商的绝对值</strong></p>
+                <div class="formula">|ab| = |a| · |b|<br>|a/b| = |a| / |b| (b ≠ 0)</div>
+                <p><strong>2.3 平方与绝对值的关系</strong><br>|a|² = a²，且 √(a²) = |a|</p>
+                <p><strong>2.4 比较大小</strong><br>两个负数比较大小，绝对值大的反而小。</p>
+                <p><strong>示例：</strong>比较 -3 和 -5 的大小。<br>因为 |-3| = 3，|-5| = 5，3 &lt; 5，所以 -3 &gt; -5。</p>
+            </div>
+        </div>
+
+        <!-- 3. 去绝对值符号（零点分段法） -->
+        <div class="card c3">
+            <div class="card-title"><span class="num">3</span>去绝对值符号（零点分段法）</div>
+            <div class="card-content">
+                <p><strong>核心步骤：</strong><br>① 找零点：令各绝对值内的式子为0，求出 x 的值。<br>② 画数轴：将零点标在数轴上，划分区间。<br>③ 分段讨论：在每个区间内判断正负，去掉绝对值。</p>
+                <p><strong>示例：化简 |x-1| + |x+2|</strong></p>
+                <p>零点：x = 1，x = -2。将数轴分为三段：x &lt; -2，-2 ≤ x &lt; 1，x ≥ 1。</p>
+                
+                <table class="mini-table">
+                    <tr><th>区间</th><th>x-1</th><th>x+2</th><th>化简结果</th></tr>
+                    <tr><td>x &lt; -2</td><td>负</td><td>负</td><td>-2x-1</td></tr>
+                    <tr><td>-2 ≤ x &lt; 1</td><td>负</td><td>正</td><td>3</td></tr>
+                    <tr><td>x ≥ 1</td><td>正</td><td>正</td><td>2x+1</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. 绝对值方程 -->
+        <div class="card c4">
+            <div class="card-title"><span class="num">4</span>绝对值方程</div>
+            <div class="card-content">
+                <p><strong>4.1 最简方程</strong><br>|x| = a (a ≥ 0) ⇒ x = a 或 x = -a<br>|x| = a (a &lt; 0) ⇒ 无解</p>
+                <p><strong>4.2 形如 |ax+b| = c</strong><br>转化为 ax+b = c 或 ax+b = -c 求解。</p>
+                <p><strong>示例：解方程 |2x-1| = 3</strong></p>
+                <div class="formula">2x-1 = 3 ⇒ x = 2<br>2x-1 = -3 ⇒ x = -1</div>
+                <p><strong>4.3 含两个绝对值</strong><br>|x-a| = |x-b| ⇒ x 在 a 和 b 的中点，即 x = (a+b)/2。</p>
+                <p><strong>4.4 绝对值的非负性</strong><br>若 |A| + |B| = 0，则 A = 0 且 B = 0。</p>
+            </div>
+        </div>
+
+        <!-- 5. 绝对值不等式 -->
+        <div class="card c5">
+            <div class="card-title"><span class="num">5</span>绝对值不等式</div>
+            <div class="card-content">
+                <p><strong>5.1 基础口诀</strong><br>“小于取中间，大于取两边”。</p>
+                <p><strong>5.2 基本类型</strong></p>
+                <div class="formula">|x| &lt; a (a &gt; 0) ⇒ -a &lt; x &lt; a<br>|x| &gt; a (a &gt; 0) ⇒ x &lt; -a 或 x &gt; a</div>
+                <p><strong>5.3 形如 |ax+b| &lt; c</strong></p>
+                <div class="formula">-c &lt; ax+b &lt; c</div>
+                <p><strong>示例：解不等式 |x-2| &lt; 3</strong><br>-3 &lt; x-2 &lt; 3<br>⇒ -1 &lt; x &lt; 5</p>
+                <p><strong>5.4 形如 |ax+b| &gt; c</strong><br>ax+b &gt; c 或 ax+b &lt; -c。</p>
+            </div>
+        </div>
+
+        <!-- 6. 绝对值函数图像 -->
+        <div class="card c6">
+            <div class="card-title"><span class="num">6</span>绝对值函数图像</div>
+            <div class="card-content">
+                <p><strong>6.1 基本函数 y = |x|</strong><br>图像是位于 x 轴上方的“V”型折线，顶点在原点，关于 y 轴对称。</p>
+                
+                <!-- V型图像 SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="70" x2="300" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="70" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- V型折线 -->
+                        <polyline points="60,20 160,70 260,20" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+                        <!-- 顶点 -->
+                        <circle cx="160" cy="70" r="3" fill="#f43f5e"/>
+                        <text x="170" y="80" font-size="10" fill="#f43f5e">y=|x|</text>
+                    </svg>
+                </div>
+                <p><strong>6.2 平移变换</strong><br>y = |x - a| + b：将 y = |x| 向右平移 a 个单位，向上平移 b 个单位。</p>
+                <p><strong>6.3 翻折变换</strong><br>y = |f(x)|：将 x 轴下方的图像翻折到 x 轴上方。</p>
+            </div>
+        </div>
+
+        <!-- 7. 绝对值的几何意义进阶（最值问题） -->
+        <div class="card c7">
+            <div class="card-title"><span class="num">7</span>绝对值的几何意义进阶（最值问题）</div>
+            <div class="card-content">
+                <p><strong>7.1 两个绝对值之和</strong><br>|x-a| + |x-b| 的最小值为 |a-b|，当 x 在 a、b 之间时取得。</p>
+                <p><strong>7.2 多个绝对值之和（奇点偶段）</strong><br>求 |x-a₁| + |x-a₂| + ... + |x-aₙ| 的最小值：<br>• n 为奇数：当 x 取中间那个零点时，取得最小值。<br>• n 为偶数：当 x 在中间两个零点之间（含端点）时，取得最小值。</p>
+                
+                <!-- 距离和 SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <line x1="20" y1="50" x2="300" y2="50" stroke="#94a3b8" stroke-width="2"/>
+                        <!-- 点 a -->
+                        <circle cx="80" cy="50" r="4" fill="#3b82f6"/>
+                        <text x="80" y="70" font-size="12" fill="#3b82f6" text-anchor="middle">a</text>
+                        <!-- 点 b -->
+                        <circle cx="240" cy="50" r="4" fill="#3b82f6"/>
+                        <text x="240" y="70" font-size="12" fill="#3b82f6" text-anchor="middle">b</text>
+                        <!-- 点 x -->
+                        <circle cx="160" cy="50" r="4" fill="#ef4444"/>
+                        <text x="160" y="70" font-size="12" fill="#ef4444" text-anchor="middle">x</text>
+                        <!-- 距离 -->
+                        <line x1="80" y1="35" x2="160" y2="35" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+                        <line x1="160" y1="35" x2="240" y2="35" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+                        <text x="120" y="28" font-size="10" fill="#ef4444" text-anchor="middle">|x-a|</text>
+                        <text x="200" y="28" font-size="10" fill="#ef4444" text-anchor="middle">|x-b|</text>
+                    </svg>
+                </div>
+                <p style="text-align:center; font-size:12px; color:#334155;">当 x 在 a、b 之间时，距离之和最小，最小值为 |a-b|。</p>
+            </div>
+        </div>
+
+        <!-- 8. 绝对值的实际应用 -->
+        <div class="card c8">
+            <div class="card-title"><span class="num">8</span>绝对值的实际应用</div>
+            <div class="card-content">
+                <div class="app-list">
+                    <div class="app-item"><div class="app-num">1</div><div class="app-text">误差与精度：|测量值 - 真实值| ≤ 允许误差</div></div>
+                    <div class="app-item"><div class="app-num">2</div><div class="app-text">数轴上的距离问题：两点间的距离 = |x₁ - x₂|</div></div>
+                    <div class="app-item"><div class="app-num">3</div><div class="app-text">最优化问题（如选址问题）：求距离之和最小</div></div>
+                    <div class="app-item"><div class="app-num">4</div><div class="app-text">分段计费问题：出租车计费、阶梯水价等</div></div>
+                    <div class="app-item"><div class="app-num">5</div><div class="app-text">物理中的位移与路程：绝对值表示距离大小</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. 经典题型与解题策略 -->
+        <div class="card c9">
+            <div class="card-title"><span class="num">9</span>经典题型与解题策略</div>
+            <div class="card-content">
+                <div class="bottom-layout">
+                    <div class="train-path">
+                        <div class="train-level">
+                            <strong>基础题型（直接化简求值）</strong>
+                            <span>1. 已知 a &lt; 0，化简 |a| + a &nbsp;|&nbsp; 2. 若 |x-2| = 3，求 x 的值 &nbsp;|&nbsp; 3. 比较大小：-|-3| 与 -(-3)</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #f59e0b;">
+                            <strong>进阶题型（分类讨论与数形结合）</strong>
+                            <span>4. 化简含两个绝对值的式子（零点分段法） &nbsp;|&nbsp; 5. 解绝对值不等式 &nbsp;|&nbsp; 6. 利用绝对值的非负性求值（如 |x-1| + |y+2| = 0）</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #ef4444;">
+                            <strong>综合压轴（最值与动点问题）</strong>
+                            <span>7. 求 |x-1| + |x-2| + |x-3| 的最小值 &nbsp;|&nbsp; 8. 数轴上动点问题，距离之和的最小值 &nbsp;|&nbsp; 9. 绝对值函数图像与几何综合</span>
+                        </div>
+                    </div>
+                    <div class="tips-box">
+                        <h4>💡 解题策略与易错点</h4>
+                        <ul>
+                            <li>✔ <strong>数形结合</strong>：遇到绝对值问题，先在数轴上画点，理解“距离”本质。</li>
+                            <li>✔ <strong>分类讨论</strong>：去绝对值符号时，必须确保分类不重不漏。</li>
+                            <li>✔ <strong>非负性</strong>：几个非负数之和为0，则每个数都为0。</li>
+                            <li>✔ <strong>易错点</strong>：绝对值等于一个数时，不要漏掉负数解；不等式变号问题。</li>
+                            <li>✔ <strong>整体思想</strong>：把绝对值里的式子看成一个整体。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 重点总结 -->
+        <div class="card c10">
+            <div class="card-title"><span class="num">10</span>重点总结</div>
+            <div class="card-content">
+                <ul class="summary-list">
+                    <li><span>1</span>一个定义：数轴上点到原点的距离。</li>
+                    <li><span>2</span>两个非负：|a| ≥ 0，以及 a² ≥ 0。</li>
+                    <li><span>3</span>三种思想：分类讨论、数形结合、整体思想。</li>
+                    <li><span>4</span>四个步骤：找零点、划区间、定正负、去符号。</li>
+                    <li><span>5</span>最值口诀：奇点偶段（奇数个绝对值取中间点，偶数个取中间段）。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 底部横幅 -->
+        <div class="footer-banner">
+            <span>🏔️</span>
+            绝对值是初中数学从“算术”走向“代数”的重要桥梁。掌握它，就掌握了数形结合与分类讨论的金钥匙！ —— 加油！你可以的！ <span>⭐</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

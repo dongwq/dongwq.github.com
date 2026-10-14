@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学一次函数：概念、图象与综合应用全解析</title>
+<style>
+    :root {
+        --bg-main: #f4f7f9;
+        --text-dark: #1e293b;
+        --text-normal: #334155;
+        --text-light: #64748b;
+        
+        /* 卡片主题色 */
+        --c1-bg: #f0f7ff; --c1-bd: #3b82f6; --c1-tt: #1d4ed8;
+        --c2-bg: #f0fdf4; --c2-bd: #22c55e; --c2-tt: #15803d;
+        --c3-bg: #fff7ed; --c3-bd: #f97316; --c3-tt: #c2410c;
+        --c4-bg: #faf5ff; --c4-bd: #a855f7; --c4-tt: #7e22ce;
+        --c5-bg: #f0fdfa; --c5-bd: #14b8a6; --c5-tt: #0f766e;
+        --c6-bg: #fff1f2; --c6-bd: #f43f5e; --c6-tt: #be123c;
+        --c7-bg: #f8fafc; --c7-bd: #64748b; --c7-tt: #334155;
+        --c8-bg: #fefce8; --c8-bd: #eab308; --c8-tt: #854d0e;
+        --c9-bg: #eff6ff; --c9-bd: #60a5fa; --c9-tt: #1e40af;
+        --c10-bg: #f3f4f6; --c10-bd: #6b7280; --c10-tt: #374151;
+    }
+
+    body {
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-normal);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        max-width: 1650px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-sizing: border-box;
+        overflow-x: auto;
+    }
+
+    /* 头部 */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+        gap: 20px;
+        min-width: 1200px;
+    }
+    .header-left { flex: 1; }
+    .header h1 { margin: 0 0 10px 0; font-size: 30px; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+    .header h1 span { font-size: 20px; font-weight: normal; color: var(--text-light); }
+    .header p { margin: 0; font-size: 15px; color: var(--text-light); line-height: 1.6; }
+    .header p strong { color: #2563eb; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+
+    .header-right {
+        background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 12px;
+        padding: 15px 25px; font-size: 14px; color: #92400e; flex-shrink: 0; min-width: 280px;
+    }
+    .header-right h4 { margin: 0 0 10px 0; font-size: 16px; color: #b45309; display: flex; align-items: center; gap: 5px; }
+    .header-right p { margin: 5px 0; display: flex; align-items: center; gap: 8px; }
+    .header-right p::before { content: "✔"; color: #d97706; font-weight: bold; }
+
+    /* 网格布局 */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        min-width: 1200px;
+    }
+
+    /* 卡片通用 */
+    .card {
+        border-radius: 14px; padding: 18px; border: 2px solid;
+        display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        background: #fff;
+    }
+    .card-title {
+        display: flex; align-items: center; font-size: 16px; font-weight: bold;
+        margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed rgba(0, 0, 0, 0.1);
+    }
+    .card-title .num {
+        display: inline-flex; justify-content: center; align-items: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        color: #fff; font-size: 15px; margin-right: 10px; flex-shrink: 0;
+    }
+    .card-content { font-size: 13px; line-height: 1.65; flex: 1; }
+    .card-content p { margin: 0 0 10px 0; }
+    .card-content strong { color: var(--text-dark); }
+    .formula {
+        background: rgba(0, 0, 0, 0.04); padding: 8px 12px; border-radius: 6px;
+        font-family: 'Courier New', Courier, monospace; font-size: 13px;
+        color: #0f172a; margin: 8px 0; border-left: 3px solid rgba(0, 0, 0, 0.1);
+        overflow-x: auto; white-space: nowrap; display: block;
+    }
+
+    /* 颜色绑定 */
+    .c1 { background: var(--c1-bg); border-color: var(--c1-bd); } .c1 .card-title { color: var(--c1-tt); border-bottom-color: rgba(59, 130, 246, 0.2); } .c1 .num { background: var(--c1-tt); }
+    .c2 { background: var(--c2-bg); border-color: var(--c2-bd); } .c2 .card-title { color: var(--c2-tt); border-bottom-color: rgba(34, 197, 94, 0.2); } .c2 .num { background: var(--c2-tt); }
+    .c3 { background: var(--c3-bg); border-color: var(--c3-bd); } .c3 .card-title { color: var(--c3-tt); border-bottom-color: rgba(249, 115, 22, 0.2); } .c3 .num { background: var(--c3-tt); }
+    .c4 { background: var(--c4-bg); border-color: var(--c4-bd); } .c4 .card-title { color: var(--c4-tt); border-bottom-color: rgba(168, 85, 247, 0.2); } .c4 .num { background: var(--c4-tt); }
+    .c5 { background: var(--c5-bg); border-color: var(--c5-bd); } .c5 .card-title { color: var(--c5-tt); border-bottom-color: rgba(20, 184, 166, 0.2); } .c5 .num { background: var(--c5-tt); }
+    .c6 { background: var(--c6-bg); border-color: var(--c6-bd); } .c6 .card-title { color: var(--c6-tt); border-bottom-color: rgba(244, 63, 94, 0.2); } .c6 .num { background: var(--c6-tt); }
+    .c7 { background: var(--c7-bg); border-color: var(--c7-bd); } .c7 .card-title { color: var(--c7-tt); border-bottom-color: rgba(100, 116, 139, 0.2); } .c7 .num { background: var(--c7-tt); }
+    .c8 { background: var(--c8-bg); border-color: var(--c8-bd); } .c8 .card-title { color: var(--c8-tt); border-bottom-color: rgba(234, 179, 8, 0.2); } .c8 .num { background: var(--c8-tt); }
+    .c9 { background: var(--c9-bg); border-color: var(--c9-bd); grid-column: span 2; } .c9 .card-title { color: var(--c9-tt); border-bottom-color: rgba(96, 165, 250, 0.2); } .c9 .num { background: var(--c9-tt); }
+    .c10 { background: var(--c10-bg); border-color: var(--c10-bd); grid-column: span 2; } .c10 .card-title { color: var(--c10-tt); border-bottom-color: rgba(107, 114, 128, 0.2); } .c10 .num { background: var(--c10-tt); }
+
+    /* --- 精准图形区还原 --- */
+    .svg-wrap { margin-top: 10px; display: flex; justify-content: center; }
+    .mini-svg { width: 100%; height: 85px; }
+
+    /* 表格样式 */
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: center; }
+    .mini-table th, .mini-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+    .mini-table th { background: #f1f5f9; font-weight: normal; color: #475569; }
+    .mini-table td { background: #fff; font-weight: bold; color: #1e293b; }
+
+    /* 应用列表 */
+    .app-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-item { display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fef08a; }
+    .app-num { width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .app-text { font-size: 12.5px; }
+
+    /* 底部布局 */
+    .bottom-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; height: 100%; }
+    .train-path { display: flex; flex-direction: column; gap: 10px; }
+    .train-level { background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .train-level strong { display: block; margin-bottom: 6px; color: #1e3a8a; font-size: 13px; }
+    .train-level span { font-size: 12px; color: #475569; line-height: 1.6; display: block; }
+    .tips-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; border: 1.5px dashed #93c5fd; font-size: 12.5px; color: #1e40af; }
+    .tips-box h4 { margin: 0 0 8px 0; font-size: 14px; }
+    .tips-box ul { margin: 0; padding-left: 18px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    .summary-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .summary-list li { display: flex; gap: 10px; background: rgba(255,255,255,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; align-items: flex-start; }
+    .summary-list li span { background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+
+    .footer-banner { grid-column: 1 / -1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%); border-radius: 12px; padding: 18px 20px; margin-top: 15px; text-align: center; font-size: 15px; font-weight: bold; color: #0f172a; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h1>📉 初中数学一次函数：概念、图象与综合应用全解析 <span>(数形结合，化归建模)</span></h1>
+            <p>一次函数是初中数学“函数”板块的基石，是连接代数与几何的重要纽带。<br>
+            <strong>核心思想：</strong> 1. 数形结合（解析式 ⇔ 直线）； 2. 待定系数法（求解析式）； 3. 函数与方程、不等式的关系。</p>
+        </div>
+        <div class="header-right">
+            <h4>📌 一次函数学习关键：</h4>
+            <p>理解 k 和 b 的几何意义</p>
+            <p>熟练掌握待定系数法</p>
+            <p>灵活转换方程与不等式</p>
+            <p>学会建立函数模型</p>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 基本概念与解析式 -->
+        <div class="card c1">
+            <div class="card-title"><span class="num">1</span>基本概念与解析式</div>
+            <div class="card-content">
+                <p><strong>1.1 定义</strong><br>形如 y = kx + b（k, b 是常数，<strong style="color:#dc2626;">k ≠ 0</strong>）的函数，叫做一次函数。</p>
+                <p><strong>1.2 正比例函数</strong><br>当 b = 0 时，y = kx（k ≠ 0），叫做正比例函数，它是特殊的一次函数。</p>
+                <p><strong>1.3 解析式结构</strong></p>
+                
+                <!-- 解析式拆解SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <rect x="20" y="20" width="280" height="40" rx="6" fill="#fff" stroke="#3b82f6" stroke-width="1.5"/>
+                        <text x="60" y="45" font-size="16" font-weight="bold" fill="#1d4ed8" text-anchor="middle">y</text>
+                        <text x="90" y="45" font-size="16" font-weight="bold" fill="#3b82f6">=</text>
+                        <text x="130" y="45" font-size="16" font-weight="bold" fill="#1d4ed8" text-anchor="middle">k</text>
+                        <text x="155" y="45" font-size="16" font-weight="bold" fill="#1d4ed8">x</text>
+                        <text x="180" y="45" font-size="16" font-weight="bold" fill="#3b82f6">+</text>
+                        <text x="220" y="45" font-size="16" font-weight="bold" fill="#1d4ed8" text-anchor="middle">b</text>
+                        <!-- 标注 -->
+                        <text x="130" y="70" font-size="10" fill="#64748b" text-anchor="middle">比例系数 (k≠0)</text>
+                        <text x="220" y="70" font-size="10" fill="#64748b" text-anchor="middle">常数项 (截距)</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 图象与性质（k和b的作用） -->
+        <div class="card c2">
+            <div class="card-title"><span class="num">2</span>图象与性质（k 和 b 的作用）</div>
+            <div class="card-content">
+                <p><strong>2.1 图象</strong><br>一次函数 y = kx + b 的图象是一条直线。通常用“两点法”画图（与x轴交点 (-b/k, 0)，与y轴交点 (0, b)）。</p>
+                <p><strong>2.2 k 和 b 的符号对图象的影响</strong></p>
+                
+                <table class="mini-table">
+                    <tr><th>k, b 符号</th><th>图象经过象限</th><th>增减性</th></tr>
+                    <tr><td>k &gt; 0, b &gt; 0</td><td>一、二、三</td><td>y 随 x 增大而增大</td></tr>
+                    <tr><td>k &gt; 0, b &lt; 0</td><td>一、三、四</td><td>y 随 x 增大而增大</td></tr>
+                    <tr><td>k &lt; 0, b &gt; 0</td><td>一、二、四</td><td>y 随 x 增大而减小</td></tr>
+                    <tr><td>k &lt; 0, b &lt; 0</td><td>二、三、四</td><td>y 随 x 增大而减小</td></tr>
+                </table>
+
+                <!-- 四种情况坐标系SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 340 95">
+                        <!-- 情况1 k>0,b>0 -->
+                        <line x1="10" y1="75" x2="90" y2="75" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="50" y1="85" x2="50" y2="10" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="20" y1="70" x2="80" y2="20" stroke="#22c55e" stroke-width="2"/>
+                        <text x="50" y="93" font-size="10" fill="#22c55e" text-anchor="middle">k&gt;0, b&gt;0</text>
+
+                        <!-- 情况2 k>0,b<0 -->
+                        <line x1="100" y1="75" x2="180" y2="75" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="140" y1="85" x2="140" y2="10" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="110" y1="30" x2="170" y2="80" stroke="#22c55e" stroke-width="2"/>
+                        <text x="140" y="93" font-size="10" fill="#22c55e" text-anchor="middle">k&gt;0, b&lt;0</text>
+
+                        <!-- 情况3 k<0,b>0 -->
+                        <line x1="190" y1="75" x2="270" y2="75" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="230" y1="85" x2="230" y2="10" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="200" y1="20" x2="260" y2="70" stroke="#ef4444" stroke-width="2"/>
+                        <text x="230" y="93" font-size="10" fill="#ef4444" text-anchor="middle">k&lt;0, b&gt;0</text>
+
+                        <!-- 情况4 k<0,b<0 -->
+                        <line x1="280" y1="75" x2="360" y2="75" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="320" y1="85" x2="320" y2="10" stroke="#94a3b8" stroke-width="1"/>
+                        <line x1="290" y1="20" x2="350" y2="70" stroke="#ef4444" stroke-width="2"/>
+                        <text x="320" y="93" font-size="10" fill="#ef4444" text-anchor="middle">k&lt;0, b&lt;0</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 待定系数法 -->
+        <div class="card c3">
+            <div class="card-title"><span class="num">3</span>待定系数法求解析式</div>
+            <div class="card-content">
+                <p><strong>核心步骤：</strong></p>
+                
+                <!-- 流程图 SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 框1 -->
+                        <rect x="10" y="10" width="60" height="30" rx="6" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                        <text x="40" y="30" font-size="12" fill="#c2410c" text-anchor="middle">设</text>
+                        <!-- 箭头 -->
+                        <line x1="70" y1="25" x2="90" y2="25" stroke="#f97316" stroke-width="1.5"/>
+                        <polygon points="90,25 85,22 85,28" fill="#f97316"/>
+                        <!-- 框2 -->
+                        <rect x="90" y="10" width="60" height="30" rx="6" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                        <text x="120" y="30" font-size="12" fill="#c2410c" text-anchor="middle">代</text>
+                        <!-- 箭头 -->
+                        <line x1="150" y1="25" x2="170" y2="25" stroke="#f97316" stroke-width="1.5"/>
+                        <polygon points="170,25 165,22 165,28" fill="#f97316"/>
+                        <!-- 框3 -->
+                        <rect x="170" y="10" width="60" height="30" rx="6" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                        <text x="200" y="30" font-size="12" fill="#c2410c" text-anchor="middle">解</text>
+                        <!-- 箭头 -->
+                        <line x1="230" y1="25" x2="250" y2="25" stroke="#f97316" stroke-width="1.5"/>
+                        <polygon points="250,25 245,22 245,28" fill="#f97316"/>
+                        <!-- 框4 -->
+                        <rect x="250" y="10" width="60" height="30" rx="6" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                        <text x="280" y="30" font-size="12" fill="#c2410c" text-anchor="middle">写</text>
+                        <!-- 底部标注 -->
+                        <text x="40" y="60" font-size="10" fill="#64748b" text-anchor="middle">设 y=kx+b</text>
+                        <text x="120" y="60" font-size="10" fill="#64748b" text-anchor="middle">代入两点</text>
+                        <text x="200" y="60" font-size="10" fill="#64748b" text-anchor="middle">解方程组</text>
+                        <text x="280" y="60" font-size="10" fill="#64748b" text-anchor="middle">写出解析式</text>
+                    </svg>
+                </div>
+                <p><strong>示例：</strong>已知一次函数过点 (1, 3) 和 (0, 1)，求解析式。</p>
+                <div class="formula">
+                    设 y = kx + b<br>
+                    代入：k + b = 3, b = 1<br>
+                    解得：k = 2, b = 1<br>
+                    <strong>解析式：y = 2x + 1</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 图象的平移与对称 -->
+        <div class="card c4">
+            <div class="card-title"><span class="num">4</span>图象的平移与对称</div>
+            <div class="card-content">
+                <p><strong>4.1 平移规律（口诀：上加下减，左加右减）</strong></p>
+                <div class="formula">
+                    y = kx + b<br>
+                    向上平移 m：y = kx + b + m<br>
+                    向下平移 m：y = kx + b - m<br>
+                    向左平移 m：y = k(x + m) + b<br>
+                    向右平移 m：y = k(x - m) + b
+                </div>
+                <p><strong>4.2 对称变换</strong></p>
+                <table class="mini-table">
+                    <tr><th>对称轴</th><th>解析式变换</th></tr>
+                    <tr><td>关于 x 轴</td><td>y 变为 -y，即 y = -kx - b</td></tr>
+                    <tr><td>关于 y 轴</td><td>x 变为 -x，即 y = -kx + b</td></tr>
+                    <tr><td>关于原点</td><td>x, y 均变号，即 y = kx - b</td></tr>
+                </table>
+                <p><strong>注意：</strong>平移和对称不改变直线的倾斜程度，即 |k| 不变。</p>
+            </div>
+        </div>
+
+        <!-- 5. 与方程、不等式的关系 -->
+        <div class="card c5">
+            <div class="card-title"><span class="num">5</span>与方程、不等式的关系</div>
+            <div class="card-content">
+                <p><strong>5.1 与一元一次方程</strong><br>kx + b = 0 的解 ⇔ 直线 y = kx + b 与 x 轴交点的横坐标。</p>
+                <p><strong>5.2 与一元一次不等式</strong><br>kx + b &gt; 0 的解集 ⇔ 直线在 x 轴上方的部分对应的 x 取值范围。</p>
+                <p><strong>5.3 与二元一次方程组</strong><br>两直线交点坐标 ⇔ 对应方程组的解。</p>
+                
+                <!-- 直线与x轴关系SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="60" x2="300" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="75" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 直线 -->
+                        <line x1="80" y1="80" x2="240" y2="10" stroke="#14b8a6" stroke-width="2.5"/>
+                        <!-- 交点 -->
+                        <circle cx="160" cy="60" r="4" fill="#14b8a6"/>
+                        <text x="170" y="55" font-size="10" fill="#14b8a6">(2,0)</text>
+                        <!-- 标注 -->
+                        <text x="200" y="75" font-size="10" fill="#14b8a6">y = kx + b</text>
+                        <text x="40" y="75" font-size="10" fill="#ef4444">y &lt; 0 (x &lt; 2)</text>
+                        <text x="210" y="25" font-size="10" fill="#3b82f6">y &gt; 0 (x &gt; 2)</text>
+                    </svg>
+                </div>
+                <p><strong>思想：</strong>函数、方程、不等式是“三位一体”的，可以相互转化。</p>
+            </div>
+        </div>
+
+        <!-- 6. 与几何综合（面积问题） -->
+        <div class="card c6">
+            <div class="card-title"><span class="num">6</span>与几何综合（面积问题）</div>
+            <div class="card-content">
+                <p><strong>6.1 求直线与坐标轴围成的三角形面积</strong></p>
+                <p>直线 y = kx + b 与 x 轴交于 A(-b/k, 0)，与 y 轴交于 B(0, b)。</p>
+                <div class="formula">S△AOB = 1/2 · |OA| · |OB| = 1/2 · |-b/k| · |b| = b² / (2|k|)</div>
+                
+                <!-- 面积三角形SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 85">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="70" x2="300" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="80" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 直线 -->
+                        <line x1="60" y1="70" x2="160" y2="20" stroke="#f43f5e" stroke-width="2.5"/>
+                        <line x1="160" y1="20" x2="260" y2="70" stroke="#f43f5e" stroke-width="2.5"/>
+                        <!-- 三角形填充 -->
+                        <polygon points="60,70 160,20 260,70" fill="rgba(244,63,94,0.1)" stroke="none"/>
+                        <!-- 交点 -->
+                        <circle cx="60" cy="70" r="4" fill="#f43f5e"/>
+                        <circle cx="260" cy="70" r="4" fill="#f43f5e"/>
+                        <circle cx="160" cy="20" r="4" fill="#f43f5e"/>
+                        <!-- 标注 -->
+                        <text x="50" y="85" font-size="10" fill="#f43f5e">A</text>
+                        <text x="265" y="85" font-size="10" fill="#f43f5e">C</text>
+                        <text x="165" y="15" font-size="10" fill="#f43f5e">B</text>
+                        <text x="160" y="45" font-size="10" fill="#f43f5e" text-anchor="middle">S△ABC</text>
+                    </svg>
+                </div>
+                <p><strong>6.2 不规则图形面积</strong><br>利用“割补法”或“铅垂高×水平宽÷2”进行求解。</p>
+            </div>
+        </div>
+
+        <!-- 7. 实际应用 -->
+        <div class="card c7">
+            <div class="card-title"><span class="num">7</span>一次函数的实际应用</div>
+            <div class="card-content">
+                <div class="app-list">
+                    <div class="app-item"><div class="app-num">1</div><div class="app-text">分段计费：出租车计费、阶梯水价、话费套餐</div></div>
+                    <div class="app-item"><div class="app-num">2</div><div class="app-text">方案选择：比较不同方案的优劣（最优化问题）</div></div>
+                    <div class="app-item"><div class="app-num">3</div><div class="app-text">行程问题：s-t 图象，匀速直线运动</div></div>
+                    <div class="app-item"><div class="app-num">4</div><div class="app-text">销售利润：总利润 = (售价 - 进价) × 销量</div></div>
+                    <div class="app-item"><div class="app-num">5</div><div class="app-text">几何动点：利用时间 t 表示面积或线段长</div></div>
+                </div>
+                <p style="margin-top:10px;"><strong>解题步骤：</strong><br>① 审题设变量；② 找等量关系列解析式；③ 确定自变量取值范围；④ 利用函数性质求最值或最优方案。</p>
+            </div>
+        </div>
+
+        <!-- 8. 经典题型与避坑指南 -->
+        <div class="card c8">
+            <div class="card-title"><span class="num">8</span>经典题型与避坑指南</div>
+            <div class="card-content">
+                <p><strong>8.1 经典题型</strong></p>
+                <ul>
+                    <li>• 求解析式（待定系数法）</li>
+                    <li>• 判断图象经过的象限</li>
+                    <li>• 比较函数值大小（利用增减性）</li>
+                    <li>• 一次函数与几何面积综合</li>
+                    <li>• 实际应用题（方案选择）</li>
+                </ul>
+                <p style="margin-top:10px;"><strong>8.2 避坑指南（易错点）</strong></p>
+                <ul>
+                    <li>❌ 忽略 k ≠ 0 的前提条件</li>
+                    <li>❌ 平移时方向搞反（左加右减容易记混）</li>
+                    <li>❌ 已知两点求解析式时，代入计算错误</li>
+                    <li>❌ 实际问题中忽略自变量 x 的取值范围</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 9. 训练路径与学习建议 -->
+        <div class="card c9">
+            <div class="card-title"><span class="num">9</span>训练路径与学习建议</div>
+            <div class="card-content">
+                <div class="bottom-layout">
+                    <div class="train-path">
+                        <div class="train-level">
+                            <strong>基础入门（掌握概念与图象）</strong>
+                            <span>1. 一次函数的定义 &nbsp;|&nbsp; 2. 画函数图象 &nbsp;|&nbsp; 3. 待定系数法求解析式</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #f59e0b;">
+                            <strong>进阶提升（性质与转换）</strong>
+                            <span>4. k、b的符号与象限 &nbsp;|&nbsp; 5. 函数与方程、不等式 &nbsp;|&nbsp; 6. 图象的平移与对称</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #ef4444;">
+                            <strong>压轴挑战（综合与应用）</strong>
+                            <span>7. 一次函数与几何面积 &nbsp;|&nbsp; 8. 方案选择最优化问题 &nbsp;|&nbsp; 9. 行程与动点问题</span>
+                        </div>
+                    </div>
+                    <div class="tips-box">
+                        <h4>💡 学习建议与思想方法</h4>
+                        <ul>
+                            <li>✔ <strong>数形结合</strong>：解析式与图象相互转化，看到式子想图象，看到图象想式子。</li>
+                            <li>✔ <strong>待定系数法</strong>：求函数解析式的核心方法，设、代、解、写。</li>
+                            <li>✔ <strong>化归思想</strong>：将实际问题转化为一次函数模型。</li>
+                            <li>✔ <strong>分类讨论</strong>：动点问题中，根据点的位置不同进行分类。</li>
+                            <li>✔ <strong>整体代入</strong>：利用函数与方程的关系，整体求解。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 重点总结 -->
+        <div class="card c10">
+            <div class="card-title"><span class="num">10</span>重点总结</div>
+            <div class="card-content">
+                <ul class="summary-list">
+                    <li><span>1</span>一个前提：y = kx + b 中 k ≠ 0。</li>
+                    <li><span>2</span>两个关键：k 决定倾斜方向和增减性，b 决定与 y 轴的交点。</li>
+                    <li><span>3</span>三个关系：与方程、不等式、二元一次方程组的关系。</li>
+                    <li><span>4</span>四个步骤：待定系数法（设、代、解、写）。</li>
+                    <li><span>5</span>实际应用：建立函数模型，注意取值范围取舍。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 底部横幅 -->
+        <div class="footer-banner">
+            <span>🏔️</span>
+            一次函数是初中数学“函数”世界的起点，掌握它，就掌握了数形结合与建模的核心钥匙！ —— 加油！你可以的！ <span>⭐</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

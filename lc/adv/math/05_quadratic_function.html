@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学二次函数：概念、图象与综合应用全解析</title>
+<style>
+    :root {
+        --bg-main: #f4f7f9;
+        --text-dark: #1e293b;
+        --text-normal: #334155;
+        --text-light: #64748b;
+        
+        /* 卡片主题色 */
+        --c1-bg: #f0f7ff; --c1-bd: #3b82f6; --c1-tt: #1d4ed8;
+        --c2-bg: #f0fdf4; --c2-bd: #22c55e; --c2-tt: #15803d;
+        --c3-bg: #fff7ed; --c3-bd: #f97316; --c3-tt: #c2410c;
+        --c4-bg: #faf5ff; --c4-bd: #a855f7; --c4-tt: #7e22ce;
+        --c5-bg: #f0fdfa; --c5-bd: #14b8a6; --c5-tt: #0f766e;
+        --c6-bg: #fff1f2; --c6-bd: #f43f5e; --c6-tt: #be123c;
+        --c7-bg: #f8fafc; --c7-bd: #64748b; --c7-tt: #334155;
+        --c8-bg: #fefce8; --c8-bd: #eab308; --c8-tt: #854d0e;
+        --c9-bg: #eff6ff; --c9-bd: #60a5fa; --c9-tt: #1e40af;
+        --c10-bg: #f3f4f6; --c10-bd: #6b7280; --c10-tt: #374151;
+    }
+
+    body {
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-normal);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        max-width: 1650px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-sizing: border-box;
+        overflow-x: auto;
+    }
+
+    /* 头部 */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+        gap: 20px;
+        min-width: 1200px;
+    }
+    .header-left { flex: 1; }
+    .header h1 { margin: 0 0 10px 0; font-size: 30px; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+    .header h1 span { font-size: 20px; font-weight: normal; color: var(--text-light); }
+    .header p { margin: 0; font-size: 15px; color: var(--text-light); line-height: 1.6; }
+    .header p strong { color: #2563eb; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+
+    .header-right {
+        background: #fffbeb; border: 2px dashed #fcd34d; border-radius: 12px;
+        padding: 15px 25px; font-size: 14px; color: #92400e; flex-shrink: 0; min-width: 280px;
+    }
+    .header-right h4 { margin: 0 0 10px 0; font-size: 16px; color: #b45309; display: flex; align-items: center; gap: 5px; }
+    .header-right p { margin: 5px 0; display: flex; align-items: center; gap: 8px; }
+    .header-right p::before { content: "✔"; color: #d97706; font-weight: bold; }
+
+    /* 网格布局 */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        min-width: 1200px;
+    }
+
+    /* 卡片通用 */
+    .card {
+        border-radius: 14px; padding: 18px; border: 2px solid;
+        display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        background: #fff;
+    }
+    .card-title {
+        display: flex; align-items: center; font-size: 16px; font-weight: bold;
+        margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1.5px dashed rgba(0, 0, 0, 0.1);
+    }
+    .card-title .num {
+        display: inline-flex; justify-content: center; align-items: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        color: #fff; font-size: 15px; margin-right: 10px; flex-shrink: 0;
+    }
+    .card-content { font-size: 13px; line-height: 1.65; flex: 1; }
+    .card-content p { margin: 0 0 10px 0; }
+    .card-content strong { color: var(--text-dark); }
+    .formula {
+        background: rgba(0, 0, 0, 0.04); padding: 8px 12px; border-radius: 6px;
+        font-family: 'Courier New', Courier, monospace; font-size: 13px;
+        color: #0f172a; margin: 8px 0; border-left: 3px solid rgba(0, 0, 0, 0.1);
+        overflow-x: auto; white-space: nowrap; display: block;
+    }
+
+    /* 颜色绑定 */
+    .c1 { background: var(--c1-bg); border-color: var(--c1-bd); } .c1 .card-title { color: var(--c1-tt); border-bottom-color: rgba(59, 130, 246, 0.2); } .c1 .num { background: var(--c1-tt); }
+    .c2 { background: var(--c2-bg); border-color: var(--c2-bd); } .c2 .card-title { color: var(--c2-tt); border-bottom-color: rgba(34, 197, 94, 0.2); } .c2 .num { background: var(--c2-tt); }
+    .c3 { background: var(--c3-bg); border-color: var(--c3-bd); } .c3 .card-title { color: var(--c3-tt); border-bottom-color: rgba(249, 115, 22, 0.2); } .c3 .num { background: var(--c3-tt); }
+    .c4 { background: var(--c4-bg); border-color: var(--c4-bd); } .c4 .card-title { color: var(--c4-tt); border-bottom-color: rgba(168, 85, 247, 0.2); } .c4 .num { background: var(--c4-tt); }
+    .c5 { background: var(--c5-bg); border-color: var(--c5-bd); } .c5 .card-title { color: var(--c5-tt); border-bottom-color: rgba(20, 184, 166, 0.2); } .c5 .num { background: var(--c5-tt); }
+    .c6 { background: var(--c6-bg); border-color: var(--c6-bd); } .c6 .card-title { color: var(--c6-tt); border-bottom-color: rgba(244, 63, 94, 0.2); } .c6 .num { background: var(--c6-tt); }
+    .c7 { background: var(--c7-bg); border-color: var(--c7-bd); } .c7 .card-title { color: var(--c7-tt); border-bottom-color: rgba(100, 116, 139, 0.2); } .c7 .num { background: var(--c7-tt); }
+    .c8 { background: var(--c8-bg); border-color: var(--c8-bd); } .c8 .card-title { color: var(--c8-tt); border-bottom-color: rgba(234, 179, 8, 0.2); } .c8 .num { background: var(--c8-tt); }
+    .c9 { background: var(--c9-bg); border-color: var(--c9-bd); grid-column: span 2; } .c9 .card-title { color: var(--c9-tt); border-bottom-color: rgba(96, 165, 250, 0.2); } .c9 .num { background: var(--c9-tt); }
+    .c10 { background: var(--c10-bg); border-color: var(--c10-bd); grid-column: span 2; } .c10 .card-title { color: var(--c10-tt); border-bottom-color: rgba(107, 114, 128, 0.2); } .c10 .num { background: var(--c10-tt); }
+
+    /* --- 精准图形区还原 --- */
+    .svg-wrap { margin-top: 10px; display: flex; justify-content: center; }
+    .mini-svg { width: 100%; height: 85px; }
+
+    /* 表格样式 */
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: center; }
+    .mini-table th, .mini-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+    .mini-table th { background: #f1f5f9; font-weight: normal; color: #475569; }
+    .mini-table td { background: #fff; font-weight: bold; color: #1e293b; }
+
+    /* 应用列表 */
+    .app-list { display: flex; flex-direction: column; gap: 8px; }
+    .app-item { display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid #fef08a; }
+    .app-num { width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .app-text { font-size: 12.5px; }
+
+    /* 底部布局 */
+    .bottom-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; height: 100%; }
+    .train-path { display: flex; flex-direction: column; gap: 10px; }
+    .train-level { background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .train-level strong { display: block; margin-bottom: 6px; color: #1e3a8a; font-size: 13px; }
+    .train-level span { font-size: 12px; color: #475569; line-height: 1.6; display: block; }
+    .tips-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; border: 1.5px dashed #93c5fd; font-size: 12.5px; color: #1e40af; }
+    .tips-box h4 { margin: 0 0 8px 0; font-size: 14px; }
+    .tips-box ul { margin: 0; padding-left: 18px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    .summary-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .summary-list li { display: flex; gap: 10px; background: rgba(255,255,255,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; align-items: flex-start; }
+    .summary-list li span { background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+
+    .footer-banner { grid-column: 1 / -1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%); border-radius: 12px; padding: 18px 20px; margin-top: 15px; text-align: center; font-size: 15px; font-weight: bold; color: #0f172a; border: 2px solid #bae6fd; display: flex; align-items: center; justify-content: center; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h1>📈 初中数学二次函数：概念、图象与综合应用全解析 <span>(数形结合，建模化归)</span></h1>
+            <p>二次函数是初中数学“函数”板块的核心与难点，是中考压轴题的常客，也是高中数学的基础。<br>
+            <strong>核心思想：</strong> 1. 数形结合（解析式 ⇔ 抛物线）； 2. 待定系数法（求解析式）； 3. 函数与方程、不等式的关系。</p>
+        </div>
+        <div class="header-right">
+            <h4>📌 二次函数学习关键：</h4>
+            <p>理解 a, b, c 的几何意义</p>
+            <p>熟练掌握三种解析式</p>
+            <p>灵活运用数形结合</p>
+            <p>掌握最值与动点问题</p>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 基本概念与三种解析式 -->
+        <div class="card c1">
+            <div class="card-title"><span class="num">1</span>基本概念与三种解析式</div>
+            <div class="card-content">
+                <p><strong>1.1 定义</strong><br>形如 y = ax² + bx + c（a, b, c 是常数，<strong style="color:#dc2626;">a ≠ 0</strong>）的函数，叫做二次函数。</p>
+                <p><strong>1.2 三种解析式</strong></p>
+                <table class="mini-table">
+                    <tr><th>形式</th><th>表达式</th><th>适用场景</th></tr>
+                    <tr><td>一般式</td><td>y = ax² + bx + c</td><td>已知任意三点</td></tr>
+                    <tr><td>顶点式</td><td>y = a(x-h)² + k</td><td>已知顶点(h,k)</td></tr>
+                    <tr><td>交点式</td><td>y = a(x-x₁)(x-x₂)</td><td>已知与x轴交点</td></tr>
+                </table>
+                <p><strong>1.3 顶点坐标与对称轴</strong></p>
+                <div class="formula">对称轴：x = -b / (2a)<br>顶点：(-b/(2a), (4ac-b²)/(4a))</div>
+            </div>
+        </div>
+
+        <!-- 2. 图象与性质（a的作用） -->
+        <div class="card c2">
+            <div class="card-title"><span class="num">2</span>图象与性质（a 的作用）</div>
+            <div class="card-content">
+                <p><strong>2.1 开口方向与大小</strong><br>a &gt; 0：开口向上；a &lt; 0：开口向下。<br>|a| 越大，开口越小（图象越“瘦”）。</p>
+                
+                <!-- 开口方向SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 85">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="70" x2="300" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="80" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 开口向上 -->
+                        <path d="M 80 20 Q 160 110 240 20" fill="none" stroke="#22c55e" stroke-width="2.5"/>
+                        <text x="160" y="35" font-size="11" fill="#22c55e" text-anchor="middle">a &gt; 0</text>
+                        <!-- 开口向下 -->
+                        <path d="M 80 70 Q 160 0 240 70" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+                        <text x="160" y="65" font-size="11" fill="#ef4444" text-anchor="middle">a &lt; 0</text>
+                    </svg>
+                </div>
+                <p><strong>2.2 增减性（以对称轴为界）</strong><br>• a &gt; 0：对称轴左侧递减，右侧递增。<br>• a &lt; 0：对称轴左侧递增，右侧递减。</p>
+                <p><strong>2.3 最值</strong><br>当 x = -b/(2a) 时，y 取得最值 (4ac-b²)/(4a)。</p>
+            </div>
+        </div>
+
+        <!-- 3. 系数 a, b, c 的意义与判别式 -->
+        <div class="card c3">
+            <div class="card-title"><span class="num">3</span>系数 a, b, c 的意义与判别式</div>
+            <div class="card-content">
+                <p><strong>3.1 几何意义</strong></p>
+                <table class="mini-table">
+                    <tr><th>系数</th><th>决定因素</th></tr>
+                    <tr><td>a</td><td>开口方向及大小</td></tr>
+                    <tr><td>b</td><td>与 a 共同决定对称轴位置（左同右异）</td></tr>
+                    <tr><td>c</td><td>与 y 轴交点的纵坐标 (0, c)</td></tr>
+                </table>
+                <p><strong>“左同右异”：</strong>对称轴在 y 轴左侧，a、b 同号；在右侧，a、b 异号。</p>
+                
+                <p><strong>3.2 判别式 Δ = b² - 4ac</strong></p>
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 340 75">
+                        <!-- Δ > 0 -->
+                        <line x1="10" y1="60" x2="100" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 25 20 Q 55 80 85 20" fill="none" stroke="#f97316" stroke-width="2"/>
+                        <circle cx="40" cy="60" r="3" fill="#f97316"/>
+                        <circle cx="70" cy="60" r="3" fill="#f97316"/>
+                        <text x="55" y="74" font-size="10" fill="#f97316" text-anchor="middle">Δ &gt; 0 (两交点)</text>
+
+                        <!-- Δ = 0 -->
+                        <line x1="120" y1="60" x2="210" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 135 20 Q 165 80 195 20" fill="none" stroke="#14b8a6" stroke-width="2"/>
+                        <circle cx="165" cy="60" r="3" fill="#14b8a6"/>
+                        <text x="165" y="74" font-size="10" fill="#14b8a6" text-anchor="middle">Δ = 0 (一交点)</text>
+
+                        <!-- Δ < 0 -->
+                        <line x1="230" y1="60" x2="320" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M 245 20 Q 275 20 305 20" fill="none" stroke="#ef4444" stroke-width="2"/>
+                        <text x="275" y="74" font-size="10" fill="#ef4444" text-anchor="middle">Δ &lt; 0 (无交点)</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 解析式的求法（待定系数法） -->
+        <div class="card c4">
+            <div class="card-title"><span class="num">4</span>解析式的求法（待定系数法）</div>
+            <div class="card-content">
+                <p><strong>核心步骤：</strong>设、代、解、写。</p>
+                <div class="formula">
+                    ① 设出合适的解析式形式<br>
+                    ② 代入已知点的坐标<br>
+                    ③ 解方程（组）求出系数<br>
+                    ④ 写出最终的解析式
+                </div>
+                <p><strong>示例：</strong>已知抛物线过点 (0, 3)，顶点为 (1, 2)，求解析式。</p>
+                <p><strong>解析：</strong>已知顶点，设顶点式 y = a(x-1)² + 2。<br>代入 (0, 3)：3 = a(0-1)² + 2 ⇒ a = 1。<br>所以解析式为 y = (x-1)² + 2，即 y = x² - 2x + 3。</p>
+                <p><strong>技巧：</strong>已知与 x 轴交点，优先设交点式；已知顶点，优先设顶点式。</p>
+            </div>
+        </div>
+
+        <!-- 5. 图象的平移与对称 -->
+        <div class="card c5">
+            <div class="card-title"><span class="num">5</span>图象的平移与对称</div>
+            <div class="card-content">
+                <p><strong>5.1 平移规律（口诀：左加右减，上加下减）</strong></p>
+                <div class="formula">
+                    y = a(x-h)² + k<br>
+                    向左平移 m：y = a(x-h+m)² + k<br>
+                    向右平移 m：y = a(x-h-m)² + k<br>
+                    向上平移 m：y = a(x-h)² + k + m<br>
+                    向下平移 m：y = a(x-h)² + k - m
+                </div>
+                
+                <!-- 平移SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 80">
+                        <line x1="20" y1="65" x2="300" y2="65" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="75" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 原抛物线 -->
+                        <path d="M 100 25 Q 160 90 220 25" fill="none" stroke="#14b8a6" stroke-width="2" stroke-dasharray="4,2"/>
+                        <text x="160" y="20" font-size="10" fill="#14b8a6" text-anchor="middle">y = ax²</text>
+                        <!-- 平移后抛物线 -->
+                        <path d="M 140 25 Q 200 90 260 25" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+                        <text x="220" y="20" font-size="10" fill="#0f766e" text-anchor="middle">y = a(x-h)²+k</text>
+                        <!-- 箭头 -->
+                        <line x1="180" y1="45" x2="210" y2="45" stroke="#f43f5e" stroke-width="2"/>
+                        <polygon points="210,45 205,42 205,48" fill="#f43f5e"/>
+                        <text x="195" y="40" font-size="10" fill="#f43f5e" text-anchor="middle">平移</text>
+                    </svg>
+                </div>
+                <p><strong>5.2 对称变换</strong><br>关于 x 轴：y 变 -y；关于 y 轴：x 变 -x；关于原点：x, y 均变号。</p>
+            </div>
+        </div>
+
+        <!-- 6. 与方程、不等式的关系 -->
+        <div class="card c6">
+            <div class="card-title"><span class="num">6</span>与方程、不等式的关系</div>
+            <div class="card-content">
+                <p><strong>6.1 与一元二次方程</strong><br>ax² + bx + c = 0 的根 ⇔ 抛物线与 x 轴交点的横坐标。</p>
+                <p><strong>6.2 与一元二次不等式</strong><br>ax² + bx + c &gt; 0 的解集 ⇔ 抛物线在 x 轴上方的部分对应的 x 取值范围。</p>
+                
+                <!-- 抛物线与x轴关系SVG -->
+                <div class="svg-wrap">
+                    <svg class="mini-svg" viewBox="0 0 320 85">
+                        <!-- 坐标轴 -->
+                        <line x1="20" y1="65" x2="300" y2="65" stroke="#94a3b8" stroke-width="1.5"/>
+                        <line x1="160" y1="75" x2="160" y2="10" stroke="#94a3b8" stroke-width="1.5"/>
+                        <!-- 抛物线 -->
+                        <path d="M 60 20 Q 160 110 260 20" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+                        <!-- 交点 -->
+                        <circle cx="100" cy="65" r="4" fill="#f43f5e"/>
+                        <circle cx="220" cy="65" r="4" fill="#f43f5e"/>
+                        <text x="100" y="80" font-size="10" fill="#f43f5e" text-anchor="middle">x₁</text>
+                        <text x="220" y="80" font-size="10" fill="#f43f5e" text-anchor="middle">x₂</text>
+                        <!-- 标注 -->
+                        <text x="40" y="30" font-size="10" fill="#3b82f6">y &gt; 0</text>
+                        <text x="240" y="30" font-size="10" fill="#3b82f6">y &gt; 0</text>
+                        <text x="160" y="45" font-size="10" fill="#ef4444" text-anchor="middle">y &lt; 0</text>
+                    </svg>
+                </div>
+                <p><strong>口诀：</strong>大于取两边，小于取中间（a &gt; 0）。</p>
+            </div>
+        </div>
+
+        <!-- 7. 实际应用 -->
+        <div class="card c7">
+            <div class="card-title"><span class="num">7</span>二次函数的实际应用</div>
+            <div class="card-content">
+                <div class="app-list">
+                    <div class="app-item"><div class="app-num">1</div><div class="app-text">利润问题：总利润 = (售价 - 成本) × 销量</div></div>
+                    <div class="app-item"><div class="app-num">2</div><div class="app-text">面积问题：矩形、三角形最大面积</div></div>
+                    <div class="app-item"><div class="app-num">3</div><div class="app-text">抛物线运动：拱桥、喷泉、投篮轨迹</div></div>
+                    <div class="app-item"><div class="app-num">4</div><div class="app-text">增长率问题：a(1±x)² = b</div></div>
+                    <div class="app-item"><div class="app-num">5</div><div class="app-text">动点问题：利用时间 t 表示线段长，列函数</div></div>
+                </div>
+                <p style="margin-top:10px;"><strong>解题步骤：</strong><br>① 审题设变量；② 建立函数模型；③ 确定自变量取值范围；④ 利用顶点公式或增减性求最值。</p>
+            </div>
+        </div>
+
+        <!-- 8. 经典题型与避坑指南 -->
+        <div class="card c8">
+            <div class="card-title"><span class="num">8</span>经典题型与避坑指南</div>
+            <div class="card-content">
+                <p><strong>8.1 经典题型</strong></p>
+                <ul>
+                    <li>• 求解析式（待定系数法）</li>
+                    <li>• 判断图象与系数符号</li>
+                    <li>• 抛物线与几何图形综合</li>
+                    <li>• 二次函数与一元二次方程</li>
+                    <li>• 实际应用题（利润、面积最值）</li>
+                </ul>
+                <p style="margin-top:10px;"><strong>8.2 避坑指南（易错点）</strong></p>
+                <ul>
+                    <li>❌ 忽略 a ≠ 0 的前提条件</li>
+                    <li>❌ 顶点坐标公式记错（尤其是纵坐标）</li>
+                    <li>❌ 平移时方向搞反（左加右减）</li>
+                    <li>❌ 实际问题中忽略自变量取值范围</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 9. 训练路径与学习建议 -->
+        <div class="card c9">
+            <div class="card-title"><span class="num">9</span>训练路径与学习建议</div>
+            <div class="card-content">
+                <div class="bottom-layout">
+                    <div class="train-path">
+                        <div class="train-level">
+                            <strong>基础入门（掌握概念与图象）</strong>
+                            <span>1. 二次函数的定义 &nbsp;|&nbsp; 2. 画函数图象 &nbsp;|&nbsp; 3. 待定系数法求解析式</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #f59e0b;">
+                            <strong>进阶提升（性质与转换）</strong>
+                            <span>4. a, b, c 的符号判断 &nbsp;|&nbsp; 5. 函数与方程、不等式 &nbsp;|&nbsp; 6. 图象的平移与对称</span>
+                        </div>
+                        <div class="train-level" style="border-left-color: #ef4444;">
+                            <strong>压轴挑战（综合与应用）</strong>
+                            <span>7. 二次函数与几何面积 &nbsp;|&nbsp; 8. 利润最大化问题 &nbsp;|&nbsp; 9. 动点与存在性问题</span>
+                        </div>
+                    </div>
+                    <div class="tips-box">
+                        <h4>💡 学习建议与思想方法</h4>
+                        <ul>
+                            <li>✔ <strong>数形结合</strong>：解析式与图象相互转化，看到式子想图象，看到图象想式子。</li>
+                            <li>✔ <strong>待定系数法</strong>：求函数解析式的核心方法，设、代、解、写。</li>
+                            <li>✔ <strong>化归思想</strong>：将实际问题转化为二次函数模型。</li>
+                            <li>✔ <strong>分类讨论</strong>：动点问题中，根据点的位置不同进行分类。</li>
+                            <li>✔ <strong>整体代入</strong>：利用函数与方程的关系，整体求解。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. 重点总结 -->
+        <div class="card c10">
+            <div class="card-title"><span class="num">10</span>重点总结</div>
+            <div class="card-content">
+                <ul class="summary-list">
+                    <li><span>1</span>一个前提：y = ax² + bx + c 中 a ≠ 0。</li>
+                    <li><span>2</span>三个关键：a 决定开口，b 与 a 决定对称轴，c 决定与 y 轴交点。</li>
+                    <li><span>3</span>三种形式：一般式、顶点式、交点式。</li>
+                    <li><span>4</span>四个关系：与方程、不等式、几何图形、实际问题的关系。</li>
+                    <li><span>5</span>实际应用：建立函数模型，注意取值范围取舍。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 底部横幅 -->
+        <div class="footer-banner">
+            <span>🏔️</span>
+            二次函数是初中数学“函数”世界的核心，掌握它，就掌握了数形结合与建模的终极武器！ —— 加油！你可以的！ <span>⭐</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
