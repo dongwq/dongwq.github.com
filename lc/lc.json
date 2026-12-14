@@ -231,70 +231,12 @@
     {
       "name": "gesp",
       "type": "directory",
-      "children": [
-        {
-          "name": "L1_L8.json",
-          "type": "file"
-        },
-        {
-          "name": "L6_lc.json",
-          "type": "file"
-        },
-        {
-          "name": "L7_lc.json",
-          "type": "file"
-        },
-        {
-          "name": "L8_lc.json",
-          "type": "file"
-        }
-      ]
+      "children": []
     },
     {
       "name": "luos_book",
       "type": "directory",
-      "children": [
-        {
-          "name": "01_basic_ds.json",
-          "type": "file"
-        },
-        {
-          "name": "02_basic_algo.json",
-          "type": "file"
-        },
-        {
-          "name": "03_search.json",
-          "type": "file"
-        },
-        {
-          "name": "04_advance_ds.json",
-          "type": "file"
-        },
-        {
-          "name": "05_dp.json",
-          "type": "file"
-        },
-        {
-          "name": "06_math.json",
-          "type": "file"
-        },
-        {
-          "name": "07_math_comb.json",
-          "type": "file"
-        },
-        {
-          "name": "08_math_geometry.json",
-          "type": "file"
-        },
-        {
-          "name": "09_string.json",
-          "type": "file"
-        },
-        {
-          "name": "10_graph2.json",
-          "type": "file"
-        }
-      ]
+      "children": []
     },
     {
       "name": "mimo",
@@ -617,56 +559,7 @@
     {
       "name": "studyplan",
       "type": "directory",
-      "children": [
-        {
-          "name": "binary_search.json",
-          "type": "file"
-        },
-        {
-          "name": "bitwise_operations.json",
-          "type": "file"
-        },
-        {
-          "name": "data_structure.json",
-          "type": "file"
-        },
-        {
-          "name": "dynamic_programming.json",
-          "type": "file"
-        },
-        {
-          "name": "graph.json",
-          "type": "file"
-        },
-        {
-          "name": "greedy.json",
-          "type": "file"
-        },
-        {
-          "name": "grid.json",
-          "type": "file"
-        },
-        {
-          "name": "math.json",
-          "type": "file"
-        },
-        {
-          "name": "monotonic_stack.json",
-          "type": "file"
-        },
-        {
-          "name": "sliding_window.json",
-          "type": "file"
-        },
-        {
-          "name": "string.json",
-          "type": "file"
-        },
-        {
-          "name": "trees.json",
-          "type": "file"
-        }
-      ]
+      "children": []
     },
     {
       "name": "tools",
@@ -714,6 +607,10 @@
     },
     {
       "name": "0x3f_list.html",
+      "type": "file"
+    },
+    {
+      "name": "dir_tree.html",
       "type": "file"
     },
     {
