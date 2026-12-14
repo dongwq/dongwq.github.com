@@ -1,0 +1,736 @@
+{
+  "name": "lc",
+  "type": "directory",
+  "children": [
+    {
+      "name": "adv",
+      "type": "directory",
+      "children": [
+        {
+          "name": "algo_img",
+          "type": "directory",
+          "children": []
+        },
+        {
+          "name": "algo_ppt",
+          "type": "directory",
+          "children": []
+        },
+        {
+          "name": "images",
+          "type": "directory",
+          "children": [
+            {
+              "name": "01_DFS_BFS.png",
+              "type": "file"
+            },
+            {
+              "name": "02_Brute Force Enumeration Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "03_Knapsack Algorithm Study Cheat Sheet.png",
+              "type": "file"
+            },
+            {
+              "name": "04_Union-Find Algorithm Cheat Sheet Poster.png",
+              "type": "file"
+            },
+            {
+              "name": "05_Tree DP Algorithms_ A Visual Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "06_Interval DP Algorithm Cheat Sheet.png",
+              "type": "file"
+            },
+            {
+              "name": "07_Shortest Path Algorithms Study Guide2.png",
+              "type": "file"
+            },
+            {
+              "name": "08_Colorful Chinese MST Algorithm Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "09_01_Dynamic Programming-seq_1d.png",
+              "type": "file"
+            },
+            {
+              "name": "Bipartite Graphs_ A Colorful Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "Colorful Chinese Algorithm Techniques Infographic.png",
+              "type": "file"
+            },
+            {
+              "name": "Colorful Trie Algorithm Infographic Poster.png",
+              "type": "file"
+            },
+            {
+              "name": "Greedy Algorithms Chinese Infographic Mindmap.png",
+              "type": "file"
+            },
+            {
+              "name": "Greedy Algorithms Infographic Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "Greedy Algorithms_ Adjacent Swaps Infographic.png",
+              "type": "file"
+            },
+            {
+              "name": "Greedy Algorithms_ Monotonicity Cheat Sheet.png",
+              "type": "file"
+            },
+            {
+              "name": "Interval Greedy Algorithms Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "Linear Dynamic Programming Chinese Cheat Sheet.png",
+              "type": "file"
+            },
+            {
+              "name": "MST Algorithm Study Cheat Sheet Poster.png",
+              "type": "file"
+            },
+            {
+              "name": "Network Flow Algorithms Infographic Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "Rabin–Karp Algorithm Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "Rollback Greedy Algorithms Infographic.png",
+              "type": "file"
+            },
+            {
+              "name": "Shortest Path Algorithms Study Guide.png",
+              "type": "file"
+            },
+            {
+              "name": "String Algorithms Study Cheat Sheet.png",
+              "type": "file"
+            },
+            {
+              "name": "Tree DP Mastery Roadmap Infographic.png",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "math",
+          "type": "directory",
+          "children": [
+            {
+              "name": "01_初中绝对值.html",
+              "type": "file"
+            },
+            {
+              "name": "02_inequality.html",
+              "type": "file"
+            },
+            {
+              "name": "03_quadratic_equation.html",
+              "type": "file"
+            },
+            {
+              "name": "04_linear_function.html",
+              "type": "file"
+            },
+            {
+              "name": "05_quadratic_function.html",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "BFS：从波前扩散到状态空间搜索.html",
+          "type": "file"
+        },
+        {
+          "name": "DFS：从一条路走到黑，到回溯剪枝与 Tarjan.html",
+          "type": "file"
+        },
+        {
+          "name": "Dilworth 定理及其扩展.html",
+          "type": "file"
+        },
+        {
+          "name": "Dilworth 定理可视化.html",
+          "type": "file"
+        },
+        {
+          "name": "index.html",
+          "type": "file"
+        },
+        {
+          "name": "KMP 算法：从前缀函数到分层应用.html",
+          "type": "file"
+        },
+        {
+          "name": "max_flow.png",
+          "type": "file"
+        },
+        {
+          "name": "shortest_path_algorithm_lecture.html",
+          "type": "file"
+        },
+        {
+          "name": "Trie 字典树：从公共前缀到 01-Trie 与 AC 自动机.html",
+          "type": "file"
+        },
+        {
+          "name": "Z 函数：从思想到应用 · 系统讲解.html",
+          "type": "file"
+        },
+        {
+          "name": "“课本不教但实战极强”的定理.md",
+          "type": "file"
+        },
+        {
+          "name": "动态规划优化全解_mimo2.html",
+          "type": "file"
+        },
+        {
+          "name": "动态规划基础题型_mimo_ii.html",
+          "type": "file"
+        },
+        {
+          "name": "动态规划的优化小技巧.html",
+          "type": "file"
+        },
+        {
+          "name": "算法竞赛中的暴力算法与部分分.md",
+          "type": "file"
+        },
+        {
+          "name": "递归与递推串讲_mimo2.html",
+          "type": "file"
+        },
+        {
+          "name": "递推与递归_ppt_ds_template.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "algo_animate",
+      "type": "directory",
+      "children": [
+        {
+          "name": "01_heap.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "gesp",
+      "type": "directory",
+      "children": [
+        {
+          "name": "L1_L8.json",
+          "type": "file"
+        },
+        {
+          "name": "L6_lc.json",
+          "type": "file"
+        },
+        {
+          "name": "L7_lc.json",
+          "type": "file"
+        },
+        {
+          "name": "L8_lc.json",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "luos_book",
+      "type": "directory",
+      "children": [
+        {
+          "name": "01_basic_ds.json",
+          "type": "file"
+        },
+        {
+          "name": "02_basic_algo.json",
+          "type": "file"
+        },
+        {
+          "name": "03_search.json",
+          "type": "file"
+        },
+        {
+          "name": "04_advance_ds.json",
+          "type": "file"
+        },
+        {
+          "name": "05_dp.json",
+          "type": "file"
+        },
+        {
+          "name": "06_math.json",
+          "type": "file"
+        },
+        {
+          "name": "07_math_comb.json",
+          "type": "file"
+        },
+        {
+          "name": "08_math_geometry.json",
+          "type": "file"
+        },
+        {
+          "name": "09_string.json",
+          "type": "file"
+        },
+        {
+          "name": "10_graph2.json",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "mimo",
+      "type": "directory",
+      "children": [
+        {
+          "name": "ani",
+          "type": "directory",
+          "children": [
+            {
+              "name": "bipartiion_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "bit_animi.html",
+              "type": "file"
+            },
+            {
+              "name": "bit_tree_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "bit_tree_ani_ds_v2.html",
+              "type": "file"
+            },
+            {
+              "name": "fhq_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "heap_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "lca_on_tree_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "mst_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "net_flow_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "net_flow_ani_ds.md",
+              "type": "file"
+            },
+            {
+              "name": "q_sqdec_mode_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "scc_an_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "segment_tree_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "segment_tree_ani_ds_v2.html",
+              "type": "file"
+            },
+            {
+              "name": "segment_tree_ani_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "shortest_path_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "shortest_path_ani_ds2.html",
+              "type": "file"
+            },
+            {
+              "name": "splay_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "treap_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "trie_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "uf_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "图的十种类型_ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "图连通分量知识.ani_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "图连通分量知识点_mimo.md",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "highL",
+          "type": "directory",
+          "children": [
+            {
+              "name": "bit_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "cc_ppt_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "DFS_BFS_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "net_flow_by_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "seg_tree_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "segment_tree_ani_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "shortest_path_ppt_mimo_new2.html",
+              "type": "file"
+            },
+            {
+              "name": "shortest_path_ppt_opt_by_ds.html",
+              "type": "file"
+            },
+            {
+              "name": "sqdec_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "str_rolling_hash_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "uf_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "二分图_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "动态规划建模串讲.html",
+              "type": "file"
+            },
+            {
+              "name": "图论建模大串讲_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "数据结构选型串讲_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "数据结构选型串讲_mimo_v2.html",
+              "type": "file"
+            },
+            {
+              "name": "网络流_mimo2.html",
+              "type": "file"
+            },
+            {
+              "name": "计算几何建模串讲.html",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "ppts",
+          "type": "directory",
+          "children": [
+            {
+              "name": "binary_lifting_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "dfs_bfs_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "dp_01_seq_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "dp_02_range_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "dp_03_tree_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "dp_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "ds_fix_stack.html",
+              "type": "file"
+            },
+            {
+              "name": "greedy_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "stack_queue.mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "str_trie_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "treap_2_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "treap_and_balance_tree_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "tree2.html",
+              "type": "file"
+            },
+            {
+              "name": "tree3.html",
+              "type": "file"
+            },
+            {
+              "name": "tree_mimo.html",
+              "type": "file"
+            },
+            {
+              "name": "uf_mimo.html",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "binary_lifting_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "bit_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "dfs_bfs_graph_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "heap_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "shortest_path_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "sparse_table_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "tree_mimo.html",
+          "type": "file"
+        },
+        {
+          "name": "树状数组图解.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "ppt",
+      "type": "directory",
+      "children": [
+        {
+          "name": "balance_tree.html",
+          "type": "file"
+        },
+        {
+          "name": "bit.html",
+          "type": "file"
+        },
+        {
+          "name": "dp_01_seq.html",
+          "type": "file"
+        },
+        {
+          "name": "dp_02_pkgs.html",
+          "type": "file"
+        },
+        {
+          "name": "py_to_cpp.html",
+          "type": "file"
+        },
+        {
+          "name": "py_to_cpp_v3_p27.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "studyplan",
+      "type": "directory",
+      "children": [
+        {
+          "name": "binary_search.json",
+          "type": "file"
+        },
+        {
+          "name": "bitwise_operations.json",
+          "type": "file"
+        },
+        {
+          "name": "data_structure.json",
+          "type": "file"
+        },
+        {
+          "name": "dynamic_programming.json",
+          "type": "file"
+        },
+        {
+          "name": "graph.json",
+          "type": "file"
+        },
+        {
+          "name": "greedy.json",
+          "type": "file"
+        },
+        {
+          "name": "grid.json",
+          "type": "file"
+        },
+        {
+          "name": "math.json",
+          "type": "file"
+        },
+        {
+          "name": "monotonic_stack.json",
+          "type": "file"
+        },
+        {
+          "name": "sliding_window.json",
+          "type": "file"
+        },
+        {
+          "name": "string.json",
+          "type": "file"
+        },
+        {
+          "name": "trees.json",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "tools",
+      "type": "directory",
+      "children": [
+        {
+          "name": "graph_lab_v1.9.html",
+          "type": "file"
+        },
+        {
+          "name": "GraphLab_vNext4.html",
+          "type": "file"
+        },
+        {
+          "name": "xy.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "zuo",
+      "type": "directory",
+      "children": [
+        {
+          "name": "ppt_000_049.md",
+          "type": "file"
+        },
+        {
+          "name": "ppt_050_099.md",
+          "type": "file"
+        },
+        {
+          "name": "ppt_100_149.md",
+          "type": "file"
+        },
+        {
+          "name": "ppt_150_199.md",
+          "type": "file"
+        },
+        {
+          "name": "ppt_200_249.md",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "0x3f_list.html",
+      "type": "file"
+    },
+    {
+      "name": "index.html",
+      "type": "file"
+    },
+    {
+      "name": "load_json_bk.html",
+      "type": "file"
+    },
+    {
+      "name": "luos_book.html",
+      "type": "file"
+    },
+    {
+      "name": "readme.md",
+      "type": "file"
+    }
+  ]
+}

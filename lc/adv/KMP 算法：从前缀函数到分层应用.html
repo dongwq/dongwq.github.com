@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KMP 算法：从前缀函数到分层应用</title>
+<style>
+  :root {
+    --bg: #f7fbfd;
+    --card: #ffffff;
+    --ink: #2b3a42;
+    --muted: #5f7480;
+    --line: #d6e4eb;
+    --sky: #eaf4f9;
+    --mint: #e9f7f1;
+    --peach: #fdf0e6;
+    --lemon: #fff9e6;
+    --lilac: #f1edf9;
+    --rose: #fbeceb;
+    --blue: #7aaec4;
+    --green: #82bda4;
+    --orange: #e0a878;
+    --purple: #a897c4;
+    --pink: #e5b8b8;
+    --yellow: #d4b85a;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(43, 58, 66, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #e6f3fa 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #f3eee0 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    line-height: 1.78;
+    font-size: 16px;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 36px 22px 80px; }
+  h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -.02em;
+    margin: 0 0 8px;
+    font-weight: 720;
+  }
+  h1 .thin { font-weight: 380; color: var(--muted); }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0 0 30px; max-width: 860px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    font-size: 13px; background: var(--sky); color: #3b6b80; border: 1px solid #d3e7f0;
+  }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 30px 30px 26px;
+    margin-bottom: 30px;
+  }
+  .section-kicker {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .section-kicker .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+  h2 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 26px 0 8px; color: #354851; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  code, .mono {
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .9em;
+  }
+  code {
+    background: #f0f5f8; padding: 1px 6px; border-radius: 6px; color: #24506a;
+  }
+  .formula {
+    background: var(--sky);
+    border-left: 4px solid var(--blue);
+    padding: 14px 18px;
+    border-radius: 0 12px 12px 0;
+    margin: 16px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 15px;
+    color: #2c4d5e;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .fig {
+    background: var(--sky);
+    border-radius: 16px;
+    padding: 20px 18px 12px;
+    margin: 20px 0;
+    border: 1px solid #dbe9f1;
+  }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig-cap { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  .ladder { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .rung {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 14px;
+    align-items: start;
+    background: #fbfdfe;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: background .15s;
+  }
+  .rung:hover { background: #f4fafc; }
+  .rung .level {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 15px;
+    color: #3a5a6a;
+  }
+  .rung:nth-child(1) .level { background: var(--mint); }
+  .rung:nth-child(2) .level { background: var(--sky); }
+  .rung:nth-child(3) .level { background: var(--lemon); }
+  .rung:nth-child(4) .level { background: var(--peach); }
+  .rung:nth-child(5) .level { background: var(--lilac); }
+  .rung:nth-child(6) .level { background: var(--rose); }
+  .rung:nth-child(7) .level { background: #f0e8e8; }
+  .rung h4 { margin: 0 0 4px; font-size: 16.5px; }
+  .rung p { margin: 0; font-size: 14.5px; color: var(--muted); }
+  .rung .hint {
+    display: inline-block; margin-top: 6px; font-size: 12.5px;
+    background: #eef6fa; color: #4a7387; padding: 2px 9px; border-radius: 999px;
+  }
+
+  pre {
+    background: #1f2d36;
+    color: #d6e6ee;
+    border-radius: 14px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin: 14px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+  }
+  pre .kw { color: #82c7e0; }
+  pre .fn { color: #e6c07a; }
+  pre .cm { color: #6f8e9e; font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--sky); font-weight: 650; color: #355566; }
+  tr:last-child td { border-bottom: none; }
+
+  .callout {
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14.5px;
+  }
+  .callout.blue { background: var(--sky); border: 1px solid #d3e5ef; color: #35586a; }
+  .callout.green { background: var(--mint); border: 1px solid #d2e9de; color: #2f5d4b; }
+  .callout.orange { background: var(--peach); border: 1px solid #f0dcc9; color: #6b4a32; }
+  .callout.lilac { background: var(--lilac); border: 1px solid #e0d8ee; color: #4d3f6b; }
+  .callout.rose { background: var(--rose); border: 1px solid #f0d8d6; color: #6b3a38; }
+
+  .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .pill {
+    font-size: 13px; padding: 4px 11px; border-radius: 999px;
+    background: #f2f7fa; border: 1px solid #dae8ef; color: #456777;
+  }
+
+  .footer-note {
+    text-align: center; color: #8ba2ae; font-size: 13px; margin-top: 40px;
+  }
+  .sep { height: 1px; background: var(--line); margin: 22px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>KMP <span class="thin">· 从前缀函数到分层应用</span></h1>
+  <p class="subtitle">
+    KMP（Knuth–Morris–Pratt）的核心不是“一个字符串匹配的模板”，而是一个更根本的结构：
+    <strong>字符串每个前缀的最长 border（既是真前缀又是真后缀）长度</strong>。
+    这个数组（前缀函数 <code>π</code>，也常叫 <code>next</code>）一旦算出，失配时该跳到哪里、字符串的最小周期是多少、
+    每个前缀出现了几次、长度为 n 且不含某模式的串有多少个——全都变成对同一个数组的不同读法。
+    下面从朴素匹配的困境出发，逐层深入到线性构造、匹配、周期、fail 树、自动机与 DP。
+  </p>
+  <div class="tag-row">
+    <span class="tag">前缀函数 π / next</span>
+    <span class="tag">失配跳转</span>
+    <span class="tag">摊还 O(n)</span>
+    <span class="tag">最小循环节</span>
+    <span class="tag">border 链</span>
+    <span class="tag">fail 树</span>
+    <span class="tag">前缀出现次数</span>
+    <span class="tag">KMP 自动机</span>
+    <span class="tag">AC 自动机基础</span>
+  </div>
+
+  <!-- 01 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 01 · 朴素匹配的困境</div>
+    <h2>失配之后，真的要从头再来吗？</h2>
+    <p>
+      给定文本串 <code>t</code> 和模式串 <code>p</code>，要找 <code>p</code> 在 <code>t</code> 中的所有出现位置。
+      朴素做法是枚举起点 <code>s</code>，逐字符比较 <code>t[s..]</code> 与 <code>p</code>，一旦失配就把 <code>s</code> 右移一位重新比较。
+    </p>
+    <p>
+      问题在于：失配时，我们已经比较过的那些字符<strong>全是相等的</strong>。
+      这份信息被朴素做法直接丢掉了。KMP 的核心洞察就是：<strong>失配时不要移动文本指针，而是利用“已匹配部分”的结构，移动模式指针。</strong>
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="karr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#e0a878"/>
+          </marker>
+          <marker id="karr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7aaec4"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="15" text-anchor="middle">
+          <!-- 文本 -->
+          <text x="26" y="42" font-size="12" fill="#5f7480" text-anchor="start">t =</text>
+          <g>
+            <rect x="80" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="101" y="44" fill="#2c4d5e">a</text>
+            <rect x="122" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="143" y="44" fill="#2c4d5e">b</text>
+            <rect x="164" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="185" y="44" fill="#2c4d5e">c</text>
+            <rect x="206" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="227" y="44" fill="#2c4d5e">a</text>
+            <rect x="248" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="269" y="44" fill="#2c4d5e">b</text>
+            <rect x="290" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="311" y="44" fill="#2c4d5e">a</text>
+            <rect x="332" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="353" y="44" fill="#2c4d5e">b</text>
+            <rect x="374" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="395" y="44" fill="#2c4d5e">c</text>
+            <rect x="416" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="437" y="44" fill="#2c4d5e">a</text>
+            <rect x="458" y="22" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="479" y="44" fill="#2c4d5e">b</text>
+          </g>
+
+          <!-- 模式1 -->
+          <text x="26" y="114" font-size="12" fill="#5f7480" text-anchor="start">p =</text>
+          <g>
+            <rect x="80" y="94" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="101" y="116" fill="#2f5d4b">a</text>
+            <rect x="122" y="94" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="143" y="116" fill="#2f5d4b">b</text>
+            <rect x="164" y="94" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="185" y="116" fill="#2f5d4b">c</text>
+            <rect x="206" y="94" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="227" y="116" fill="#2f5d4b">a</text>
+            <rect x="248" y="94" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="269" y="116" fill="#2f5d4b">b</text>
+          </g>
+          <!-- 失配标记 -->
+          <rect x="290" y="88" width="42" height="46" rx="8" fill="none" stroke="#e0a878" stroke-width="2.5"/>
+          <text x="311" y="152" font-size="12" fill="#e0a878">失配</text>
+          <text x="311" y="170" font-size="12" fill="#e0a878">t[5]=a ≠ p[5]</text>
+
+          <!-- 朴素移动 -->
+          <text x="26" y="208" font-size="12" fill="#5f7480" text-anchor="start">朴素</text>
+          <g opacity=".85">
+            <rect x="122" y="188" width="42" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="143" y="210" fill="#6b3a38">a</text>
+            <rect x="164" y="188" width="42" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="185" y="210" fill="#6b3a38">b</text>
+            <rect x="206" y="188" width="42" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="227" y="210" fill="#6b3a38">c</text>
+            <rect x="248" y="188" width="42" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="269" y="210" fill="#6b3a38">a</text>
+            <rect x="290" y="188" width="42" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="311" y="210" fill="#6b3a38">b</text>
+          </g>
+          <text x="360" y="210" font-size="12" fill="#8ba2ae" text-anchor="start">右移一位，重新比较</text>
+
+          <!-- 跳转箭头 -->
+          <path d="M300 70 C 330 70, 350 60, 370 55" stroke="#e0a878" stroke-width="1.8" fill="none" marker-end="url(#karr)"/>
+        </g>
+      </svg>
+      <div class="fig-cap">朴素做法在失配后把模式串整体右移一位，丢弃了“前 5 个字符已经匹配”这一信息。</div>
+    </div>
+
+    <p>
+      但 KMP 说：既然 <code>t[0..4] = p[0..4] = "abcab"</code>，那么失配后我们其实可以<strong>移动模式串，让它的某个前缀对齐到文本的某个位置</strong>，
+      并且这个对齐必须满足：模式串的那个前缀，本身就是已经匹配部分的一个后缀。这正是“border”的概念。
+    </p>
+    <div class="formula">
+      在 p[j] 处失配 ⇒ 已匹配前缀为 p[0..j-1] ⇒ 下一个可能位置由 p[0..j-1] 的最长 border 决定
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--blue)"></span> 02 · 前缀函数 π 的定义</div>
+    <h2>一个数组，记录“每个前缀的最长 border”</h2>
+    <p>
+      对字符串 <code>s</code>，前缀函数 <code>π</code> 定义为：对每个 <code>i ≥ 0</code>，
+    </p>
+    <div class="formula">
+      π[i] = max { k : 0 ≤ k &lt; i+1 且 s[0..k-1] = s[i-k+1..i] }<br>
+      <span class="muted">即：s[0..i] 的最长“真前缀 = 真后缀”长度。约定 π[0] = 0。</span>
+    </div>
+    <p>
+      注意 <code>k</code> 必须小于 <code>i+1</code>，也就是“真前缀/真后缀”：不能取整个子串本身。
+      如果允许取整个串，那么每个 <code>i</code> 都有 <code>k = i+1</code>，数组就退化了。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="16" text-anchor="middle">
+          <!-- 字符串 -->
+          <text x="30" y="42" font-size="12" fill="#5f7480" text-anchor="start">s =</text>
+          <g>
+            <rect x="76" y="22" width="46" height="36" rx="7" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.5"/>
+            <text x="99" y="46" fill="#2f5d4b">a</text>
+            <rect x="122" y="22" width="46" height="36" rx="7" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.5"/>
+            <text x="145" y="46" fill="#2f5d4b">a</text>
+            <rect x="168" y="22" width="46" height="36" rx="7" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.5"/>
+            <text x="191" y="46" fill="#2f5d4b">b</text>
+            <rect x="214" y="22" width="46" height="36" rx="7" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="237" y="46" fill="#2c4d5e">a</text>
+            <rect x="260" y="22" width="46" height="36" rx="7" fill="#fdf0e6" stroke="#e0a878" stroke-width="1.5"/>
+            <text x="283" y="46" fill="#6b4a32">a</text>
+            <rect x="306" y="22" width="46" height="36" rx="7" fill="#fdf0e6" stroke="#e0a878" stroke-width="1.5"/>
+            <text x="329" y="46" fill="#6b4a32">a</text>
+            <rect x="352" y="22" width="46" height="36" rx="7" fill="#fdf0e6" stroke="#e0a878" stroke-width="1.5"/>
+            <text x="375" y="46" fill="#6b4a32">b</text>
+          </g>
+          <!-- 下标 -->
+          <g font-size="11" fill="#8ba2ae">
+            <text x="99" y="76">0</text><text x="145" y="76">1</text><text x="191" y="76">2</text>
+            <text x="237" y="76">3</text><text x="283" y="76">4</text><text x="329" y="76">5</text>
+            <text x="375" y="76">6</text>
+          </g>
+
+          <!-- 前缀括号 -->
+          <path d="M76 96 L76 84 L168 84 L168 96" stroke="#82bda4" stroke-width="1.8" fill="none"/>
+          <text x="122" y="112" font-size="12" fill="#2f5d4b">前缀 "aab"</text>
+
+          <!-- 后缀括号 -->
+          <path d="M260 96 L260 84 L352 84 L352 96" stroke="#e0a878" stroke-width="1.8" fill="none"/>
+          <text x="306" y="112" font-size="12" fill="#6b4a32">后缀 "aab"</text>
+
+          <!-- i 标记 -->
+          <line x1="375" y1="60" x2="375" y2="130" stroke="#a897c4" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="405" y="130" font-size="12" fill="#a897c4" text-anchor="start">i = 6</text>
+
+          <!-- 大括号连接 -->
+          <path d="M122 138 Q 249 176, 306 138" stroke="#7aaec4" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/>
+          <text x="214" y="192" font-size="13" fill="#35586a">两边相等 ⇒ π[6] = 3</text>
+
+          <!-- π 数组 -->
+          <text x="30" y="252" font-size="12" fill="#5f7480" text-anchor="start">π =</text>
+          <g>
+            <rect x="76" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="99" y="254" fill="#456777">0</text>
+            <rect x="122" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="145" y="254" fill="#456777">1</text>
+            <rect x="168" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="191" y="254" fill="#456777">0</text>
+            <rect x="214" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="237" y="254" fill="#456777">1</text>
+            <rect x="260" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="283" y="254" fill="#456777">2</text>
+            <rect x="306" y="230" width="46" height="36" rx="7" fill="#f2f7fa" stroke="#dae8ef"/>
+            <text x="329" y="254" fill="#456777">2</text>
+            <rect x="352" y="230" width="46" height="36" rx="7" fill="#fdf0e6" stroke="#e0a878" stroke-width="1.8"/>
+            <text x="375" y="254" fill="#6b4a32" font-weight="700">3</text>
+          </g>
+          <text x="430" y="254" font-size="12" fill="#8ba2ae" text-anchor="start">π[6] = 3</text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        s = "aabaaab"。i=6 时，前缀 "aab" 与后缀 "aab" 相等，且没有更长的 border，所以 π[6] = 3。
+        完整 π = [0, 1, 0, 1, 2, 2, 3]。
+      </div>
+    </div>
+
+    <h3>几个必须记住的性质</h3>
+    <div class="grid3">
+      <div class="callout green" style="margin:0">
+        <strong>性质 1</strong><br>
+        <code>π[i] ≤ π[i-1] + 1</code><br>
+        每次最多增长 1，因为新 border 去掉末尾字符后，一定是前一个前缀的 border。
+      </div>
+      <div class="callout blue" style="margin:0">
+        <strong>性质 2</strong><br>
+        <code>π[i] &lt; i+1</code><br>
+        真前缀/真后缀，不能是整个串本身。
+      </div>
+      <div class="callout orange" style="margin:0">
+        <strong>性质 3</strong><br>
+        border 的 border 还是 border<br>
+        <code>π[i]、π[π[i]-1]、π[π[π[i]-1]-1]、…</code> 给出所有 border 长度。
+      </div>
+    </div>
+
+    <h3>π 数组的“读法”</h3>
+    <p>
+      <code>π[i] = k</code> 的含义不只是“有一个长度为 k 的 border”。更精确地说：
+    </p>
+    <ul>
+      <li><code>s[0..k-1] = s[i-k+1..i]</code>，即<strong>长度 k 的前缀</strong>在位置 <code>i-k+1</code> 处<strong>再次出现</strong>，并且右端点恰好是 <code>i</code>。</li>
+      <li>如果 <code>k</code> 是最大可能的，那么以 <code>i</code> 结尾的、同时是前缀的子串中，最长长度就是 <code>k</code>。</li>
+      <li>所有以 <code>i</code> 结尾且是前缀的子串长度，构成一条 border 链：<code>k, π[k-1], π[π[k-1]-1], …</code>，直到 0。</li>
+    </ul>
+  </section>
+
+  <!-- 03 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--orange)"></span> 03 · 线性构造与匹配</div>
+    <h2>摊还分析：为什么暴力回退总共只花 O(n)</h2>
+
+    <h3>构造 π 数组</h3>
+    <p>
+      假设我们已经算出了 <code>π[i-1] = j</code>，现在要算 <code>π[i]</code>。
+      由性质 1，<code>π[i] ≤ j+1</code>。所以我们先尝试让 <code>j</code> 加一：
+    </p>
+    <ol>
+      <li>如果 <code>s[i] == s[j]</code>，那么 <code>π[i] = j+1</code>，直接完成。</li>
+      <li>如果 <code>s[i] != s[j]</code>，那么长度为 <code>j+1</code> 的候选失败。下一个候选是 <code>π[j-1]</code>，继续比较 <code>s[i]</code> 与 <code>s[π[j-1]]</code>。</li>
+      <li>重复上述回退，直到 <code>j = 0</code>；若仍不匹配，则 <code>π[i] = 0</code>。</li>
+    </ol>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="carr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#a897c4"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="15" text-anchor="middle">
+          <text x="30" y="36" font-size="12" fill="#5f7480" text-anchor="start">候选失败 → 回退到 π[j-1]</text>
+
+          <!-- 主串格子 -->
+          <g>
+            <rect x="70" y="56" width="44" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="92" y="79" fill="#2f5d4b">a</text>
+            <rect x="114" y="56" width="44" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="136" y="79" fill="#2f5d4b">b</text>
+            <rect x="158" y="56" width="44" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="180" y="79" fill="#2f5d4b">a</text>
+            <rect x="202" y="56" width="44" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="224" y="79" fill="#2f5d4b">b</text>
+            <rect x="246" y="56" width="44" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="268" y="79" fill="#2c4d5e">?</text>
+          </g>
+          <g font-size="11" fill="#8ba2ae">
+            <text x="92" y="108">0</text><text x="136" y="108">1</text><text x="180" y="108">2</text>
+            <text x="224" y="108">3</text><text x="268" y="108">4</text>
+          </g>
+
+          <!-- 当前 j 尝试 -->
+          <text x="30" y="160" font-size="12" fill="#5f7480" text-anchor="start">先试 j+1</text>
+          <rect x="70" y="140" width="220" height="40" rx="9" fill="none" stroke="#82bda4" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="180" y="196" font-size="12" fill="#2f5d4b">对齐前缀长度 j+1</text>
+
+          <!-- 回退箭头 -->
+          <path d="M180 208 Q 180 236, 120 246" stroke="#a897c4" stroke-width="1.8" fill="none" marker-end="url(#carr)"/>
+          <text x="230" y="242" font-size="12" fill="#a897c4" text-anchor="start">j ← π[j-1]</text>
+
+          <!-- 回退后的前缀 -->
+          <rect x="70" y="240" width="88" height="34" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.8"/>
+          <text x="114" y="262" font-size="12" fill="#4d3f6b">更短的前缀</text>
+          <text x="200" y="262" font-size="12" fill="#8ba2ae" text-anchor="start">继续比较，直到 j = 0</text>
+        </g>
+      </svg>
+      <div class="fig-cap">候选 border 失败时，沿着 border 链回退：j ← π[j-1]。每个候选都对应一个更短的、可能匹配的前缀。</div>
+    </div>
+
+    <pre><span class="cm">// 计算前缀函数 π（0-indexed）</span>
+vector&lt;int&gt; <span class="fn">prefix_function</span>(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; pi(n, 0);
+    for (int i = 1; i &lt; n; ++i) {
+        int j = pi[i - 1];
+        while (j &gt; 0 &amp;&amp; s[i] != s[j])
+            j = pi[j - 1];
+        if (s[i] == s[j]) ++j;
+        pi[i] = j;
+    }
+    return pi;
+}</pre>
+
+    <h3>为什么总复杂度是 O(n)</h3>
+    <p>
+      <code>j</code> 在每次外层循环中<strong>最多增加 1</strong>（最多执行一次 <code>++j</code>）。
+      而 <code>while</code> 每迭代一次，<code>j</code> 就严格减小至少 1（因为 <code>π[j-1] &lt; j</code>）。
+      由于 <code>j ≥ 0</code>，<strong>while 循环的总迭代次数不可能超过 j 的总增加次数</strong>，而后者至多是 <code>n</code>。
+      因此整个构造是 <code>O(n)</code> 的。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="12" text-anchor="middle">
+          <!-- 坐标轴 -->
+          <line x1="70" y1="200" x2="800" y2="200" stroke="#c5dde8" stroke-width="1.5"/>
+          <line x1="70" y1="200" x2="70" y2="40" stroke="#c5dde8" stroke-width="1.5"/>
+          <text x="70" y="222" font-size="11" fill="#8ba2ae">i</text>
+          <text x="50" y="50" font-size="11" fill="#8ba2ae">j</text>
+
+          <!-- j 折线 -->
+          <polyline points="70,200 140,172 210,144 280,172 350,144 420,116 490,144 560,116 630,88 700,60 770,60"
+            fill="none" stroke="#7aaec4" stroke-width="2.5" stroke-linejoin="round"/>
+
+          <!-- 虚线上界 -->
+          <line x1="70" y1="60" x2="800" y2="60" stroke="#e0a878" stroke-width="1.4" stroke-dasharray="5 5"/>
+          <text x="800" y="50" font-size="11" fill="#e0a878" text-anchor="end">j 的上界（最多 n 次增长）</text>
+
+          <!-- 增长/回退标注 -->
+          <text x="160" y="150" font-size="11" fill="#2f5d4b" text-anchor="start">↑ 增长（≤ n 次）</text>
+          <text x="290" y="190" font-size="11" fill="#6b3a38" text-anchor="start">↓ 回退（总次数 ≤ 增长次数）</text>
+        </g>
+      </svg>
+      <div class="fig-cap">j 的每一次“上升”都必须先被“下降”来支付，因此 while 总迭代次数被 n 限制住。</div>
+    </div>
+
+    <h3>用 π 做匹配</h3>
+    <p>
+      匹配时，我们维护 <code>j</code> 表示“当前已经匹配的模式串前缀长度”。文本指针 <code>i</code> 一路向右、<strong>从不回退</strong>。
+    </p>
+    <pre><span class="cm">// 返回 p 在 t 中所有出现的起始位置</span>
+vector&lt;int&gt; <span class="fn">kmp_search</span>(const string&amp; t, const string&amp; p) {
+    vector&lt;int&gt; pi = prefix_function(p);
+    vector&lt;int&gt; res;
+    int j = 0, m = p.size();
+    for (int i = 0; i &lt; (int)t.size(); ++i) {
+        while (j &gt; 0 &amp;&amp; t[i] != p[j])
+            j = pi[j - 1];
+        if (t[i] == p[j]) ++j;
+        if (j == m) {
+            res.push_back(i - m + 1);
+            j = pi[j - 1];   <span class="cm">// 继续找下一次出现</span>
+        }
+    }
+    return res;
+}</pre>
+
+    <div class="fig">
+      <svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="marr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#a897c4"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="15" text-anchor="middle">
+          <!-- 文本 -->
+          <text x="30" y="38" font-size="12" fill="#5f7480" text-anchor="start">t =</text>
+          <g>
+            <rect x="86" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="106" y="41" fill="#2c4d5e">a</text>
+            <rect x="126" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="146" y="41" fill="#2c4d5e">b</text>
+            <rect x="166" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="186" y="41" fill="#2c4d5e">c</text>
+            <rect x="206" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="226" y="41" fill="#2c4d5e">a</text>
+            <rect x="246" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="266" y="41" fill="#2c4d5e">b</text>
+            <rect x="286" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="306" y="41" fill="#2c4d5e">a</text>
+            <rect x="326" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="346" y="41" fill="#2c4d5e">b</text>
+            <rect x="366" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="386" y="41" fill="#2c4d5e">c</text>
+            <rect x="406" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="426" y="41" fill="#2c4d5e">a</text>
+            <rect x="446" y="18" width="40" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="466" y="41" fill="#2c4d5e">b</text>
+          </g>
+
+          <!-- 第一次匹配 -->
+          <text x="30" y="104" font-size="12" fill="#5f7480" text-anchor="start">p 对齐 0</text>
+          <g>
+            <rect x="86" y="84" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="106" y="107" fill="#2f5d4b">a</text>
+            <rect x="126" y="84" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="146" y="107" fill="#2f5d4b">b</text>
+            <rect x="166" y="84" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="186" y="107" fill="#2f5d4b">c</text>
+            <rect x="206" y="84" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="226" y="107" fill="#2f5d4b">a</text>
+            <rect x="246" y="84" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="266" y="107" fill="#2f5d4b">b</text>
+          </g>
+          <text x="300" y="107" font-size="12" fill="#2f5d4b" text-anchor="start">✓ 匹配成功，位置 0</text>
+
+          <!-- 失配与回退 -->
+          <text x="30" y="180" font-size="12" fill="#5f7480" text-anchor="start">失配 → 回退</text>
+          <g opacity=".9">
+            <rect x="286" y="160" width="40" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="306" y="183" fill="#6b3a38">a</text>
+            <rect x="326" y="160" width="40" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="346" y="183" fill="#6b3a38">b</text>
+            <rect x="366" y="160" width="40" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="386" y="183" fill="#6b3a38">c</text>
+            <rect x="406" y="160" width="40" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="426" y="183" fill="#6b3a38">a</text>
+            <rect x="446" y="160" width="40" height="34" rx="6" fill="#fbeceb" stroke="#e5b8b8"/>
+            <text x="466" y="183" fill="#6b3a38">b</text>
+          </g>
+          <text x="500" y="183" font-size="12" fill="#6b3a38" text-anchor="start">j ← π[4] = 2</text>
+
+          <!-- 第二次匹配 -->
+          <text x="30" y="262" font-size="12" fill="#5f7480" text-anchor="start">p 对齐 5</text>
+          <g>
+            <rect x="286" y="242" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="306" y="265" fill="#2f5d4b">a</text>
+            <rect x="326" y="242" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="346" y="265" fill="#2f5d4b">b</text>
+            <rect x="366" y="242" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="386" y="265" fill="#2f5d4b">c</text>
+            <rect x="406" y="242" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="426" y="265" fill="#2f5d4b">a</text>
+            <rect x="446" y="242" width="40" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6"/>
+            <text x="466" y="265" fill="#2f5d4b">b</text>
+          </g>
+          <text x="500" y="265" font-size="12" fill="#2f5d4b" text-anchor="start">✓ 匹配成功，位置 5</text>
+
+          <!-- 跳转箭头 -->
+          <path d="M300 128 C 340 144, 380 150, 420 156" stroke="#a897c4" stroke-width="1.6" fill="none" marker-end="url(#marr)"/>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        t = "abcababcab"，p = "abcab"，π = [0,0,0,1,2]。
+        第一次匹配后 j ← π[4] = 2，失配时再继续沿 border 链回退，最终在位置 0 和 5 各找到一次出现。
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <strong>匹配为什么也是 O(n + m)：</strong>
+      <code>i</code> 只增不减，每次外层循环至多让 <code>j</code> 增加 1，而 while 的每次迭代都让 <code>j</code> 严格减小。
+      总回退次数不超过总增加次数 <code>≤ n</code>，加上构造 π 的 <code>O(m)</code>，合计 <code>O(n + m)</code>。
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--purple)"></span> 04 · 应用阶梯</div>
+    <h2>从模板题到结构性应用，按难度递进</h2>
+    <p>
+      KMP 的前缀函数是一个“信息密度很高”的数组。下面按从易到难排列不同类型的应用，
+      每一层都建立在前一层对 π 的某种“读法”之上。
+    </p>
+
+    <div class="ladder">
+      <div class="rung">
+        <div class="level">L1</div>
+        <div>
+          <h4>单模式串匹配</h4>
+          <p>最本职的应用：<code>O(n + m)</code> 找出 <code>p</code> 在 <code>t</code> 中的所有出现位置。文本指针不回退，适合流式处理（一边读入一边匹配）。</p>
+          <span class="hint">读法：j == m 即一次出现</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L2</div>
+        <div>
+          <h4>最小循环节 / 整周期</h4>
+          <p>令 <code>p = n - π[n-1]</code>。如果 <code>n % p == 0</code>，那么 <code>p</code> 就是<strong>最小整周期</strong>，字符串由长度为 <code>p</code> 的前缀重复 <code>n/p</code> 次组成；否则最小循环节需要补字符才能整除。经典题：Power Strings、Period。</p>
+          <span class="hint">读法：n - π[n-1] 是“最可能的周期长度”</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L3</div>
+        <div>
+          <h4>border 链与字符串压缩</h4>
+          <p>从 <code>π[n-1]</code> 出发反复令 <code>k = π[k-1]</code>，就得到字符串的所有 border 长度。这条链是很多“前后缀相同”问题的骨架，例如求最短循环前缀、判断两个前缀是否循环同构等。</p>
+          <span class="hint">读法：border 链 = 所有“同时是前缀的后缀”长度</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L4</div>
+        <div>
+          <h4>每个前缀的出现次数</h4>
+          <p>对每个 <code>i</code>，<code>π[i]</code> 是一个“以 <code>i</code> 结尾、同时是前缀”的长度。把 <code>cnt[π[i]]++</code> 后按长度从大到小累加（或建 fail 树求子树大小），就能得到每个前缀在整串中出现的次数。经典题：前缀出现次数统计、字符串压缩类 DP。</p>
+          <span class="hint">读法：每个位置给它的最长 border 投一票，再沿链汇总</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L5</div>
+        <div>
+          <h4>循环移位 / 循环同构</h4>
+          <p>判断 <code>A</code> 是否是 <code>B</code> 的循环移位：在 <code>B + B</code> 上跑 KMP 找 <code>A</code>，注意长度限制即可。求最小表示则通常用双指针，但 KMP 可以快速判断“是否循环同构”。</p>
+          <span class="hint">读法：循环移位 = 在 B+B 中找 A</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L6</div>
+        <div>
+          <h4>KMP 自动机 + DP 计数</h4>
+          <p>把 π 的转移预先展开成自动机 <code>go[j][c]</code>（当前匹配了 j 个字符，读入字符 c 后跳到哪个状态）。有了自动机，就可以做“长度为 N 且不包含模式串 P 的字符串有多少个”这类 DP，状态是 <code>(长度, 匹配前缀长度)</code>。</p>
+          <span class="hint">读法：π 的 while 回退 → 预计算的状态转移</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L7</div>
+        <div>
+          <h4>fail 树 / AC 自动机</h4>
+          <p>把每个节点 <code>i</code> 向 <code>π[i]-1</code> 连边，得到一棵 fail 树。子树大小就是出现次数，树上差分可以统计“某个模式在哪些前缀中出现”。多模式串版本就是 AC 自动机：Trie 上的每个节点维护自己的 fail 指针，本质仍是 KMP 的失配跳转。</p>
+          <span class="hint">读法：失配关系构成一棵树，树上的信息可以离线聚合</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 05 · 重点应用展开</div>
+    <h2>把 π 数组“读”成你需要的答案</h2>
+
+    <h3>最小循环节：n - π[n-1] 的几何含义</h3>
+    <p>
+      对于字符串 <code>s</code>，如果 <code>π[n-1] = k</code>，说明长度为 <code>k</code> 的前缀等于长度为 <code>k</code> 的后缀。
+      把前缀和后缀“错开”放置，可以发现 <strong><code>n - k</code> 就是字符串最可能的周期长度</strong>。
+    </p>
+    <div class="formula">
+      p = n - π[n-1]<br>
+      若 n % p == 0 ⇒ s 由长度为 p 的前缀重复 n/p 次得到（最小整周期）<br>
+      若 n % p != 0 ⇒ s 的最小循环节仍是 p，但需要补字符才能构成整数个循环
+    </div>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="15" text-anchor="middle">
+          <text x="30" y="36" font-size="12" fill="#5f7480" text-anchor="start">s = "abcabcabc"</text>
+
+          <!-- 格子 -->
+          <g>
+            <rect x="70" y="52" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="91" y="75" fill="#2f5d4b">a</text>
+            <rect x="112" y="52" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="133" y="75" fill="#2f5d4b">b</text>
+            <rect x="154" y="52" width="42" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="175" y="75" fill="#2f5d4b">c</text>
+            <rect x="196" y="52" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="217" y="75" fill="#2c4d5e">a</text>
+            <rect x="238" y="52" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="259" y="75" fill="#2c4d5e">b</text>
+            <rect x="280" y="52" width="42" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="301" y="75" fill="#2c4d5e">c</text>
+            <rect x="322" y="52" width="42" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="343" y="75" fill="#6b4a32">a</text>
+            <rect x="364" y="52" width="42" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="385" y="75" fill="#6b4a32">b</text>
+            <rect x="406" y="52" width="42" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="427" y="75" fill="#6b4a32">c</text>
+          </g>
+          <g font-size="11" fill="#8ba2ae">
+            <text x="91" y="104">0</text><text x="133" y="104">1</text><text x="175" y="104">2</text>
+            <text x="217" y="104">3</text><text x="259" y="104">4</text><text x="301" y="104">5</text>
+            <text x="343" y="104">6</text><text x="385" y="104">7</text><text x="427" y="104">8</text>
+          </g>
+
+          <!-- 前缀与后缀高亮 -->
+          <path d="M70 126 L70 116 L196 116 L196 126" stroke="#82bda4" stroke-width="1.8" fill="none"/>
+          <text x="133" y="142" font-size="12" fill="#2f5d4b">前缀 "abcabc"（长度 6）</text>
+
+          <path d="M196 126 L196 116 L322 116 L322 126" stroke="#e0a878" stroke-width="1.8" fill="none"/>
+          <text x="259" y="142" font-size="12" fill="#6b4a32">后缀 "abcabc"（长度 6）</text>
+
+          <text x="470" y="84" font-size="13" fill="#35586a" text-anchor="start">π[8] = 6</text>
+          <text x="470" y="108" font-size="13" fill="#35586a" text-anchor="start">n - π[8] = 9 - 6 = 3</text>
+          <text x="470" y="132" font-size="13" fill="#35586a" text-anchor="start">9 % 3 == 0 ⇒ 最小整周期 = 3</text>
+          <text x="470" y="156" font-size="13" fill="#6b4a32" text-anchor="start">"abc" 重复 3 次</text>
+        </g>
+      </svg>
+      <div class="fig-cap">n - π[n-1] 恰好是“前后缀重叠”之后剩余的那一段长度，也就是最可能的周期长度。</div>
+    </div>
+
+    <h3>prefix 出现次数：桶 + 后缀和，或 fail 树子树大小</h3>
+    <p>
+      要统计每个前缀 <code>s[0..L-1]</code> 在整串中出现了多少次（包括它自身作为前缀的一次），有两种等价做法：
+    </p>
+    <p>
+      <strong>做法一：桶 + 后缀和。</strong> 对每个 <code>i ≥ 1</code>，<code>π[i]</code> 表示“以 <code>i</code> 结尾、同时是前缀”的最长长度。
+      把 <code>cnt[π[i]]++</code>，然后从大到小做后缀和：<code>cnt[L] += cnt[L+1]</code>。这样 <code>cnt[L]</code> 就是“有多少个位置以长度 ≥ L 的前缀结尾”。
+      最后再加上 <code>i = 0</code> 自身贡献的一次。
+    </p>
+    <p>
+      <strong>做法二：fail 树。</strong> 建一棵树，节点 <code>i</code> 的父亲是 <code>π[i]-1</code>（<code>π[i] = 0</code> 时连向虚拟根）。
+      那么节点 <code>i</code> 的子树大小，就是前缀 <code>s[0..i]</code> 在整串中作为“某个位置的最长 border”出现的次数总和；
+      配合树上差分或 DFS 序，可以高效回答“某个前缀在某个区间内出现了几次”这类问题。
+    </p>
+
+    <pre><span class="cm">// cnt[L] = 长度为 L 的前缀在 s 中出现的次数（包括 i=0 自身）</span>
+vector&lt;long long&gt; <span class="fn">prefix_occurrence</span>(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; pi = prefix_function(s);
+    vector&lt;long long&gt; cnt(n + 1, 0);
+    for (int i = 1; i &lt; n; ++i)
+        cnt[pi[i]]++;
+    for (int L = n - 1; L &gt;= 1; --L)
+        cnt[L] += cnt[L + 1];
+    for (int L = 1; L &lt;= n; ++L)
+        cnt[L] += 1;  <span class="cm">// 加上前缀自身</span>
+    return cnt;
+}</pre>
+
+    <h3>KMP 自动机：把 while 回退预展开</h3>
+    <p>
+      在匹配和 DP 中，<code>while (j &gt; 0 &amp;&amp; s[i] != p[j]) j = π[j-1]</code> 这段回退逻辑会被反复执行。
+      如果字符集较小，可以预先计算出<strong>自动机转移</strong> <code>go[j][c]</code>：
+      当前已经匹配了 <code>j</code> 个模式串字符，读入字符 <code>c</code> 后，新的匹配长度是多少。
+    </p>
+    <pre><span class="cm">// go[i][c]：已匹配 i 个字符，读入字符 c 后的新匹配长度</span>
+vector&lt;array&lt;int,26&gt;&gt; <span class="fn">build_automaton</span>(const string&amp; p) {
+    int m = p.size();
+    vector&lt;int&gt; pi = prefix_function(p);
+    vector&lt;array&lt;int,26&gt;&gt; go(m + 1);
+    for (int i = 0; i &lt;= m; ++i) {
+        for (int c = 0; c &lt; 26; ++c) {
+            if (i &lt; m &amp;&amp; p[i] - 'a' == c)
+                go[i][c] = i + 1;
+            else if (i == 0)
+                go[i][c] = 0;
+            else
+                go[i][c] = go[pi[i - 1]][c];
+        }
+    }
+    return go;
+}</pre>
+    <p>
+      有了自动机，经典的计数问题就变成简单 DP：<strong>长度为 N 且不包含模式串 P 的字符串有多少个？</strong>
+      令 <code>dp[i][j]</code> 表示长度为 <code>i</code>、当前匹配了 <code>j</code> 个模式串字符的方案数。
+      转移时枚举字符 <code>c</code>，跳到 <code>go[j][c]</code>；如果跳到 <code>m</code>，说明出现了模式串，直接丢弃该转移。
+      最终答案是 <code>Σ_{j &lt; m} dp[N][j]</code>。
+    </p>
+
+    <h3>fail 树：失配关系构成的一棵树</h3>
+    <p>
+      把每个位置 <code>i</code> 连向 <code>π[i] - 1</code>，就得到一棵以虚拟根为根的树。
+      这棵树的深度就是 border 链的长度，节点 <code>i</code> 的子树大小就是前缀 <code>s[0..i]</code> 在整串中的出现次数（在合适定义下）。
+      当问题变成“某个前缀在文本的某个区间出现了几次”时，可以结合 DFS 序与树状数组、或者离线差分来处理。
+      多模式串版本的 fail 树就是 AC 自动机的一部分：Trie 上每个节点维护自己的 fail 指针，跳转逻辑与 KMP 完全一致。
+    </p>
+
+    <div class="callout lilac">
+      <strong>KMP 与 AC 自动机的关系：</strong>
+      AC 自动机可以看作“KMP 在多模式串上的推广”。
+      KMP 的 <code>π</code> 描述的是“单个模式串内部的前缀-后缀关系”；
+      AC 自动机的 fail 指针描述的是“Trie 上某个节点代表的前缀，在 Trie 中作为另一个前缀的后缀出现的最长位置”。
+      两者的核心机制都是：失配时沿着 fail / π 链回退，直到找到可匹配的候选。
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--pink)"></span> 06 · KMP vs Z 函数</div>
+    <h2>同一类信息，两种视角</h2>
+    <p>
+      KMP 的前缀函数 <code>π</code> 和 Z 函数都是“字符串线性预处理”的经典工具，它们都能解决模式匹配和周期问题，但视角不同：
+    </p>
+    <table>
+      <thead>
+        <tr><th>维度</th><th>前缀函数 π（KMP）</th><th>Z 函数</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>核心定义</td>
+          <td>每个前缀的最长 border 长度</td>
+          <td>每个后缀与整个串的最长公共前缀</td>
+        </tr>
+        <tr>
+          <td>信息方向</td>
+          <td>“向前看”：当前位置结尾的子串与前缀的关系</td>
+          <td>“向后看”：从当前位置开始的后缀与前缀的关系</td>
+        </tr>
+        <tr>
+          <td>构造方式</td>
+          <td>边界递增 + 沿 border 链回退</td>
+          <td>最右 Z-box + 镜像继承</td>
+        </tr>
+        <tr>
+          <td>匹配</td>
+          <td>文本指针不回退，模式指针沿 π 回退</td>
+          <td>拼接 <code>p + '#' + t</code>，一次扫描</td>
+        </tr>
+        <tr>
+          <td>周期</td>
+          <td><code>n - π[n-1]</code></td>
+          <td><code>z[p] = n - p</code></td>
+        </tr>
+        <tr>
+          <td>出现次数</td>
+          <td>桶 + 后缀和，或 fail 树</td>
+          <td>Z 值桶 + 后缀和</td>
+        </tr>
+        <tr>
+          <td>典型优势场景</td>
+          <td>前缀-后缀结构、fail 树、自动机 DP</td>
+          <td>双串 LCP、直接利用“后缀与前缀”的匹配长度</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted">
+      两者可以互相转换，但各自的“自然语言”不同。选择哪一个，取决于你更关心“以某位置结尾的前缀结构”，还是“从某位置开始的后缀匹配长度”。
+    </p>
+  </section>
+
+  <!-- 07 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--pink)"></span> 07 · 陷阱与总结</div>
+    <h2>写 KMP 时最容易错的地方</h2>
+
+    <div class="grid2">
+      <div class="callout rose">
+        <strong>① 下标与 π[0] 的约定</strong><br>
+        本文使用 0-indexed，<code>π[0] = 0</code>，border 链回退用 <code>π[j-1]</code>。
+        如果使用 1-indexed 的 <code>next</code> 数组，很多地方的下标会偏移 1，务必统一。
+      </div>
+      <div class="callout rose">
+        <strong>② 匹配成功后要跳转</strong><br>
+        当 <code>j == m</code> 时，记录答案后必须执行 <code>j = π[j-1]</code>，否则下一次比较会越界或漏掉重叠出现。
+      </div>
+      <div class="callout rose">
+        <strong>③ 周期要区分“整除”</strong><br>
+        <code>n - π[n-1]</code> 给出的是“最可能的周期”，只有 <code>n % p == 0</code> 时才是整周期。
+      </div>
+      <div class="callout rose">
+        <strong>④ 出现次数不要漏掉自身</strong><br>
+        用桶统计时，<code>i = 0</code> 的那次出现不在 <code>π[i]</code> 里，需要单独加 1。
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <h3>复杂度速查</h3>
+    <div class="pill-list">
+      <span class="pill">π 数组构造：时间 O(n)，空间 O(n)</span>
+      <span class="pill">单模式匹配：O(n + m)</span>
+      <span class="pill">最小整周期：O(n) 预处理后 O(1)</span>
+      <span class="pill">所有 border：O(n) 构造，O(border 数) 枚举</span>
+      <span class="pill">前缀出现次数：O(n)</span>
+      <span class="pill">KMP 自动机：O(m · |Σ|) 预处理，O(1) 转移</span>
+      <span class="pill">自动机 DP：O(N · m · |Σ|) 或优化到 O(N · m)</span>
+    </div>
+
+    <div class="callout green" style="margin-top:22px">
+      <strong>一句话总结：</strong>
+      KMP 用一个数组把“每个前缀的最长 border”记录下来。
+      失配时沿 border 链回退，匹配时文本指针不回退；
+      周期、出现次数、fail 树、自动机 DP——都是对同一个数组的不同读法。
+      掌握 π 的“读法”，比背模板更重要。
+    </div>
+  </section>
+
+  <div class="footer-note">
+    KMP · 从前缀函数到线性匹配，再到周期、fail 树与自动机 DP · 淡亮色系图示
+  </div>
+</div>
+</body>
+</html>

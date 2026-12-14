@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z 函数：从思想到应用 · 系统讲解</title>
+<style>
+  :root {
+    --bg: #f7fbfd;
+    --card: #ffffff;
+    --ink: #2b3a42;
+    --muted: #5f7480;
+    --line: #d6e4eb;
+    --sky: #eaf4f9;
+    --mint: #e9f7f1;
+    --peach: #fdf0e6;
+    --lemon: #fff9e6;
+    --lilac: #f1edf9;
+    --blue: #7aaec4;
+    --green: #82bda4;
+    --orange: #e0a878;
+    --purple: #a897c4;
+    --pink: #e5b8b8;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(43, 58, 66, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #e6f3fa 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #f3eee0 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 36px 22px 80px; }
+  h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -.02em;
+    margin: 0 0 8px;
+    font-weight: 720;
+  }
+  h1 .thin { font-weight: 380; color: var(--muted); }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0 0 30px; max-width: 820px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    font-size: 13px; background: var(--sky); color: #3b6b80; border: 1px solid #d3e7f0;
+  }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 30px 30px 26px;
+    margin-bottom: 30px;
+  }
+  .section-kicker {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .section-kicker .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+  h2 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 24px 0 8px; color: #354851; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  code, .mono {
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .9em;
+  }
+  code {
+    background: #f0f5f8; padding: 1px 6px; border-radius: 6px; color: #24506a;
+  }
+  .formula {
+    background: var(--sky);
+    border-left: 4px solid var(--blue);
+    padding: 14px 18px;
+    border-radius: 0 12px 12px 0;
+    margin: 16px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 15px;
+    color: #2c4d5e;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  /* 示意图 */
+  .fig {
+    background: var(--sky);
+    border-radius: 16px;
+    padding: 20px 18px 12px;
+    margin: 20px 0;
+    border: 1px solid #dbe9f1;
+  }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig-cap { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  /* 阶梯 */
+  .ladder { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .rung {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 14px;
+    align-items: start;
+    background: #fbfdfe;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: background .15s;
+  }
+  .rung:hover { background: #f4fafc; }
+  .rung .level {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 15px;
+    color: #3a5a6a;
+  }
+  .rung:nth-child(1) .level { background: var(--mint); }
+  .rung:nth-child(2) .level { background: var(--sky); }
+  .rung:nth-child(3) .level { background: var(--lemon); }
+  .rung:nth-child(4) .level { background: var(--peach); }
+  .rung:nth-child(5) .level { background: var(--lilac); }
+  .rung:nth-child(6) .level { background: #f8e8e8; }
+  .rung h4 { margin: 0 0 4px; font-size: 16.5px; }
+  .rung p { margin: 0; font-size: 14.5px; color: var(--muted); }
+  .rung .hint {
+    display: inline-block; margin-top: 6px; font-size: 12.5px;
+    background: #eef6fa; color: #4a7387; padding: 2px 9px; border-radius: 999px;
+  }
+
+  /* 代码 */
+  pre {
+    background: #1f2d36;
+    color: #d6e6ee;
+    border-radius: 14px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin: 14px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+  }
+  pre .kw { color: #82c7e0; }
+  pre .fn { color: #e6c07a; }
+  pre .cm { color: #6f8e9e; font-style: italic; }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--sky); font-weight: 650; color: #355566; }
+  tr:last-child td { border-bottom: none; }
+
+  .callout {
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14.5px;
+  }
+  .callout.blue { background: var(--sky); border: 1px solid #d3e5ef; color: #35586a; }
+  .callout.green { background: var(--mint); border: 1px solid #d2e9de; color: #2f5d4b; }
+  .callout.orange { background: var(--peach); border: 1px solid #f0dcc9; color: #6b4a32; }
+
+  .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .pill {
+    font-size: 13px; padding: 4px 11px; border-radius: 999px;
+    background: #f2f7fa; border: 1px solid #dae8ef; color: #456777;
+  }
+
+  .footer-note {
+    text-align: center; color: #8ba2ae; font-size: 13px; margin-top: 40px;
+  }
+  .sep { height: 1px; background: var(--line); margin: 22px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Z 函数 <span class="thin">· 从“后缀与前缀”到线性匹配</span></h1>
+  <p class="subtitle">
+    Z 函数（国内常称扩展 KMP，exKMP）是字符串算法中<strong>最干净、最统一</strong>的线性工具之一。
+    它只回答一个问题：<strong>从每个位置开始的后缀，与整个串的前缀最长能匹配多长？</strong>
+    这一个数组，向下可以统一模式匹配、周期判定，向上可以支撑前缀统计、本质不同子串、回文预处理等任务。
+    下面从定义和朴素做法出发，逐层深入到线性构造与不同难度的应用。
+  </p>
+  <div class="tag-row">
+    <span class="tag">线性构造 O(n)</span>
+    <span class="tag">Z-box / 最右匹配段</span>
+    <span class="tag">镜像继承</span>
+    <span class="tag">模式匹配</span>
+    <span class="tag">周期与 border</span>
+    <span class="tag">前缀出现次数</span>
+    <span class="tag">本质不同子串</span>
+    <span class="tag">回文预处理</span>
+  </div>
+
+  <!-- 1. 定义 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 01 · 定义与直观</div>
+    <h2>一个数组，记录“后缀的前缀”</h2>
+    <p>
+      给定长度为 <code>n</code> 的字符串 <code>s</code>，下标从 <code>0</code> 开始。
+      Z 函数是一个长度为 <code>n</code> 的数组 <code>z</code>：
+    </p>
+    <div class="formula">
+      z[i] = LCP(s, s[i..n-1])<br>
+      <span class="muted">即：从 i 开始的后缀与整个字符串 s 的最长公共前缀长度。</span>
+    </div>
+    <p>
+      通常约定 <code>z[0] = 0</code>（或 <code>n</code>，取决于实现；线性构造中从 <code>i=1</code> 开始计算，<code>z[0]</code> 不参与转移）。
+      如果 <code>z[i] = L</code>，就说明 <code>s[i..i+L-1] = s[0..L-1]</code>，且无法再向右延伸一个字符。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7aaec4"/>
+          </marker>
+        </defs>
+        <!-- 字符串格子 -->
+        <g font-family="SF Mono, monospace" font-size="15" text-anchor="middle">
+          <!-- 原串 -->
+          <text x="30" y="36" font-size="12" fill="#5f7480" text-anchor="start">s =</text>
+          <!-- 格子 0..9 -->
+          <g>
+            <rect x="70" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="88" y="42" fill="#2f5d4b">a</text>
+            <rect x="108" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="126" y="42" fill="#2f5d4b">b</text>
+            <rect x="146" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="164" y="42" fill="#2f5d4b">a</text>
+            <rect x="184" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="202" y="42" fill="#2f5d4b">c</text>
+            <rect x="222" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="240" y="42" fill="#2f5d4b">a</text>
+            <rect x="260" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="278" y="42" fill="#2f5d4b">b</text>
+            <rect x="298" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="316" y="42" fill="#2f5d4b">a</text>
+            <rect x="336" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="354" y="42" fill="#2f5d4b">c</text>
+            <rect x="374" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="392" y="42" fill="#2f5d4b">a</text>
+            <rect x="412" y="20" width="36" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+            <text x="430" y="42" fill="#2f5d4b">b</text>
+          </g>
+          <!-- 下标 -->
+          <g font-size="11" fill="#8ba2ae">
+            <text x="88" y="70">0</text><text x="126" y="70">1</text><text x="164" y="70">2</text>
+            <text x="202" y="70">3</text><text x="240" y="70">4</text><text x="278" y="70">5</text>
+            <text x="316" y="70">6</text><text x="354" y="70">7</text><text x="392" y="70">8</text>
+            <text x="430" y="70">9</text>
+          </g>
+
+          <!-- 高亮 i=4 的后缀 -->
+          <text x="30" y="130" font-size="12" fill="#5f7480" text-anchor="start">i=4 后缀</text>
+          <g>
+            <rect x="222" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="240" y="130" fill="#6b4a32">a</text>
+            <rect x="260" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="278" y="130" fill="#6b4a32">b</text>
+            <rect x="298" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="316" y="130" fill="#6b4a32">a</text>
+            <rect x="336" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="354" y="130" fill="#6b4a32">c</text>
+            <rect x="374" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="392" y="130" fill="#6b4a32">a</text>
+            <rect x="412" y="108" width="36" height="34" rx="6" fill="#fdf0e6" stroke="#e0a878"/>
+            <text x="430" y="130" fill="#6b4a32">b</text>
+          </g>
+          <!-- 前缀高亮 -->
+          <text x="30" y="192" font-size="12" fill="#5f7480" text-anchor="start">前缀</text>
+          <g>
+            <rect x="70" y="170" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#7aaec4"/>
+            <text x="88" y="192" fill="#2c4d5e">a</text>
+            <rect x="108" y="170" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#7aaec4"/>
+            <text x="126" y="192" fill="#2c4d5e">b</text>
+            <rect x="146" y="170" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#7aaec4"/>
+            <text x="164" y="192" fill="#2c4d5e">a</text>
+          </g>
+          <path d="M164 150 L164 168" stroke="#e0a878" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="176" y="162" font-size="12" fill="#e0a878" text-anchor="start">匹配长度 3</text>
+          <text x="458" y="130" font-size="12" fill="#8ba2ae" text-anchor="start">z[4] = 3</text>
+        </g>
+      </svg>
+      <div class="fig-cap">s = "abacabacab" 中，i=4 的后缀 "abacab" 与前缀 "aba" 匹配长度为 3，因此 z[4] = 3。</div>
+    </div>
+
+    <h3>朴素算法：直接比较</h3>
+    <p>最直接的做法是对每个 <code>i ≥ 1</code>，从 <code>s[0]</code> 与 <code>s[i]</code> 开始逐字符比较，直到失配或越界。</p>
+    <pre><span class="cm">// 朴素 Z 函数，O(n²)</span>
+vector&lt;int&gt; <span class="fn">z_function_trivial</span>(string s) {
+    int n = s.size();
+    vector&lt;int&gt; z(n);
+    for (int i = 1; i &lt; n; ++i)
+        while (i + z[i] &lt; n &amp;&amp; s[z[i]] == s[i + z[i]])
+            ++z[i];
+    return z;
+}</pre>
+    <p>
+      朴素做法的问题在于：每个位置都可能重新从头比较。对于 <code>"aaaaa..."</code> 这样的串，总比较次数会达到 <code>O(n²)</code>。
+      线性算法的核心洞察是：<strong>如果当前后缀的前一部分已经被之前的某个“匹配段”覆盖，那么这部分信息可以被复用。</strong>
+    </p>
+  </section>
+
+  <!-- 2. 线性构造 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--blue)"></span> 02 · 线性构造</div>
+    <h2>Z-box 与镜像继承：为什么可以做到 O(n)</h2>
+
+    <p>
+      在线性构造中，我们维护一个<strong>右端点最靠右的匹配段</strong> <code>[l, r]</code>，称为 <strong>Z-box</strong>。
+      它的含义是：<code>s[l..r]</code> 与 <code>s[0..r-l]</code> 完全相等，且在所有已知匹配段中，<code>r</code> 是最大的。
+      当我们从左到右计算 <code>z[i]</code> 时：
+    </p>
+    <ul>
+      <li>如果 <code>i &gt; r</code>：当前点不在任何已知匹配段内，只能从 <code>z[i] = 0</code> 开始暴力扩展。</li>
+      <li>如果 <code>i ≤ r</code>：<code>i</code> 落在 Z-box 内部。由于 <code>s[l..r] = s[0..r-l]</code>，位置 <code>i</code> 在“镜像位置” <code>i-l</code> 的信息可以部分继承。</li>
+    </ul>
+
+    <div class="fig">
+      <svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#a897c4"/>
+          </marker>
+          <marker id="arr3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7aaec4"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="14" text-anchor="middle">
+          <!-- 上方：原串索引 -->
+          <text x="30" y="30" font-size="12" fill="#5f7480" text-anchor="start">位置</text>
+          <g font-size="11" fill="#8ba2ae">
+            <text x="80" y="30">0</text><text x="120" y="30">1</text><text x="160" y="30">2</text>
+            <text x="200" y="30">3</text><text x="240" y="30">4</text><text x="280" y="30">5</text>
+            <text x="320" y="30">6</text><text x="360" y="30">7</text><text x="400" y="30">8</text>
+            <text x="440" y="30">9</text><text x="480" y="30">10</text><text x="520" y="30">11</text>
+            <text x="560" y="30">12</text><text x="600" y="30">13</text><text x="640" y="30">14</text>
+            <text x="680" y="30">15</text><text x="720" y="30">16</text><text x="760" y="30">17</text>
+          </g>
+
+          <!-- 主串格子 -->
+          <g>
+            <rect x="62" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="102" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="142" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="182" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="222" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="262" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="302" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="342" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="382" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="422" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="462" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="502" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="542" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="582" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="622" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="662" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="702" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <rect x="742" y="42" width="36" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+          </g>
+
+          <!-- Z-box 高亮 [l=4, r=11] -->
+          <rect x="222" y="36" width="320" height="46" rx="9" fill="none" stroke="#a897c4" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <text x="382" y="26" font-size="12" fill="#a897c4">Z-box [l=4, r=11]</text>
+
+          <!-- 前缀对应段 [0, 7] -->
+          <rect x="62" y="90" width="280" height="34" rx="9" fill="none" stroke="#82bda4" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="202" y="138" font-size="12" fill="#82bda4">s[0..7] 与 s[4..11] 相等</text>
+
+          <!-- i 位置 -->
+          <rect x="502" y="36" width="36" height="46" rx="8" fill="#fdf0e6" stroke="#e0a878" stroke-width="2"/>
+          <text x="520" y="24" font-size="12" fill="#e0a878">i</text>
+          <text x="520" y="100" font-size="12" fill="#e0a878">待求位置</text>
+
+          <!-- 镜像位置 i-l -->
+          <rect x="182" y="36" width="36" height="46" rx="8" fill="#fff9e6" stroke="#d4b85a" stroke-width="2"/>
+          <text x="200" y="24" font-size="12" fill="#b89a3a">i-l</text>
+          <text x="200" y="100" font-size="12" fill="#b89a3a">镜像位置</text>
+
+          <!-- 箭头：镜像关系 -->
+          <path d="M220 58 L500 58" stroke="#a897c4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr2)"/>
+          <text x="360" y="82" font-size="12" fill="#a897c4">镜像映射 i → i-l</text>
+
+          <!-- z[i-l] 可能超出 box 的示意 -->
+          <g transform="translate(0, 180)">
+            <text x="30" y="24" font-size="12" fill="#5f7480" text-anchor="start">继承时取 min：</text>
+            <text x="160" y="24" font-size="15" fill="#2c4d5e" text-anchor="start">z[i] ← min( z[i-l], r-i+1 )</text>
+            <text x="30" y="56" font-size="12.5" fill="#6b4a32" text-anchor="start">如果 z[i-l] 没有顶到镜像段的右边界，</text>
+            <text x="30" y="78" font-size="12.5" fill="#6b4a32" text-anchor="start">那么 z[i] = z[i-l] 可以直接确定，无需暴力扩展。</text>
+            <text x="30" y="100" font-size="12.5" fill="#35586a" text-anchor="start">否则只能继承到 r-i+1，剩余部分需要继续扩展。</text>
+          </g>
+        </g>
+      </svg>
+      <div class="fig-cap">Z-box 的镜像继承：当 i 落在 [l, r] 内，先看镜像位置 i-l 的 z 值。若它没有“触顶”，可以直接继承；若触顶，则先继承到 r-i+1，再尝试继续扩展。</div>
+    </div>
+
+    <p>具体分两种情况，对应线性构造中最关键的转移：</p>
+    <div class="grid2">
+      <div class="callout green">
+        <strong>情形一：z[i-l] &lt; r-i+1</strong><br>
+        镜像位置的匹配完全落在 Z-box 内部，没有触及右边界。<br>
+        由于 box 内字符完全对应，<strong>z[i] = z[i-l]</strong>，无需任何进一步比较。
+      </div>
+      <div class="callout orange">
+        <strong>情形二：z[i-l] ≥ r-i+1</strong><br>
+        镜像匹配至少到达了 box 的右边界。<br>
+        先令 <strong>z[i] = r-i+1</strong>，然后从 <code>i + z[i]</code> 开始暴力向右扩展；扩展结束后更新 <code>l = i, r = i + z[i] - 1</code>。
+      </div>
+    </div>
+
+    <h3>线性构造参考代码</h3>
+    <pre><span class="cm">// 0-indexed，约定 z[0] 不参与转移</span>
+vector&lt;int&gt; <span class="fn">z_function</span>(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; z(n, 0);
+    for (int i = 1, l = 0, r = 0; i &lt; n; ++i) {
+        if (i &lt;= r)
+            z[i] = min(r - i + 1, z[i - l]);
+        while (i + z[i] &lt; n &amp;&amp; s[z[i]] == s[i + z[i]])
+            ++z[i];
+        if (i + z[i] - 1 &gt; r) {
+            l = i;
+            r = i + z[i] - 1;
+        }
+    }
+    return z;
+}</pre>
+
+    <h3>为什么是线性的？</h3>
+    <p>
+      关键在于 <code>while</code> 循环中的每一次成功比较，都会让 <code>r</code> 向右推进至少 1。
+      而 <code>r</code> 最多从 <code>0</code> 走到 <code>n-1</code>，所以整个算法中<strong>成功比较的总次数不超过 n</strong>。
+      每次失败比较至多发生一次（每个 <code>i</code> 的扩展循环一旦失配就结束），因此总比较次数是 <code>O(n)</code>。
+      外层循环本身也是 <code>O(n)</code>，所以总复杂度为 <strong>O(n)</strong>。
+    </p>
+    <div class="callout blue">
+      <strong>一句话记住 Z 函数的线性性：</strong> 暴力扩展的总推进量被右端点 <code>r</code> 的单调右移“支付”了。这正是它与 Manacher 共享的“最右匹配段 + 镜像复用”思想。
+    </div>
+  </section>
+
+  <!-- 3. 应用阶梯 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--orange)"></span> 03 · 应用阶梯</div>
+    <h2>从模板题到结构性应用，按难度递进</h2>
+    <p>
+      Z 函数的应用有一个清晰的分层：最底层是<strong>模式匹配与周期</strong>，这是它的“本职”；
+      中间层是<strong>前缀统计与 border 相关</strong>，需要把 Z 数组当成“每个位置的前缀匹配长度”来聚合；
+      更高层是<strong>本质不同子串、回文预处理、多串拼接</strong>等结构性任务，需要结合其他思想或构造技巧。
+    </p>
+
+    <div class="ladder">
+      <div class="rung">
+        <div class="level">L1</div>
+        <div>
+          <h4>模式匹配：pattern + '#' + text</h4>
+          <p>把模式串 <code>p</code> 和文本串 <code>t</code> 用不在字符集中的分隔符拼成 <code>p + '#' + t</code>，对拼接串求 Z 函数。凡是位置落在 <code>t</code> 区域内且 <code>z[i] ≥ |p|</code>，就说明 <code>p</code> 在 <code>t</code> 的该位置出现了一次。时间复杂度 <code>O(|p| + |t|)</code>。</p>
+          <span class="hint">核心观察：一次拼接，所有出现位置一次扫描得到</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L2</div>
+        <div>
+          <h4>字符串整周期 / 最小周期</h4>
+          <p>如果 <code>z[p] = n - p</code> 且 <code>n % p == 0</code>，那么 <code>p</code> 是字符串的一个整周期，字符串可以由长度为 <code>p</code> 的前缀重复 <code>n/p</code> 次得到。若只要求“最后一段可以不满”，条件退化为 <code>z[p] = n - p</code>，即 <code>p</code> 是通常意义下的周期。找最小整周期就是找最小的满足条件的 <code>p</code>。</p>
+          <span class="hint">核心观察：z[p] 覆盖到末尾 ⇔ 后缀与前缀对齐 ⇔ 周期</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L3</div>
+        <div>
+          <h4>既是前缀又是后缀的子串（border）</h4>
+          <p>如果 <code>z[i] = n - i</code>，那么从 <code>i</code> 开始的后缀同时也是整个串的前缀，长度 <code>L = n - i</code> 就是一个 border 长度。所有满足 <code>i + z[i] = n</code> 的 <code>i</code> 就给出了所有的 border 长度。进一步可以用桶或差分统计每种长度的出现次数。</p>
+          <span class="hint">核心观察：z[i] 恰好顶到串尾 ⇒ 后缀 = 前缀</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L4</div>
+        <div>
+          <h4>每个前缀在串中的出现次数</h4>
+          <p>对于每个长度 <code>L</code>，前缀 <code>s[0..L-1]</code> 在串中出现的次数，等于满足 <code>z[i] ≥ L</code> 的位置 <code>i</code> 的个数（通常再加上 <code>i=0</code> 本身）。如果对所有 <code>L</code> 都要求，可以对 Z 值做“后缀和”式的桶统计：<code>cnt[z[i]]++</code> 后从大到小累加，就能得到 <code>≥ L</code> 的计数。经典应用包括“匹配统计”类问题。</p>
+          <span class="hint">核心观察：z[i] ≥ L ⇔ 前缀 s[0..L-1] 在 i 处出现</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L5</div>
+        <div>
+          <h4>本质不同子串数</h4>
+          <p>按从左到右的顺序考虑每个位置结尾的子串。当处理到前缀 <code>s[0..i]</code> 时，新产生的不同子串数量为 <code>(i+1) - max_{0≤j≤i} z[j]</code> 在某个增量意义下的值；更常见的做法是用“当前前缀的最长重复前缀”来扣除重复。虽然 Z 函数不是求本质不同子串的最简工具（后缀数组更直接），但它提供了一种理解“前缀重复结构”的视角。</p>
+          <span class="hint">与后缀数组/后缀自动机相比，Z 函数更偏重“与前缀对齐”的结构</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L6</div>
+        <div>
+          <h4>回文相关与双串 LCP 预处理</h4>
+          <p>Z 函数本身不是回文算法，但“反转串 + 原串”拼接后的 Z 函数可以快速回答“某个后缀与某个前缀的最长公共前缀”，这在<strong>最长回文前缀/后缀</strong>、<strong>双回文子串</strong>的预处理中非常有用。更一般地，对任意两个串 <code>A</code>、<code>B</code>，拼接 <code>B + '#' + A</code> 求 Z，就能得到 <code>A</code> 的每个后缀与 <code>B</code> 的 LCP，这是扩展 KMP 的标准用法。</p>
+          <span class="hint">核心构造：B + '#' + A 的 Z 函数 = A 的每个后缀与 B 的 LCP</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 重点应用展开 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--purple)"></span> 04 · 重点应用展开</div>
+    <h2>把 Z 数组“读”成你需要的答案</h2>
+
+    <h3>模式匹配：为什么分隔符是必要的</h3>
+    <p>
+      拼接 <code>p + '#' + t</code> 时，分隔符 <code>'#'</code> 必须不出现在 <code>p</code> 和 <code>t</code> 中。它的作用是<strong>阻止跨越边界的匹配</strong>：
+      如果没有分隔符，<code>z[i]</code> 可能把模式串的后缀和文本串的前缀连起来匹配，导致错误的长 LCP。
+      有了分隔符后，任何在文本区域内的匹配一旦试图越过 <code>|p|</code>，就会在 <code>'#'</code> 处失配，从而保证 <code>z[i] ≤ |p|</code> 时才是真正的完整匹配。
+    </p>
+    <pre><span class="cm">// 统计 pattern 在 text 中出现的所有起始位置（0-indexed）</span>
+vector&lt;int&gt; <span class="fn">pattern_occurrences</span>(const string&amp; text, const string&amp; pattern) {
+    string comb = pattern + "#" + text;
+    int m = pattern.size();
+    vector&lt;int&gt; z = z_function(comb);
+    vector&lt;int&gt; pos;
+    for (int i = m + 1; i &lt; comb.size(); ++i)
+        if (z[i] &gt;= m)
+            pos.push_back(i - m - 1);
+    return pos;
+}</pre>
+
+    <div class="fig">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="14" text-anchor="middle">
+          <!-- pattern -->
+          <rect x="40" y="30" width="46" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+          <text x="63" y="52" fill="#2f5d4b">a</text>
+          <rect x="88" y="30" width="46" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+          <text x="111" y="52" fill="#2f5d4b">b</text>
+          <rect x="136" y="30" width="46" height="34" rx="6" fill="#e9f7f1" stroke="#82bda4"/>
+          <text x="159" y="52" fill="#2f5d4b">a</text>
+          <!-- 分隔符 -->
+          <rect x="184" y="30" width="40" height="34" rx="6" fill="#f1edf9" stroke="#a897c4"/>
+          <text x="204" y="52" fill="#6b5a8a">#</text>
+          <!-- text -->
+          <g>
+            <rect x="226" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="249" y="52" fill="#2c4d5e">x</text>
+            <rect x="274" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="297" y="52" fill="#2c4d5e">a</text>
+            <rect x="322" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="345" y="52" fill="#2c4d5e">b</text>
+            <rect x="370" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="393" y="52" fill="#2c4d5e">a</text>
+            <rect x="418" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="441" y="52" fill="#2c4d5e">a</text>
+            <rect x="466" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="489" y="52" fill="#2c4d5e">b</text>
+            <rect x="514" y="30" width="46" height="34" rx="6" fill="#eaf4f9" stroke="#c5dde8"/>
+            <text x="537" y="52" fill="#2c4d5e">a</text>
+          </g>
+          <!-- 匹配位置高亮 -->
+          <rect x="274" y="24" width="138" height="46" rx="9" fill="none" stroke="#e0a878" stroke-width="2.5"/>
+          <text x="343" y="92" font-size="12" fill="#e0a878">z[4] = 3 ≥ |p| ⇒ 匹配</text>
+          <rect x="418" y="24" width="138" height="46" rx="9" fill="none" stroke="#e0a878" stroke-width="2.5"/>
+          <text x="487" y="92" font-size="12" fill="#e0a878">z[7] = 3 ≥ |p| ⇒ 匹配</text>
+          <!-- 分隔符作用注释 -->
+          <text x="204" y="110" font-size="12" fill="#6b5a8a">分隔符阻止跨越边界</text>
+        </g>
+      </svg>
+      <div class="fig-cap">拼接 pattern + '#' + text 后，文本区域内 z[i] ≥ |pattern| 的位置就是一次完整出现。</div>
+    </div>
+
+    <h3>周期与 border：同一个事实的两种读法</h3>
+    <p>
+      周期和 border 是同一枚硬币的两面。设字符串长度为 <code>n</code>：
+    </p>
+    <ul>
+      <li><strong>周期 <code>p</code></strong>：对所有 <code>i ≥ p</code>，<code>s[i] = s[i-p]</code>。也就是说，<code>s</code> 可以看作长度为 <code>p</code> 的前缀不断重复（最后一段可截断）。</li>
+      <li><strong>border 长度 <code>L</code></strong>：<code>s[0..L-1] = s[n-L..n-1]</code>，即一个非平凡的前缀同时是后缀。</li>
+    </ul>
+    <p>它们之间的转换关系是：<strong><code>p = n - L</code></strong>。用 Z 函数判断时：</p>
+    <div class="formula">
+      周期 p（允许最后不完整） ⇔ z[p] = n - p<br>
+      整周期 p（n 被 p 整除） ⇔ z[p] = n - p 且 n % p == 0
+    </div>
+    <p>
+      注意区分“最小周期”和“最小整周期”：<code>p</code> 是周期不要求 <code>p</code> 整除 <code>n</code>，但整周期要求整除。
+      找最小整周期就是从小到大扫描 <code>p</code>，第一个满足 <code>p + z[p] == n && n % p == 0</code> 的 <code>p</code> 就是答案。
+    </p>
+
+    <h3>前缀出现次数：从 Z 数组到计数</h3>
+    <p>
+      要统计每个前缀 <code>s[0..L-1]</code> 在整串中出现了多少次（包括作为前缀自身的一次），一个直接的观察是：
+      <strong>对于位置 <code>i ≥ 1</code>，如果 <code>z[i] ≥ L</code>，那么前缀 <code>s[0..L-1]</code> 就在 <code>i</code> 处出现了一次。</strong>
+      因此，如果对每个 <code>i ≥ 1</code> 把 <code>z[i]</code> 放进桶里，然后从大到小做后缀和，就能得到所有长度的出现次数。
+    </p>
+    <pre><span class="cm">// cnt[L] = 长度为 L 的前缀在 s 中出现的次数（包括 i=0 自身）</span>
+vector&lt;long long&gt; <span class="fn">prefix_occurrence</span>(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; z = z_function(s);
+    vector&lt;long long&gt; cnt(n + 1, 0);
+    for (int i = 1; i &lt; n; ++i)
+        cnt[z[i]]++;
+    for (int L = n - 1; L &gt;= 1; --L)
+        cnt[L] += cnt[L + 1];
+    for (int L = 1; L &lt;= n; ++L)
+        cnt[L] += 1; <span class="cm">// 加上 i=0 自身</span>
+    return cnt;
+}</pre>
+    <p class="muted">
+      这段代码的核心是：<code>z[i]</code> 表示“从 i 开始最多能匹配多长的前缀”，所以它对所有 <code>L ≤ z[i]</code> 都有贡献。后缀和把“恰好等于”转化为“至少等于”。
+    </p>
+
+    <h3>双串 LCP：扩展 KMP 的标准形态</h3>
+    <p>
+      Z 函数最一般的用法不是只处理单个串，而是快速回答：<strong>串 A 的每个后缀与串 B 的最长公共前缀是多少？</strong>
+      构造 <code>B + '#' + A</code>，求 Z 函数。对于 <code>A</code> 中位置 <code>i</code> 对应的拼接位置 <code>j = |B| + 1 + i</code>，
+      <code>z[j]</code> 就是 <code>A[i..]</code> 与 <code>B</code> 的 LCP，且被分隔符限制在 <code>|B|</code> 以内。这正是国内“扩展 KMP”名称的来源：它把 KMP 的“模式串前缀匹配”推广到了“任意两个串的后缀-前缀匹配”。
+    </p>
+    <pre><span class="cm">// lcp_A_suffix_B[i] = LCP(A[i..], B)</span>
+vector&lt;int&gt; <span class="fn">exkmp_lcp</span>(const string&amp; A, const string&amp; B) {
+    string comb = B + "#" + A;
+    int m = B.size();
+    vector&lt;int&gt; z = z_function(comb);
+    vector&lt;int&gt; lcp(A.size());
+    for (int i = 0; i &lt; A.size(); ++i)
+        lcp[i] = z[m + 1 + i];
+    return lcp;
+}</pre>
+  </section>
+
+  <!-- 5. 选型与边界 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--pink)"></span> 05 · 选型与边界</div>
+    <h2>什么时候优先用 Z 函数？</h2>
+    <p>
+      Z 函数不是万能的，但它在<strong>“与前缀对齐”</strong>这一结构上几乎是最直接、常数最小的线性工具。
+      下面这张表可以帮助你在不同问题中快速判断它是否合适。
+    </p>
+    <table>
+      <thead>
+        <tr><th>问题特征</th><th>Z 函数是否自然</th><th>更优/常用替代</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>单模式串在文本中所有出现位置</td>
+          <td><strong>是</strong>，拼接一次扫描</td>
+          <td>KMP（同样线性，空间略小）</td>
+        </tr>
+        <tr>
+          <td>求每个位置开始的后缀与整个串前缀的 LCP</td>
+          <td><strong>是，定义本身</strong></td>
+          <td>后缀数组 + RMQ（更重）</td>
+        </tr>
+        <tr>
+          <td>周期 / 整周期判定</td>
+          <td><strong>是</strong>，看 <code>z[p] = n-p</code></td>
+          <td>前缀函数（KMP）同样直接</td>
+        </tr>
+        <tr>
+          <td>所有 border 长度</td>
+          <td><strong>是</strong>，看 <code>z[i] = n-i</code></td>
+          <td>前缀函数 border 链</td>
+        </tr>
+        <tr>
+          <td>每个前缀的出现次数</td>
+          <td><strong>是</strong>，桶 + 后缀和</td>
+          <td>后缀自动机 / 后缀数组</td>
+        </tr>
+        <tr>
+          <td>两个任意串的后缀-前缀 LCP</td>
+          <td><strong>是</strong>，<code>B + '#' + A</code></td>
+          <td>后缀数组 + LCP 表</td>
+        </tr>
+        <tr>
+          <td>本质不同子串计数</td>
+          <td>可用，但不是最直接</td>
+          <td>后缀数组 / 后缀自动机</td>
+        </tr>
+        <tr>
+          <td>最长回文子串</td>
+          <td>不是直接工具</td>
+          <td>Manacher</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout blue">
+      <strong>常见陷阱：</strong>
+      ① <code>z[0]</code> 的约定要统一，线性转移只依赖 <code>i ≥ 1</code>；
+      ② 分隔符必须不在字符集中，否则会破坏匹配边界；
+      ③ 周期问题要区分“整周期”与“允许最后不完整的周期”；
+      ④ 统计出现次数时，不要忘记 <code>i=0</code> 自身这一次。
+    </div>
+
+    <h3>复杂度速查</h3>
+    <div class="pill-list">
+      <span class="pill">Z 函数构造：时间 O(n)，空间 O(n)</span>
+      <span class="pill">模式匹配：O(|p|+|t|)</span>
+      <span class="pill">双串所有后缀 LCP：O(|A|+|B|)</span>
+      <span class="pill">前缀出现次数统计：O(n)</span>
+      <span class="pill">整周期判定：O(n) 预处理后 O(1) 查询</span>
+    </div>
+  </section>
+
+  <!-- 6. 总结 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 06 · 一页总结</div>
+    <h2>Z 函数的思想主线</h2>
+    <p>
+      Z 函数的核心可以浓缩为一句话：<strong>用最右匹配段的镜像信息，避免重复比较，从而在线性时间内得到每个后缀与前缀的 LCP。</strong>
+      它向下统一了模式匹配和周期判定，向上支撑了前缀统计、双串 LCP 和一系列需要“前缀对齐长度”的结构性问题。
+      与 KMP 相比，Z 函数更偏重<strong>“后缀视角”</strong>和<strong>“每个位置的匹配长度”</strong>，在需要批量利用 LCP 数值的场景中往往更直接。
+    </p>
+    <div class="grid3" style="margin-top:20px">
+      <div class="callout green" style="margin:0">
+        <strong>思想</strong><br>
+        最右 Z-box + 镜像继承 + 摊还扩展
+      </div>
+      <div class="callout blue" style="margin:0">
+        <strong>复杂度</strong><br>
+        构造 O(n)，所有基于一次扫描的应用通常也是 O(n)
+      </div>
+      <div class="callout orange" style="margin:0">
+        <strong>边界</strong><br>
+        分隔符、z[0] 约定、整周期 vs 周期、i=0 计数
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    Z 函数 · 从定义到线性构造，再到分层应用 · 配色以淡亮色为主，图示优先呈现 Z-box 与镜像继承
+  </div>
+</div>
+</body>
+</html>

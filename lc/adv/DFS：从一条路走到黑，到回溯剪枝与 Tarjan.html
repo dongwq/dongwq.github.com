@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFS：从一条路走到黑，到回溯剪枝与 Tarjan</title>
+<style>
+  :root {
+    --bg: #f7fbfd;
+    --card: #ffffff;
+    --ink: #2b3a42;
+    --muted: #5f7480;
+    --line: #d6e4eb;
+    --sky: #eaf4f9;
+    --mint: #e9f7f1;
+    --peach: #fdf0e6;
+    --lemon: #fff9e6;
+    --lilac: #f1edf9;
+    --rose: #fbeceb;
+    --aqua: #e8f6f6;
+    --sand: #f2ece4;
+    --blue: #7aaec4;
+    --green: #82bda4;
+    --orange: #e0a878;
+    --purple: #a897c4;
+    --pink: #e5b8b8;
+    --yellow: #d4b85a;
+    --teal: #7fbfb8;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(43, 58, 66, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #e6f3fa 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #f3eee0 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    line-height: 1.78;
+    font-size: 16px;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 36px 22px 80px; }
+  h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -.02em;
+    margin: 0 0 8px;
+    font-weight: 720;
+  }
+  h1 .thin { font-weight: 380; color: var(--muted); }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0 0 30px; max-width: 880px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    font-size: 13px; background: var(--sky); color: #3b6b80; border: 1px solid #d3e7f0;
+  }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 30px 30px 26px;
+    margin-bottom: 30px;
+  }
+  .section-kicker {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .section-kicker .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+  h2 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 26px 0 8px; color: #354851; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  code, .mono {
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .9em;
+  }
+  code {
+    background: #f0f5f8; padding: 1px 6px; border-radius: 6px; color: #24506a;
+  }
+  .formula {
+    background: var(--sky);
+    border-left: 4px solid var(--blue);
+    padding: 14px 18px;
+    border-radius: 0 12px 12px 0;
+    margin: 16px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 15px;
+    color: #2c4d5e;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .fig {
+    background: var(--sky);
+    border-radius: 16px;
+    padding: 20px 18px 12px;
+    margin: 20px 0;
+    border: 1px solid #dbe9f1;
+  }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig-cap { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  .ladder { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .rung {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 14px;
+    align-items: start;
+    background: #fbfdfe;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: background .15s;
+  }
+  .rung:hover { background: #f4fafc; }
+  .rung .level {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 15px;
+    color: #3a5a6a;
+  }
+  .rung:nth-child(1) .level { background: var(--mint); }
+  .rung:nth-child(2) .level { background: var(--sky); }
+  .rung:nth-child(3) .level { background: var(--lemon); }
+  .rung:nth-child(4) .level { background: var(--peach); }
+  .rung:nth-child(5) .level { background: var(--lilac); }
+  .rung:nth-child(6) .level { background: var(--rose); }
+  .rung:nth-child(7) .level { background: var(--aqua); }
+  .rung:nth-child(8) .level { background: var(--sand); }
+  .rung:nth-child(9) .level { background: #e8e4f2; }
+  .rung:nth-child(10) .level { background: #f0e4e4; }
+  .rung:nth-child(11) .level { background: #e4f0e8; }
+  .rung:nth-child(12) .level { background: #f2f0e0; }
+  .rung h4 { margin: 0 0 4px; font-size: 16.5px; }
+  .rung p { margin: 0; font-size: 14.5px; color: var(--muted); }
+  .rung .hint {
+    display: inline-block; margin-top: 6px; font-size: 12.5px;
+    background: #eef6fa; color: #4a7387; padding: 2px 9px; border-radius: 999px;
+  }
+
+  pre {
+    background: #1f2d36;
+    color: #d6e6ee;
+    border-radius: 14px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin: 14px 0;
+    font-family: "SF Mono", ui-monospace, monospace;
+  }
+  pre .kw { color: #82c7e0; }
+  pre .fn { color: #e6c07a; }
+  pre .cm { color: #6f8e9e; font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--sky); font-weight: 650; color: #355566; }
+  tr:last-child td { border-bottom: none; }
+
+  .callout {
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14.5px;
+  }
+  .callout.blue { background: var(--sky); border: 1px solid #d3e5ef; color: #35586a; }
+  .callout.green { background: var(--mint); border: 1px solid #d2e9de; color: #2f5d4b; }
+  .callout.orange { background: var(--peach); border: 1px solid #f0dcc9; color: #6b4a32; }
+  .callout.lilac { background: var(--lilac); border: 1px solid #e0d8ee; color: #4d3f6b; }
+  .callout.rose { background: var(--rose); border: 1px solid #f0d8d6; color: #6b3a38; }
+  .callout.aqua { background: var(--aqua); border: 1px solid #cfe8e6; color: #2f5d5a; }
+
+  .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .pill {
+    font-size: 13px; padding: 4px 11px; border-radius: 999px;
+    background: #f2f7fa; border: 1px solid #dae8ef; color: #456777;
+  }
+
+  .footer-note {
+    text-align: center; color: #8ba2ae; font-size: 13px; margin-top: 40px;
+  }
+  .sep { height: 1px; background: var(--line); margin: 22px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>DFS <span class="thin">· 从一条路走到黑，到回溯剪枝与 Tarjan</span></h1>
+  <p class="subtitle">
+    DFS（深度优先搜索）的核心动作只有一个：<strong>沿着一条路一直走，走不动了就回退，回退到上一个还有岔路的地方再继续</strong>。
+    这个“深入 + 回溯”的递归结构，让 DFS 天然携带了一棵<strong>搜索树</strong>——而树上的进入时间、回溯时间、子树范围、祖先关系，
+    正是割点、桥、强连通分量、欧拉路径、DFS 序、树链剖分等一大批高级算法的共同语言。
+    下面从“为什么 DFS 天然产生一棵树”出发，逐层深入到回溯、时间戳、Tarjan、欧拉路径、剪枝与记忆化。
+  </p>
+  <div class="tag-row">
+    <span class="tag">递归 / 显式栈</span>
+    <span class="tag">深度优先 + 回溯</span>
+    <span class="tag">DFS 树</span>
+    <span class="tag">时间戳 dfn</span>
+    <span class="tag">回溯法</span>
+    <span class="tag">割点与桥</span>
+    <span class="tag">强连通分量</span>
+    <span class="tag">欧拉路径</span>
+    <span class="tag">记忆化搜索</span>
+    <span class="tag">迭代加深</span>
+  </div>
+
+  <!-- 01 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 01 · 核心思想</div>
+    <h2>一条路走到黑，再回头</h2>
+    <p>
+      想象你在走迷宫，手里只有一根粉笔。每到一个岔路口，你选一条没走过的路继续走，用粉笔标记“来过”；
+      如果走到死胡同，就原路返回，回到最近一个还有未探索岔路的路口，换一条路继续。
+      这就是 DFS 的全部动作——<strong>深入（go deeper）</strong>与<strong>回溯（backtrack）</strong>。
+    </p>
+    <p>
+      这个动作有几个直接推论，也是后面所有高级应用的基础：
+    </p>
+    <div class="grid2">
+      <div class="callout green" style="margin:0">
+        <strong>推论 1：DFS 树</strong><br>
+        每个节点（除了起点）都是被某条边第一次发现的，这些“发现边”构成一棵树。图上的其他边，都相对于这棵树有明确的角色：树边、后向边、前向边、交叉边。
+      </div>
+      <div class="callout blue" style="margin:0">
+        <strong>推论 2：时间戳</strong><br>
+        每个节点有“进入时间”和“离开时间”。子树中所有节点的进入时间构成一个连续区间——这直接给出“DFS 序 = 子树区间”这一关键性质。
+      </div>
+    </div>
+
+    <div class="fig">
+      <svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="14" text-anchor="middle">
+          <!-- 左：BFS 网格 -->
+          <text x="195" y="34" font-size="14" fill="#5f7480" font-family="sans-serif">BFS：一圈一圈扩散</text>
+
+          <!-- 网格背景 -->
+          <rect x="60" y="56" width="270" height="270" fill="#eff4f7" stroke="#c5dde8" stroke-width="1.5"/>
+
+          <!-- 5x5 格子 -->
+          <g>
+            <!-- r0 -->
+            <rect x="60" y="56" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="114" y="56" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="168" y="56" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="222" y="56" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="276" y="56" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <!-- r1 -->
+            <rect x="60" y="110" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="114" y="110" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="168" y="110" width="54" height="54" fill="#f8dfa6" stroke="#fff" stroke-width="1"/>
+            <rect x="222" y="110" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="276" y="110" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <!-- r2 -->
+            <rect x="60" y="164" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="114" y="164" width="54" height="54" fill="#f8dfa6" stroke="#fff" stroke-width="1"/>
+            <rect x="168" y="164" width="54" height="54" fill="#f2c94c" stroke="#fff" stroke-width="1.5"/>
+            <rect x="222" y="164" width="54" height="54" fill="#f8dfa6" stroke="#fff" stroke-width="1"/>
+            <rect x="276" y="164" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <!-- r3 -->
+            <rect x="60" y="218" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="114" y="218" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="222" y="218" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="168" y="218" width="54" height="54" fill="#f8dfa6" stroke="#fff" stroke-width="1"/>
+            <rect x="276" y="218" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <!-- r4 -->
+            <rect x="60" y="272" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="114" y="272" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="168" y="272" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <rect x="222" y="272" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="276" y="272" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+          </g>
+
+          <!-- 标记 -->
+          <text x="195" y="197" font-size="15" fill="#7a5b00" font-weight="700">S</text>
+          <text x="195" y="352" font-size="12" fill="#8ba2ae" font-family="sans-serif">同色 = 到 S 距离相同</text>
+
+          <!-- 右：DFS 网格 -->
+          <text x="645" y="34" font-size="14" fill="#5f7480" font-family="sans-serif">DFS：一条蛇形走到底</text>
+
+          <rect x="510" y="56" width="270" height="270" fill="#eff4f7" stroke="#c5dde8" stroke-width="1.5"/>
+
+          <!-- 5x5 格子，蛇形访问顺序 -->
+          <g>
+            <!-- r0 -->
+            <rect x="510" y="56" width="54" height="54" fill="#f2c94c" stroke="#fff" stroke-width="1"/>
+            <rect x="564" y="56" width="54" height="54" fill="#f5d66e" stroke="#fff" stroke-width="1"/>
+            <rect x="618" y="56" width="54" height="54" fill="#f8e08f" stroke="#fff" stroke-width="1"/>
+            <rect x="672" y="56" width="54" height="54" fill="#fae9b0" stroke="#fff" stroke-width="1"/>
+            <rect x="726" y="56" width="54" height="54" fill="#fcefcf" stroke="#fff" stroke-width="1"/>
+            <!-- r1 -->
+            <rect x="510" y="110" width="54" height="54" fill="#e7e4c4" stroke="#fff" stroke-width="1"/>
+            <rect x="564" y="110" width="54" height="54" fill="#e9e8d0" stroke="#fff" stroke-width="1"/>
+            <rect x="618" y="110" width="54" height="54" fill="#ecebdb" stroke="#fff" stroke-width="1"/>
+            <rect x="672" y="110" width="54" height="54" fill="#eef0e6" stroke="#fff" stroke-width="1"/>
+            <rect x="726" y="110" width="54" height="54" fill="#f0f2eb" stroke="#fff" stroke-width="1"/>
+            <!-- r2 -->
+            <rect x="510" y="164" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="564" y="164" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="618" y="164" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="672" y="164" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <rect x="726" y="164" width="54" height="54" fill="#d9ebd8" stroke="#fff" stroke-width="1"/>
+            <!-- r3 -->
+            <rect x="510" y="218" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="564" y="218" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="618" y="218" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="672" y="218" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <rect x="726" y="218" width="54" height="54" fill="#c6e0e9" stroke="#fff" stroke-width="1"/>
+            <!-- r4 -->
+            <rect x="510" y="272" width="54" height="54" fill="#b8d8e4" stroke="#fff" stroke-width="1"/>
+            <rect x="564" y="272" width="54" height="54" fill="#b8d8e4" stroke="#fff" stroke-width="1"/>
+            <rect x="618" y="272" width="54" height="54" fill="#b8d8e4" stroke="#fff" stroke-width="1"/>
+            <rect x="672" y="272" width="54" height="54" fill="#b8d8e4" stroke="#fff" stroke-width="1"/>
+            <rect x="726" y="272" width="54" height="54" fill="#b8d8e4" stroke="#fff" stroke-width="1"/>
+          </g>
+
+          <!-- 访问顺序数字 -->
+          <g font-size="12" fill="#5f7480">
+            <text x="537" y="88">0</text><text x="591" y="88">1</text><text x="645" y="88">2</text>
+            <text x="699" y="88">3</text><text x="753" y="88">4</text>
+            <text x="753" y="142">5</text><text x="699" y="142">6</text><text x="645" y="142">7</text>
+            <text x="591" y="142">8</text><text x="537" y="142">9</text>
+            <text x="537" y="196">10</text><text x="591" y="196">11</text><text x="645" y="196">12</text>
+            <text x="699" y="196">13</text><text x="753" y="196">14</text>
+            <text x="753" y="250">15</text><text x="699" y="250">16</text><text x="645" y="250">17</text>
+            <text x="591" y="250">18</text><text x="537" y="250">19</text>
+            <text x="537" y="304">20</text><text x="591" y="304">21</text><text x="645" y="304">22</text>
+            <text x="699" y="304">23</text><text x="753" y="304">24</text>
+          </g>
+
+          <text x="645" y="352" font-size="12" fill="#8ba2ae" font-family="sans-serif">数字 = 访问顺序，深度优先形成“蛇形”路径</text>
+
+          <!-- 说明 -->
+          <text x="440" y="392" font-size="12.5" fill="#8ba2ae" font-family="sans-serif">
+            同样的网格：BFS 按距离分层向外扩散，DFS 则沿一条路径深入，走到头再回溯换方向。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        同一个 5×5 网格上，BFS 的访问顺序呈同心圆，DFS 的访问顺序呈蛇形。
+        DFS 的“深度优先”让它天然形成一棵搜索树，而不是一层一层。
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--blue)"></span> 02 · 递归栈与 DFS 树</div>
+    <h2>函数调用栈，就是 DFS 的“脊梁”</h2>
+    <p>
+      递归实现的 DFS，本质上就是让<strong>系统调用栈</strong>帮你记住“回退到哪里”。
+      每次进入 <code>dfs(u)</code>，当前节点压栈；访问完所有邻居后返回，当前节点出栈，控制权回到父节点。
+    </p>
+
+    <div class="grid2">
+      <!-- 递归栈 -->
+      <div class="fig" style="margin:0">
+        <svg viewBox="0 0 360 340" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="SF Mono, monospace" font-size="14" text-anchor="middle">
+            <text x="180" y="30" font-size="13" fill="#5f7480" font-family="sans-serif">进入 dfs(3) 时的调用栈</text>
+
+            <rect x="70" y="52" width="220" height="46" rx="8" fill="#fdf0e6" stroke="#e0a878" stroke-width="1.8"/>
+            <text x="180" y="80" fill="#6b4a32">dfs(3) ← 栈顶</text>
+
+            <rect x="70" y="104" width="220" height="46" rx="8" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.4"/>
+            <text x="180" y="132" fill="#7a5b00">dfs(2)</text>
+
+            <rect x="70" y="156" width="220" height="46" rx="8" fill="#eaf4f9" stroke="#7aaec4" stroke-width="1.4"/>
+            <text x="180" y="184" fill="#2c4d5e">dfs(1)</text>
+
+            <rect x="70" y="208" width="220" height="46" rx="8" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.4"/>
+            <text x="180" y="236" fill="#2f5d4b">dfs(0) ← 栈底</text>
+
+            <path d="M60 232 Q 40 180 60 80" stroke="#a897c4" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+            <text x="30" y="170" font-size="11" fill="#a897c4" transform="rotate(-90 30 170)">回退方向</text>
+
+            <text x="180" y="292" font-size="12" fill="#8ba2ae" font-family="sans-serif">每深入一层，栈就长高一层；</text>
+            <text x="180" y="314" font-size="12" fill="#8ba2ae" font-family="sans-serif">回溯时，栈顶弹出，回到父节点。</text>
+          </g>
+        </svg>
+        <div class="fig-cap">递归栈：栈顶是当前正在执行的节点，栈底是起点。</div>
+      </div>
+
+      <!-- DFS 树 -->
+      <div class="fig" style="margin:0">
+        <svg viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="darr1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M0,0 L7,3.5 L0,7 Z" fill="#7aaec4"/>
+            </marker>
+          </defs>
+          <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+            <text x="220" y="24" font-size="13" fill="#5f7480" font-family="sans-serif">DFS 树：深色边是“发现边”</text>
+
+            <!-- 树边 -->
+            <g stroke="#7aaec4" stroke-width="2.5" fill="none">
+              <line x1="220" y1="52" x2="110" y2="132"/>
+              <line x1="220" y1="52" x2="330" y2="132"/>
+              <line x1="110" y1="132" x2="110" y2="222"/>
+              <line x1="330" y1="132" x2="330" y2="222"/>
+            </g>
+
+            <!-- 节点 -->
+            <circle cx="220" cy="52" r="22" fill="#f2c94c" stroke="#e0a878" stroke-width="2"/>
+            <text x="220" y="52" fill="#7a5b00" dominant-baseline="central">0</text>
+
+            <circle cx="110" cy="132" r="22" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.8"/>
+            <text x="110" y="132" fill="#7a5b00" dominant-baseline="central">1</text>
+
+            <circle cx="330" cy="132" r="22" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.8"/>
+            <text x="330" y="132" fill="#7a5b00" dominant-baseline="central">2</text>
+
+            <circle cx="110" cy="222" r="22" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.8"/>
+            <text x="110" y="222" fill="#2f5d4b" dominant-baseline="central">3</text>
+
+            <circle cx="330" cy="222" r="22" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.8"/>
+            <text x="330" y="222" fill="#2f5d4b" dominant-baseline="central">4</text>
+
+            <!-- 非树边 -->
+            <path d="M300 132 Q 220 90 250 70" stroke="#a897c4" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#darr1)"/>
+            <text x="250" y="92" font-size="11" fill="#a897c4">前向边</text>
+
+            <path d="M88 222 Q 40 170 90 118" stroke="#e0a878" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#darr1)"/>
+            <text x="26" y="190" font-size="11" fill="#e0a878">后向边</text>
+
+            <text x="220" y="290" font-size="12" fill="#8ba2ae" font-family="sans-serif">树边：第一次发现新节点</text>
+            <text x="220" y="310" font-size="12" fill="#8ba2ae" font-family="sans-serif">后向边：指向祖先；前向边：指向后代</text>
+          </g>
+        </svg>
+        <div class="fig-cap">DFS 树与边的分类：树边、后向边、前向边、交叉边。</div>
+      </div>
+    </div>
+
+    <h3>三种实现方式</h3>
+    <p>
+      递归是最自然的写法，但在深图（比如链）上可能爆栈；迭代写法用显式栈模拟；还有一种“栈 + 状态”的写法，适合回溯类问题。
+    </p>
+
+    <pre><span class="cm">// 1. 递归写法（最常用）</span>
+void <span class="fn">dfs</span>(int u) {
+    vis[u] = true;
+    for (int v : adj[u])
+        if (!vis[v]) dfs(v);
+}
+
+<span class="cm">// 2. 显式栈写法（避免爆栈）</span>
+void <span class="fn">dfs_iter</span>(int s) {
+    stack&lt;int&gt; st;
+    st.push(s);
+    while (!st.empty()) {
+        int u = st.top(); st.pop();
+        if (vis[u]) continue;
+        vis[u] = true;
+        for (int v : adj[u])
+            if (!vis[v]) st.push(v);
+    }
+}
+
+<span class="cm">// 3. 回溯法：进入 / 退出成对出现</span>
+void <span class="fn">backtrack</span>(int depth, vector&lt;int&gt;&amp; path) {
+    if (depth == n) { record(path); return; }
+    for (int x : candidates) {
+        path.push_back(x);          <span class="cm">// 做选择</span>
+        backtrack(depth + 1, path);
+        path.pop_back();            <span class="cm">// 撤销选择</span>
+    }
+}</pre>
+
+    <div class="callout orange">
+      <strong>递归深度警告：</strong>
+      一条长度为 <code>n</code> 的链会递归 <code>n</code> 层。Python 默认递归限制约 1000，C++ 栈空间通常几 MB；
+      <code>n</code> 很大时请改用显式栈或手动增大栈空间（如 <code>-Wl,--stack=268435456</code>）。
+    </div>
+
+    <h3>dfs 与 dfn：时间戳</h3>
+    <p>
+      给每个节点记录两个时间：进入时间 <code>dfn[u]</code> 和离开时间（或子树大小 <code>sz[u]</code>）。
+      一个关键性质是：<strong>子树中所有节点的 <code>dfn</code> 构成一个连续区间</strong> <code>[dfn[u], dfn[u]+sz[u]-1]</code>。
+      这个性质是树状数组维护子树、树链剖分、Tarjan 算法的基石。
+    </p>
+  </section>
+
+  <!-- 03 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--purple)"></span> 03 · 应用阶梯</div>
+    <h2>从遍历到 Tarjan，按难度递进</h2>
+    <p>
+      DFS 的应用有一个非常清晰的层次：底层是“沿边走、打标记”，中层是“利用进入/离开的顺序”，
+      高层是“利用 DFS 树的结构做割点、强连通、欧拉路径、树链剖分”。
+    </p>
+
+    <div class="ladder">
+      <div class="rung">
+        <div class="level">L1</div>
+        <div>
+          <h4>图的遍历 / 连通块</h4>
+          <p>最基础的用法：从起点 DFS，标记所有可达节点；对每个未访问节点启动一次 DFS，就得到连通块个数。可顺便求每个连通块的大小、直径（树上）。</p>
+          <span class="hint">读法：vis 数组 = 已探索区域</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L2</div>
+        <div>
+          <h4>网格 DFS / Flood Fill</h4>
+          <p>把网格的每个格子看作节点，四连通或八连通。用于统计岛屿数量、最大连通块、被围绕的区域。递归写法简洁，但深网格需注意爆栈。</p>
+          <span class="hint">读法：格子 = 节点，方向数组 = 边</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L3</div>
+        <div>
+          <h4>树的 DFS：前序 / 中序 / 后序 / 直径</h4>
+          <p>树是无环连通图，DFS 不需要 <code>vis</code>，只需要记录父节点。前序、中序、后序遍历；求树的高度、直径（两次 DFS 或树形 DP）、重心。</p>
+          <span class="hint">读法：父节点 = 防回头的标记</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L4</div>
+        <div>
+          <h4>回溯法：全排列 / 子集 / N 皇后 / 组合</h4>
+          <p>在“决策树”上做 DFS：每一层做一个选择，进入下一层，返回时撤销选择。这是 DFS 在“枚举所有方案”问题上的标准形态。关键是<strong>做选择与撤销选择成对出现</strong>。</p>
+          <span class="hint">读法：决策树上的 DFS</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L5</div>
+        <div>
+          <h4>DFS 判环 + 拓扑排序（DFS 版）</h4>
+          <p>用三色标记（白 / 灰 / 黑）判有向图是否有环：DFS 中遇到“灰色”节点就说明有回边，即环。后序遍历的逆序就是拓扑序。与 Kahn 算法互为补充。</p>
+          <span class="hint">读法：灰色 = 正在栈中的祖先</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L6</div>
+        <div>
+          <h4>DFS 序 + 时间戳</h4>
+          <p>记录 <code>dfn</code> 与 <code>sz</code>，就把“子树”变成了数组上的连续区间。于是“子树加、子树求和”可以用树状数组 / 线段树在 <code>O(log n)</code> 内完成。这是树链剖分、树上莫队的基础。</p>
+          <span class="hint">读法：子树 = 连续区间</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L7</div>
+        <div>
+          <h4>记忆化搜索（DFS + DP）</h4>
+          <p>DFS 的过程中，如果某个状态会被多次访问，就把它的结果缓存起来，下次直接返回。它把“带重叠子问题的 DFS”变成了 DP，是树形 DP、区间 DP、状压 DP 的常用写法。</p>
+          <span class="hint">读法：算过一次就记住</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L8</div>
+        <div>
+          <h4>割点与桥（Tarjan）</h4>
+          <p>利用 DFS 树和 <code>low</code> 值：如果节点 <code>u</code> 的某个子节点 <code>v</code> 满足 <code>low[v] ≥ dfn[u]</code>，则 <code>u</code> 是割点；若 <code>low[v] &gt; dfn[u]</code>，则边 <code>u-v</code> 是桥。一次 DFS 求出所有割点、桥、双连通分量。</p>
+          <span class="hint">读法：low 值 = 子树能“够到”的最早祖先</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L9</div>
+        <div>
+          <h4>强连通分量（Tarjan / Kosaraju）</h4>
+          <p>有向图中，如果两个节点互相可达，就属于同一个 SCC。Tarjan 用一次 DFS + 栈 + <code>low</code> 求出所有 SCC；Kosaraju 用两次 DFS（原图 + 反图）。SCC 缩点后得到 DAG，可做拓扑排序、最长路等。</p>
+          <span class="hint">读法：low[u] == dfn[u] ⇒ 栈中 u 以上是一个 SCC</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L10</div>
+        <div>
+          <h4>欧拉路径 / 欧拉回路（Hierholzer）</h4>
+          <p>一笔画问题：每条边恰好经过一次。Hierholzer 算法用 DFS 找环并拼接，最终得到欧拉路径。判据：无向图奇度节点数为 0（回路）或 2（路径）；有向图入度出度条件类似。</p>
+          <span class="hint">读法：DFS 删边，回退时记录节点</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L11</div>
+        <div>
+          <h4>迭代加深 / IDA* / DFS 剪枝</h4>
+          <p>当搜索深度很大但答案很浅时，用“迭代加深”限制每轮的最大深度，逐轮放宽，兼具 BFS 的最优性和 DFS 的低空间。配合可行性剪枝、最优性剪枝、启发式估价，就是 IDA*。</p>
+          <span class="hint">读法：限制深度 + 剪枝 = 高效搜索</span>
+        </div>
+      </div>
+      <div class="rung">
+        <div class="level">L12</div>
+        <div>
+          <h4>2-SAT / 树链剖分 / 支配树</h4>
+          <p>2-SAT 把每个变量拆成两个点，建蕴含图，用 Tarjan 求 SCC 判断可满足性。树链剖分用 DFS 序把树拆成重链，配合线段树维护路径。支配树用 Lengauer-Tarjan 求必经点。这些都是 DFS 树结构的深度应用。</p>
+          <span class="hint">读法：DFS 树 + 栈 + 时间戳的终极组合</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--orange)"></span> 04 · 重点应用展开</div>
+    <h2>回溯法：决策树上的 DFS</h2>
+    <p>
+      回溯法是 DFS 在“枚举所有方案”问题上的标准形态。它把问题建模成一棵<strong>决策树</strong>：
+      每一层做一个选择，进入下一层；如果当前选择不合法或不可能产生答案，就剪枝；返回时撤销选择，尝试下一个分支。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 960 380" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="480" y="24" font-size="13" fill="#5f7480" font-family="sans-serif">全排列 [1,2,3] 的决策树：每层选一个尚未使用的数</text>
+
+          <!-- 根 -->
+          <circle cx="480" cy="54" r="20" fill="#f2c94c" stroke="#e0a878" stroke-width="1.8"/>
+          <text x="480" y="54" fill="#7a5b00" dominant-baseline="central">[]</text>
+
+          <!-- 层 1 -->
+          <g stroke="#c5dde8" stroke-width="1.6" fill="none">
+            <line x1="462" y1="66" x2="208" y2="124"/>
+            <line x1="480" y1="74" x2="480" y2="124"/>
+            <line x1="498" y1="66" x2="752" y2="124"/>
+          </g>
+          <circle cx="208" cy="136" r="20" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.6"/>
+          <text x="208" y="136" fill="#7a5b00" dominant-baseline="central">[1]</text>
+          <circle cx="480" cy="136" r="20" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.6"/>
+          <text x="480" y="136" fill="#7a5b00" dominant-baseline="central">[2]</text>
+          <circle cx="752" cy="136" r="20" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.6"/>
+          <text x="752" y="136" fill="#7a5b00" dominant-baseline="central">[3]</text>
+
+          <!-- 层 2 -->
+          <g stroke="#c5dde8" stroke-width="1.6" fill="none">
+            <line x1="196" y1="150" x2="140" y2="210"/>
+            <line x1="220" y1="150" x2="280" y2="210"/>
+            <line x1="468" y1="150" x2="412" y2="210"/>
+            <line x1="492" y1="150" x2="552" y2="210"/>
+            <line x1="740" y1="150" x2="684" y2="210"/>
+            <line x1="764" y1="150" x2="824" y2="210"/>
+          </g>
+          <circle cx="136" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="136" y="222" fill="#2f5d4b" dominant-baseline="central">[1,2]</text>
+          <circle cx="284" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="284" y="222" fill="#2f5d4b" dominant-baseline="central">[1,3]</text>
+          <circle cx="408" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="408" y="222" fill="#2f5d4b" dominant-baseline="central">[2,1]</text>
+          <circle cx="556" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="556" y="222" fill="#2f5d4b" dominant-baseline="central">[2,3]</text>
+          <circle cx="680" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="680" y="222" fill="#2f5d4b" dominant-baseline="central">[3,1]</text>
+          <circle cx="828" cy="222" r="20" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.6"/>
+          <text x="828" y="222" fill="#2f5d4b" dominant-baseline="central">[3,2]</text>
+
+          <!-- 叶子 -->
+          <g stroke="#c5dde8" stroke-width="1.6" fill="none">
+            <line x1="136" y1="242" x2="136" y2="290"/>
+            <line x1="284" y1="242" x2="284" y2="290"/>
+            <line x1="408" y1="242" x2="408" y2="290"/>
+            <line x1="556" y1="242" x2="556" y2="290"/>
+            <line x1="680" y1="242" x2="680" y2="290"/>
+            <line x1="828" y1="242" x2="828" y2="290"/>
+          </g>
+          <rect x="100" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="136" y="312" fill="#4d3f6b">123</text>
+          <rect x="248" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="284" y="312" fill="#4d3f6b">132</text>
+          <rect x="372" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="408" y="312" fill="#4d3f6b">213</text>
+          <rect x="520" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="556" y="312" fill="#4d3f6b">231</text>
+          <rect x="644" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="680" y="312" fill="#4d3f6b">312</text>
+          <rect x="792" y="290" width="72" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+          <text x="828" y="312" fill="#4d3f6b">321</text>
+
+          <text x="480" y="360" font-size="12" fill="#8ba2ae" font-family="sans-serif">
+            每层选一个数，叶子就是完整排列。路径长度 = 深度，回溯时撤销选择。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        全排列的决策树：根是空序列，每层选一个尚未使用的数。DFS 走到叶子就记录答案，然后回退、撤销选择、尝试兄弟分支。
+      </div>
+    </div>
+
+    <pre><span class="cm">// 全排列：回溯法模板</span>
+void <span class="fn">permute</span>(vector&lt;int&gt;&amp; nums, vector&lt;int&gt;&amp; path, vector&lt;bool&gt;&amp; used,
+             vector&lt;vector&lt;int&gt;&gt;&amp; res) {
+    if (path.size() == nums.size()) {
+        res.push_back(path);
+        return;
+    }
+    for (int i = 0; i &lt; nums.size(); ++i) {
+        if (used[i]) continue;
+        used[i] = true;
+        path.push_back(nums[i]);
+        permute(nums, path, used, res);
+        path.pop_back();      <span class="cm">// 撤销选择</span>
+        used[i] = false;
+    }
+}</pre>
+
+    <div class="callout green">
+      <strong>回溯法的三步曲：</strong>
+      ① <strong>做选择</strong>（标记 / 加入路径）；② <strong>递归进入下一层</strong>；③ <strong>撤销选择</strong>（取消标记 / 弹出路径）。
+      这三步必须严格成对，否则状态会被污染。
+    </div>
+
+    <h2>时间戳与子树区间：DFS 序的威力</h2>
+    <p>
+      在 DFS 的过程中，给每个节点记录进入时间 <code>dfn[u]</code>，并用 <code>sz[u]</code> 记录子树大小。
+      一个非常重要的性质是：<strong>以 <code>u</code> 为根的子树，所有节点的 <code>dfn</code> 恰好构成区间 <code>[dfn[u], dfn[u]+sz[u]-1]</code></strong>。
+      这是“把树拍平成数组”的关键一步。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 860 440" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="430" y="26" font-size="13" fill="#5f7480" font-family="sans-serif">DFS 序：子树 = 连续区间</text>
+
+          <!-- 树边 -->
+          <g stroke="#7aaec4" stroke-width="2.2" fill="none">
+            <line x1="430" y1="64" x2="260" y2="144"/>
+            <line x1="430" y1="64" x2="610" y2="144"/>
+            <line x1="260" y1="144" x2="160" y2="234"/>
+            <line x1="260" y1="144" x2="360" y2="234"/>
+            <line x1="360" y1="234" x2="360" y2="324"/>
+            <line x1="610" y1="144" x2="610" y2="234"/>
+          </g>
+
+          <!-- 节点 -->
+          <circle cx="430" cy="64" r="24" fill="#f2c94c" stroke="#e0a878" stroke-width="2"/>
+          <text x="430" y="64" fill="#7a5b00" dominant-baseline="central">0</text>
+          <text x="474" y="58" font-size="11" fill="#a897c4" text-anchor="start">dfn=1, sz=7</text>
+
+          <circle cx="260" cy="144" r="24" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.8"/>
+          <text x="260" y="144" fill="#7a5b00" dominant-baseline="central">1</text>
+          <text x="304" y="138" font-size="11" fill="#a897c4" text-anchor="start">dfn=2, sz=3</text>
+
+          <circle cx="610" cy="144" r="24" fill="#f8dfa6" stroke="#e0a878" stroke-width="1.8"/>
+          <text x="610" y="144" fill="#7a5b00" dominant-baseline="central">2</text>
+          <text x="654" y="138" font-size="11" fill="#a897c4" text-anchor="start">dfn=6, sz=2</text>
+
+          <circle cx="160" cy="234" r="24" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.8"/>
+          <text x="160" y="234" fill="#2f5d4b" dominant-baseline="central">3</text>
+          <text x="204" y="228" font-size="11" fill="#a897c4" text-anchor="start">dfn=3, sz=1</text>
+
+          <circle cx="360" cy="234" r="24" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.8"/>
+          <text x="360" y="234" fill="#2f5d4b" dominant-baseline="central">4</text>
+          <text x="404" y="228" font-size="11" fill="#a897c4" text-anchor="start">dfn=4, sz=2</text>
+
+          <circle cx="610" cy="234" r="24" fill="#d9ebd8" stroke="#82bda4" stroke-width="1.8"/>
+          <text x="610" y="234" fill="#2f5d4b" dominant-baseline="central">5</text>
+          <text x="654" y="228" font-size="11" fill="#a897c4" text-anchor="start">dfn=7, sz=1</text>
+
+          <circle cx="360" cy="324" r="24" fill="#c6e0e9" stroke="#7aaec4" stroke-width="1.8"/>
+          <text x="360" y="324" fill="#2c4d5e" dominant-baseline="central">6</text>
+          <text x="404" y="318" font-size="11" fill="#a897c4" text-anchor="start">dfn=5, sz=1</text>
+
+          <!-- 区间条 -->
+          <g>
+            <rect x="120" y="380" width="560" height="34" rx="8" fill="#f2f7fa" stroke="#7aaec4" stroke-width="1.4"/>
+            <line x1="200" y1="380" x2="200" y2="414" stroke="#c5dde8" stroke-width="1"/>
+            <line x1="280" y1="380" x2="280" y2="414" stroke="#c5dde8" stroke-width="1"/>
+            <line x1="360" y1="380" x2="360" y2="414" stroke="#c5dde8" stroke-width="1"/>
+            <line x1="440" y1="380" x2="440" y2="414" stroke="#c5dde8" stroke-width="1"/>
+            <line x1="520" y1="380" x2="520" y2="414" stroke="#c5dde8" stroke-width="1"/>
+            <line x1="600" y1="380" x2="600" y2="414" stroke="#c5dde8" stroke-width="1"/>
+
+            <text x="160" y="403" font-size="12" fill="#2c4d5e">0</text>
+            <text x="240" y="403" font-size="12" fill="#2c4d5e">1</text>
+            <text x="320" y="403" font-size="12" fill="#2c4d5e">3</text>
+            <text x="400" y="403" font-size="12" fill="#2c4d5e">4</text>
+            <text x="480" y="403" font-size="12" fill="#2c4d5e">6</text>
+            <text x="560" y="403" font-size="12" fill="#2c4d5e">2</text>
+            <text x="640" y="403" font-size="12" fill="#2c4d5e">5</text>
+
+            <text x="120" y="374" font-size="11" fill="#8ba2ae" text-anchor="start">dfn 数组（按进入时间排列）</text>
+          </g>
+
+          <text x="430" y="440" font-size="12" fill="#8ba2ae" font-family="sans-serif">
+            例如节点 1 的子树 {1,3,4,6} 对应 dfn 区间 [2,5]，连续！
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        DFS 序把树“拍平”成数组：节点 1 的子树 {1,3,4,6} 在 dfn 数组中恰好是下标 2..5 的连续区间。
+        于是“子树加、子树求和”可以用树状数组在 O(log n) 内完成。
+      </div>
+    </div>
+
+    <pre><span class="cm">// DFS 序：记录 dfn 与 sz</span>
+int timer = 0;
+vector&lt;int&gt; dfn(n), sz(n);
+
+void <span class="fn">dfs_order</span>(int u, int fa) {
+    dfn[u] = ++timer;
+    sz[u] = 1;
+    for (int v : adj[u]) {
+        if (v == fa) continue;
+        dfs_order(v, u);
+        sz[u] += sz[v];
+    }
+}
+<span class="cm">// 子树 u 对应 dfn 区间 [dfn[u], dfn[u] + sz[u] - 1]</span></pre>
+
+    <h2>割点与桥：low 值的几何含义</h2>
+    <p>
+      在 DFS 树上，<code>low[u]</code> 定义为：<strong>从 <code>u</code> 的子树中的任意节点出发，通过至多一条非树边（回边），能够到达的最小 <code>dfn</code> 值</strong>。
+      直观地说，<code>low[u]</code> 表示“<code>u</code> 的子树能不能绕过 <code>u</code> 与更早的祖先相连”。
+    </p>
+    <div class="formula">
+      割点判定：u 是割点 ⇔ 存在子节点 v，使得 low[v] ≥ dfn[u]（根节点需至少 2 个子节点）<br>
+      桥判定：边 (u, v) 是桥 ⇔ v 是 u 的子节点，且 low[v] &gt; dfn[u]
+    </div>
+
+    <div class="fig">
+      <svg viewBox="0 0 700 440" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="350" y="26" font-size="13" fill="#5f7480" font-family="sans-serif">割点与桥：dfn / low 示例</text>
+
+          <!-- 树边 -->
+          <g stroke="#7aaec4" stroke-width="2.6" fill="none">
+            <line x1="350" y1="74" x2="200" y2="174"/>
+            <line x1="350" y1="74" x2="500" y2="174"/>
+            <line x1="200" y1="174" x2="200" y2="284"/>
+          </g>
+
+          <!-- 桥：0-2 与 1-3 用橙色虚线加粗 -->
+          <g stroke="#e0a878" stroke-width="3.2" fill="none">
+            <line x1="350" y1="74" x2="500" y2="174"/>
+            <line x1="200" y1="174" x2="200" y2="284"/>
+          </g>
+
+          <!-- 节点 -->
+          <circle cx="350" cy="74" r="28" fill="#f2c94c" stroke="#e0a878" stroke-width="2.4"/>
+          <text x="350" y="68" fill="#7a5b00" font-size="14" dominant-baseline="central">0</text>
+          <text x="350" y="86" fill="#7a5b00" font-size="11" dominant-baseline="central">dfn=1 low=1</text>
+
+          <circle cx="200" cy="174" r="28" fill="#f8dfa6" stroke="#e0a878" stroke-width="2.4"/>
+          <text x="200" y="168" fill="#7a5b00" font-size="14" dominant-baseline="central">1</text>
+          <text x="200" y="186" fill="#7a5b00" font-size="11" dominant-baseline="central">dfn=2 low=2</text>
+
+          <circle cx="500" cy="174" r="28" fill="#f8dfa6" stroke="#e0a878" stroke-width="2.4"/>
+          <text x="500" y="168" fill="#7a5b00" font-size="14" dominant-baseline="central">2</text>
+          <text x="500" y="186" fill="#7a5b00" font-size="11" dominant-baseline="central">dfn=4 low=4</text>
+
+          <circle cx="200" cy="284" r="28" fill="#d9ebd8" stroke="#82bda4" stroke-width="2.4"/>
+          <text x="200" y="278" fill="#2f5d4b" font-size="14" dominant-baseline="central">3</text>
+          <text x="200" y="296" fill="#2f5d4b" font-size="11" dominant-baseline="central">dfn=3 low=3</text>
+
+          <!-- 割点标记 -->
+          <g>
+            <circle cx="350" cy="74" r="36" fill="none" stroke="#e0a878" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="400" y="44" font-size="12" fill="#e0a878">割点：根，2 个子节点</text>
+          </g>
+          <g>
+            <circle cx="200" cy="174" r="36" fill="none" stroke="#e0a878" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="110" y="144" font-size="12" fill="#e0a878" text-anchor="end">割点：low[3]≥dfn[1]</text>
+          </g>
+
+          <!-- 桥标签 -->
+          <text x="440" y="110" font-size="12" fill="#e0a878" text-anchor="start">桥 0-2</text>
+          <text x="220" y="236" font-size="12" fill="#e0a878" text-anchor="start">桥 1-3</text>
+
+          <!-- 说明 -->
+          <text x="350" y="360" font-size="12.5" fill="#5f7480" font-family="sans-serif">
+            low[3] = 3 &gt; dfn[1] = 2 ⇒ 边 1-3 是桥，且 1 是割点。
+          </text>
+          <text x="350" y="384" font-size="12.5" fill="#5f7480" font-family="sans-serif">
+            0 是 DFS 根，有两个子节点 1 和 2，所以 0 也是割点。
+          </text>
+          <text x="350" y="408" font-size="12.5" fill="#8ba2ae" font-family="sans-serif">
+            注意：2 是叶子节点，不是割点；3 也是叶子，不是割点。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        割点与桥：节点 0（根，2 个子节点）和节点 1（low[3] ≥ dfn[1]）是割点；
+        边 1-3（low[3] &gt; dfn[1]）和边 0-2（low[2] &gt; dfn[0]）是桥。
+      </div>
+    </div>
+
+    <pre><span class="cm">// Tarjan 求割点与桥（无向图，邻接表）</span>
+int timer = 0;
+vector&lt;int&gt; dfn(n, 0), low(n, 0);
+vector&lt;bool&gt; isCut(n, false);
+vector&lt;pair&lt;int,int&gt;&gt; bridges;
+
+void <span class="fn">tarjan</span>(int u, int fa) {
+    dfn[u] = low[u] = ++timer;
+    int child = 0;
+    for (int v : adj[u]) {
+        if (v == fa) continue;
+        if (!dfn[v]) {
+            ++child;
+            tarjan(v, u);
+            low[u] = min(low[u], low[v]);
+            if (low[v] &gt; dfn[u])
+                bridges.push_back({u, v});
+            if (low[v] &gt;= dfn[u] &amp;&amp; fa != -1)
+                isCut[u] = true;
+        } else {
+            low[u] = min(low[u], dfn[v]);
+        }
+    }
+    if (fa == -1 &amp;&amp; child &gt;= 2) isCut[u] = true;
+}</pre>
+
+    <div class="callout orange">
+      <strong>为什么根节点要特殊处理？</strong>
+      根节点没有祖先，<code>low[v] ≥ dfn[root]</code> 对所有子节点都成立。
+      但只有当根节点有<strong>至少两个子节点</strong>时，删掉它才会增加连通块数量。
+      所以根节点的割点判定是“子节点数 ≥ 2”，而不是用 low 值。
+    </div>
+
+    <h2>强连通分量：栈 + low 的经典组合</h2>
+    <p>
+      有向图中，如果两个节点互相可达，就属于同一个强连通分量（SCC）。
+      Tarjan 算法用一次 DFS，维护一个栈和每个节点的 <code>low</code> 值：
+      当 <code>low[u] == dfn[u]</code> 时，栈中从 <code>u</code> 到栈顶的所有节点构成一个 SCC。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="sarr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7aaec4"/>
+          </marker>
+          <marker id="sarr3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#e0a878"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="380" y="26" font-size="13" fill="#5f7480" font-family="sans-serif">强连通分量：两个环 + 一条连接边</text>
+
+          <!-- SCC1 背景 -->
+          <ellipse cx="240" cy="160" rx="120" ry="90" fill="#fbeceb" stroke="#e5b8b8" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="240" y="86" font-size="12" fill="#6b3a38">SCC {0,1,2}</text>
+
+          <!-- SCC2 背景 -->
+          <ellipse cx="520" cy="270" rx="120" ry="90" fill="#e9f7f1" stroke="#82bda4" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="520" y="196" font-size="12" fill="#2f5d4b">SCC {3,4}</text>
+
+          <!-- 边 -->
+          <g stroke="#7aaec4" stroke-width="2.2" fill="none" marker-end="url(#sarr2)">
+            <line x1="180" y1="130" x2="270" y2="130"/>
+            <line x1="300" y1="150" x2="300" y2="210"/>
+            <path d="M280 218 Q 240 260 190 200" fill="none"/>
+            <line x1="330" y1="230" x2="440" y2="250"/>
+            <line x1="480" y1="250" x2="560" y2="250"/>
+            <path d="M560 270 Q 520 320 480 290" fill="none"/>
+          </g>
+
+          <!-- 节点 -->
+          <circle cx="150" cy="130" r="26" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="150" y="130" fill="#7a5b00" dominant-baseline="central">0</text>
+
+          <circle cx="300" cy="130" r="26" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="300" y="130" fill="#7a5b00" dominant-baseline="central">1</text>
+
+          <circle cx="300" cy="230" r="26" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="300" y="230" fill="#7a5b00" dominant-baseline="central">2</text>
+
+          <circle cx="460" cy="250" r="26" fill="#d9ebd8" stroke="#82bda4" stroke-width="2"/>
+          <text x="460" y="250" fill="#2f5d4b" dominant-baseline="central">3</text>
+
+          <circle cx="580" cy="250" r="26" fill="#d9ebd8" stroke="#82bda4" stroke-width="2"/>
+          <text x="580" y="250" fill="#2f5d4b" dominant-baseline="central">4</text>
+
+          <!-- 边标签 -->
+          <text x="225" y="118" font-size="12" fill="#7aaec4">→</text>
+          <text x="316" y="184" font-size="12" fill="#7aaec4">↓</text>
+          <text x="226" y="252" font-size="12" fill="#7aaec4">↖ 回边</text>
+          <text x="386" y="234" font-size="12" fill="#7aaec4">→</text>
+          <text x="520" y="238" font-size="12" fill="#7aaec4">→</text>
+          <text x="512" y="306" font-size="12" fill="#7aaec4">↖ 回边</text>
+
+          <!-- 说明 -->
+          <text x="380" y="378" font-size="12.5" fill="#5f7480" font-family="sans-serif">
+            {0,1,2} 形成一个环，{3,4} 形成一个环；2→3 是两个 SCC 之间的桥接边。
+          </text>
+          <text x="380" y="402" font-size="12.5" fill="#8ba2ae" font-family="sans-serif">
+            Tarjan 一次 DFS 求出所有 SCC；缩点后得到 DAG，可做拓扑排序与最长路。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        强连通分量：{0,1,2} 和 {3,4} 各构成一个 SCC，2→3 是两个 SCC 之间的连接边。
+        Tarjan 用栈 + low 值，当 low[u] == dfn[u] 时弹栈得到一个 SCC。
+      </div>
+    </div>
+
+    <pre><span class="cm">// Tarjan 求强连通分量</span>
+int timer = 0, scc_cnt = 0;
+vector&lt;int&gt; dfn(n, 0), low(n, 0), scc_id(n, -1);
+vector&lt;int&gt; stk;
+vector&lt;bool&gt; in_stk(n, false);
+
+void <span class="fn">tarjan_scc</span>(int u) {
+    dfn[u] = low[u] = ++timer;
+    stk.push_back(u);
+    in_stk[u] = true;
+
+    for (int v : adj[u]) {
+        if (!dfn[v]) {
+            tarjan_scc(v);
+            low[u] = min(low[u], low[v]);
+        } else if (in_stk[v]) {
+            low[u] = min(low[u], dfn[v]);
+        }
+    }
+
+    if (low[u] == dfn[u]) {
+        ++scc_cnt;
+        while (true) {
+            int v = stk.back(); stk.pop_back();
+            in_stk[v] = false;
+            scc_id[v] = scc_cnt;
+            if (v == u) break;
+        }
+    }
+}</pre>
+
+    <h2>欧拉路径：一笔画的 DFS</h2>
+    <p>
+      欧拉路径要求<strong>每条边恰好经过一次</strong>。Hierholzer 算法的思路很 DFS：
+      从起点出发，每遇到一条没走过的边就删掉它并继续深入；当走到死胡同时回溯，把节点加入路径。
+      最终倒序输出就是欧拉路径。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="380" y="26" font-size="13" fill="#5f7480" font-family="sans-serif">欧拉路径：奇度节点为 0 和 2</text>
+
+          <!-- 边 -->
+          <g stroke="#7aaec4" stroke-width="2.4" fill="none">
+            <line x1="200" y1="120" x2="480" y2="120"/>
+            <line x1="480" y1="120" x2="560" y2="270"/>
+            <line x1="560" y1="270" x2="200" y2="270"/>
+            <line x1="200" y1="270" x2="200" y2="120"/>
+            <line x1="200" y1="120" x2="560" y2="270"/>
+          </g>
+
+          <!-- 节点 -->
+          <circle cx="200" cy="120" r="28" fill="#f2c94c" stroke="#e0a878" stroke-width="2.4"/>
+          <text x="200" y="120" fill="#7a5b00" font-size="14" dominant-baseline="central">0</text>
+          <text x="150" y="86" font-size="11" fill="#e0a878">度 3</text>
+
+          <circle cx="480" cy="120" r="28" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="480" y="120" fill="#7a5b00" font-size="14" dominant-baseline="central">1</text>
+          <text x="520" y="86" font-size="11" fill="#e0a878">度 2</text>
+
+          <circle cx="560" cy="270" r="28" fill="#f2c94c" stroke="#e0a878" stroke-width="2.4"/>
+          <text x="560" y="270" fill="#7a5b00" font-size="14" dominant-baseline="central">2</text>
+          <text x="620" y="270" font-size="11" fill="#e0a878">度 3</text>
+
+          <circle cx="200" cy="270" r="28" fill="#d9ebd8" stroke="#82bda4" stroke-width="2"/>
+          <text x="200" y="270" fill="#2f5d4b" font-size="14" dominant-baseline="central">3</text>
+          <text x="140" y="300" font-size="11" fill="#e0a878">度 2</text>
+
+          <!-- 说明 -->
+          <text x="380" y="352" font-size="12.5" fill="#5f7480" font-family="sans-serif">
+            0 和 2 的度数为奇数，其余为偶数 ⇒ 存在从 0 到 2 的欧拉路径。
+          </text>
+          <text x="380" y="376" font-size="12.5" fill="#8ba2ae" font-family="sans-serif">
+            Hierholzer：DFS 删边深入，回退时记录节点，逆序输出即得路径。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        欧拉路径示例：节点 0 和 2 的度数为奇数，其余为偶数，所以存在从 0 到 2 的欧拉路径（一笔画）。
+      </div>
+    </div>
+
+    <pre><span class="cm">// Hierholzer 求欧拉路径（无向图）</span>
+vector&lt;int&gt; circuit;
+void <span class="fn">euler</span>(int u) {
+    for (int v : adj[u]) {
+        if (used[u][v]) continue;
+        used[u][v] = used[v][u] = true;
+        euler(v);
+    }
+    circuit.push_back(u);   <span class="cm">// 回溯时记录</span>
+}
+<span class="cm">// 最终将 circuit 反转，即为欧拉路径</span></pre>
+
+    <h2>记忆化搜索：DFS 的“缓存”</h2>
+    <p>
+      当 DFS 在搜索过程中反复访问同一个状态时，可以把它第一次算出的结果缓存起来，下次直接返回。
+      这就是记忆化搜索——DFS 与 DP 的桥梁。它的前提是状态必须“可定义、可去重”。
+    </p>
+
+    <div class="fig">
+      <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="marr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7aaec4"/>
+          </marker>
+        </defs>
+        <g font-family="SF Mono, monospace" font-size="13" text-anchor="middle">
+          <text x="380" y="26" font-size="13" fill="#5f7480" font-family="sans-serif">记忆化：同一个状态只算一次</text>
+
+          <!-- 节点 -->
+          <circle cx="140" cy="150" r="28" fill="#f2c94c" stroke="#e0a878" stroke-width="2.2"/>
+          <text x="140" y="150" fill="#7a5b00" font-size="14" dominant-baseline="central">S</text>
+
+          <circle cx="300" cy="90" r="28" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="300" y="90" fill="#7a5b00" font-size="14" dominant-baseline="central">A</text>
+
+          <circle cx="300" cy="220" r="28" fill="#f8dfa6" stroke="#e0a878" stroke-width="2"/>
+          <text x="300" y="220" fill="#7a5b00" font-size="14" dominant-baseline="central">B</text>
+
+          <circle cx="480" cy="150" r="28" fill="#d9ebd8" stroke="#82bda4" stroke-width="2.2"/>
+          <text x="480" y="150" fill="#2f5d4b" font-size="14" dominant-baseline="central">C</text>
+
+          <circle cx="640" cy="150" r="28" fill="#c6e0e9" stroke="#7aaec4" stroke-width="2.2"/>
+          <text x="640" y="150" fill="#2c4d5e" font-size="14" dominant-baseline="central">T</text>
+
+          <!-- 边 -->
+          <g stroke="#7aaec4" stroke-width="2.2" fill="none" marker-end="url(#marr2)">
+            <line x1="164" y1="136" x2="276" y2="104"/>
+            <line x1="164" y1="164" x2="276" y2="206"/>
+            <line x1="322" y1="104" x2="456" y2="138"/>
+            <line x1="322" y1="206" x2="456" y2="162"/>
+            <line x1="504" y1="150" x2="616" y2="150"/>
+          </g>
+
+          <!-- 重复访问标注 -->
+          <g>
+            <path d="M300 248 Q 390 300 480 182" stroke="#e0a878" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+            <text x="390" y="308" font-size="12" fill="#e0a878">朴素 DFS 会第二次访问 C</text>
+          </g>
+
+          <!-- 缓存标记 -->
+          <g>
+            <rect x="440" y="210" width="80" height="36" rx="8" fill="#f1edf9" stroke="#a897c4" stroke-width="1.6"/>
+            <text x="480" y="232" font-size="12" fill="#4d3f6b">memo[C]</text>
+            <text x="480" y="266" font-size="11" fill="#a897c4">第一次算完就存下</text>
+          </g>
+
+          <!-- 说明 -->
+          <text x="380" y="352" font-size="12.5" fill="#5f7480" font-family="sans-serif">
+            记忆化前：C 被从 A 和 B 各算一次，指数爆炸；记忆化后：C 只算一次，后续直接查表。
+          </text>
+        </g>
+      </svg>
+      <div class="fig-cap">
+        记忆化搜索：C 会被从 A 和 B 两条路径访问。第一次算完后缓存结果，第二次直接返回，避免重复计算。
+      </div>
+    </div>
+
+    <pre><span class="cm">// 记忆化搜索：以斐波那契为例</span>
+vector&lt;long long&gt; memo(n + 1, -1);
+
+long long <span class="fn">fib</span>(int x) {
+    if (x &lt;= 1) return x;
+    if (memo[x] != -1) return memo[x];   <span class="cm">// 查表</span>
+    return memo[x] = fib(x - 1) + fib(x - 2);
+}</pre>
+
+    <div class="callout blue">
+      <strong>记忆化的前提：</strong>
+      ① 状态可以唯一编码（如 <code>(i, j, mask)</code>）；② 状态之间没有循环依赖（否则需要迭代或图论算法）；
+      ③ 状态总数在内存范围内。满足这三点，DFS 就可以“带上缓存”，退化为 DP。
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--pink)"></span> 05 · DFS vs BFS</div>
+    <h2>深度优先与广度优先，怎么选？</h2>
+
+    <table>
+      <thead>
+        <tr><th>维度</th><th>DFS</th><th>BFS</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>数据结构</td>
+          <td>递归栈 / 显式栈</td>
+          <td>队列</td>
+        </tr>
+        <tr>
+          <td>探索方式</td>
+          <td>一条路走到黑，再回溯</td>
+          <td>一圈一圈向外扩散</td>
+        </tr>
+        <tr>
+          <td>最短路</td>
+          <td><strong>不保证</strong>（除非边权为 1 且只求连通性）</td>
+          <td><strong>保证</strong>（无权图）</td>
+        </tr>
+        <tr>
+          <td>空间</td>
+          <td>O(深度)</td>
+          <td>O(宽度)，可能很大</td>
+        </tr>
+        <tr>
+          <td>天然优势</td>
+          <td>回溯、连通性、割点桥、SCC、欧拉路径、拓扑排序、DFS 序</td>
+          <td>最短路、层序、多源扩散、双向搜索</td>
+        </tr>
+        <tr>
+          <td>典型问题</td>
+          <td>全排列、N 皇后、Tarjan、树链剖分、记忆化搜索</td>
+          <td>迷宫最短路、腐烂橘子、单词接龙</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout green">
+      <strong>一句话选型：</strong>
+      需要“枚举所有方案”“利用进入/离开顺序”“求强连通/割点/欧拉路径”→ DFS；
+      需要“最短步数”“按层扩散”“多源同时到达”→ BFS。
+      两者不是对立的，很多问题会先用 DFS 建树、再用 BFS 或 DP 处理。
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="section">
+    <div class="section-kicker"><span class="dot" style="background:var(--green)"></span> 06 · 陷阱与总结</div>
+    <h2>写 DFS 时最容易错的地方</h2>
+
+    <div class="grid2">
+      <div class="callout rose">
+        <strong>① 递归爆栈</strong><br>
+        链状图或深网格会递归 <code>n</code> 层。C++ 可增大栈空间，Python 可 <code>sys.setrecursionlimit</code>，或改显式栈。
+      </div>
+      <div class="callout rose">
+        <strong>② 回溯时忘记撤销</strong><br>
+        <code>path.push_back(x)</code> 与 <code>path.pop_back()</code>、<code>used[i]=true</code> 与 <code>used[i]=false</code> 必须成对出现。
+      </div>
+      <div class="callout rose">
+        <strong>③ 树的 DFS 不需要 vis</strong><br>
+        树无环，只需记录父节点 <code>fa</code> 防止走回头路；用 <code>vis</code> 反而可能漏掉合法路径。
+      </div>
+      <div class="callout rose">
+        <strong>④ Tarjan 的 dfn / low 初始化</strong><br>
+        <code>dfn[u] = low[u] = ++timer</code> 必须在进入时赋值；回边更新用 <code>dfn[v]</code> 而不是 <code>low[v]</code>（SCC 中在栈内时）。
+      </div>
+      <div class="callout rose">
+        <strong>⑤ 割点的根节点特判</strong><br>
+        根节点的割点判定是“子节点数 ≥ 2”，不能用 <code>low[v] ≥ dfn[root]</code>，因为根没有祖先。
+      </div>
+      <div class="callout rose">
+        <strong>⑥ 记忆化与状态编码</strong><br>
+        状态必须能唯一编码；如果有循环依赖，记忆化会死循环，需要改用迭代或图论算法。
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <h3>复杂度速查</h3>
+    <div class="pill-list">
+      <span class="pill">DFS 遍历：O(V+E)，空间 O(深度)</span>
+      <span class="pill">网格 DFS：O(n·m)</span>
+      <span class="pill">回溯法：O(方案数 × 每个方案长度)</span>
+      <span class="pill">DFS 序：O(n)</span>
+      <span class="pill">Tarjan 割点/桥：O(V+E)</span>
+      <span class="pill">Tarjan SCC：O(V+E)</span>
+      <span class="pill">Hierholzer：O(V+E)</span>
+      <span class="pill">记忆化搜索：O(状态数 × 转移数)</span>
+    </div>
+
+    <div class="callout green" style="margin-top:22px">
+      <strong>一句话总结：</strong>
+      DFS 的本质是<strong>深度优先 + 回溯</strong>，而它真正的力量来自<strong>DFS 树</strong>：
+      树上每个节点都有进入时间、离开时间、子树范围，这些信息让割点、桥、SCC、欧拉路径、DFS 序、树链剖分全部变成“一次 DFS + 几个数组”的事。
+      写对 DFS 的关键是：<strong>想清楚“状态是什么”“什么时候进入、什么时候退出”“回溯时撤销什么”</strong>。
+    </div>
+  </section>
+
+  <div class="footer-note">
+    DFS · 从一条路走到黑，到回溯、时间戳、Tarjan 与欧拉路径 · 淡亮色系图示
+  </div>
+</div>
+</body>
+</html>
